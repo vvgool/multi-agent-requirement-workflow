@@ -34,8 +34,8 @@ ENTRY_FILES = [
     "skills/setup-requirement-workflow/assets/templates/project-entry-light.md",
 ]
 
-MAX_PACKAGE_FILES = 46
-MAX_PACKAGE_BYTES = 122000
+MAX_PACKAGE_FILES = 47
+MAX_PACKAGE_BYTES = 126500
 MAX_ENTRY_LINES = 16
 MAX_ENTRY_BYTES = 2000
 MAX_AGENT_LINES = 20
@@ -482,6 +482,9 @@ def check(root: Path, baseline: Path = None, *, require_smaller: bool = False) -
         assert "execution-contract.md#契约先行与分层验证" in body, (
             f"contract_verification_pointer_missing: {rel}"
         )
+    for rel in ("skills/feature-development/SKILL.md", "skills/bug-fixing/SKILL.md", "skills/acceptance-testing/SKILL.md"):
+        assert "execution-contract.md#项目验证入口" in texts[rel], f"project_verification_pointer_missing: {rel}"
+    assert "../templates/verification-skill.md" in execution, "project_verification_pointer_missing: workflow/execution-contract.md"
 
     for path, body, pointer in [
         ("agents/coordinator-agent.md", texts["agents/coordinator-agent.md"], "../workflow/routing.md"),

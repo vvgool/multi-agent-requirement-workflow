@@ -61,8 +61,8 @@ class RuleLoadingTests(unittest.TestCase):
                     f"third_party_pyyaml_import_forbidden: {py_path}",
                 )
 
-        self.assertEqual(RULES.MAX_PACKAGE_FILES, 46)
-        self.assertEqual(RULES.MAX_PACKAGE_BYTES, 122000)
+        self.assertEqual(RULES.MAX_PACKAGE_FILES, 47)
+        self.assertEqual(RULES.MAX_PACKAGE_BYTES, 126500)
         self.assertEqual(RULES.MAX_ENTRY_LINES, 16)
         self.assertEqual(RULES.MAX_ENTRY_BYTES, 2000)
         result = RULES.check(self.root)
@@ -70,7 +70,7 @@ class RuleLoadingTests(unittest.TestCase):
         self.assertEqual(result["framework"]["version"], "3.0.0")
         self.assertLessEqual(result["entry_lines"], RULES.MAX_ENTRY_LINES)
         self.assertLessEqual(result["entry_bytes"], RULES.MAX_ENTRY_BYTES)
-        self.assertEqual(result["package_file_count"], 46)
+        self.assertEqual(result["package_file_count"], 47)
         self.assertLessEqual(result["package_file_count"], RULES.MAX_PACKAGE_FILES)
         self.assertLessEqual(result["package_total_bytes"], RULES.MAX_PACKAGE_BYTES)
 
@@ -288,6 +288,10 @@ class RuleLoadingTests(unittest.TestCase):
             ("agents/product-agent.md", "execution-contract.md#人工确认", "execution-contract.md", "confirmation_pointer_missing"),
             ("skills/feature-development/SKILL.md", "execution-contract.md#契约先行与分层验证", "execution-contract.md", "contract_verification_pointer_missing"),
             ("workflow/routing.md", "host-adapters.md#业务派发与降级路径", "execution-contract.md", "professional_delegation_pointer_missing"),
+            ("skills/feature-development/SKILL.md", "execution-contract.md#项目验证入口", "execution-contract.md", "project_verification_pointer_missing"),
+            ("skills/bug-fixing/SKILL.md", "execution-contract.md#项目验证入口", "execution-contract.md", "project_verification_pointer_missing"),
+            ("skills/acceptance-testing/SKILL.md", "execution-contract.md#项目验证入口", "execution-contract.md", "project_verification_pointer_missing"),
+            ("workflow/execution-contract.md", "../templates/verification-skill.md", "../templates/spec.md", "project_verification_pointer_missing"),
             ("workflow/host-adapters.md", "../skills/setup-requirement-workflow/references/agents-md-adapter.md#非具名独立协作", "../workflow/routing.md", "professional_delegation_pointer_missing"),
         ]
         for rel, ptr, replacement, err in pointer_cases:
