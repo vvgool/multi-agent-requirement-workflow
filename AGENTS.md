@@ -1,6 +1,6 @@
 # 需求协作 Agent 框架（源码仓自举说明）
 
-本仓库是 `multi-agent-requirement-workflow`（**3.1.1 / 协议 5 纯净运行包**）源码仓。运行包仅由根 `framework.yaml`、`LICENSE` 及 `agents/`、`skills/`、`workflow/`、`templates/` 组成；根 `AGENTS.md`、`README.md`、`workflow.yaml` 与 `scripts/`、`tests/`、`docs/`、`agent-features/` 不进入分发包摘要。
+本仓库是 `multi-agent-requirement-workflow`（**3.2.0 / 协议 5 纯净运行包**）源码仓。运行包仅由根 `framework.yaml`、`LICENSE` 及 `agents/`、`skills/`、`workflow/`、`templates/` 组成；根 `AGENTS.md`、`README.md`、`workflow.yaml` 与 `scripts/`、`tests/`、`docs/`、`agent-features/` 不进入分发包摘要。
 
 - 安装、自举、升级与恢复见 [setup Skill](skills/setup-requirement-workflow/SKILL.md)（`skills/setup-requirement-workflow/scripts/install_helper.py`）；`docs/verification/` 历史档案保持只读。
 - **单轮自举与单笔原子提交**：修改包文件后，执行一次 `python3 -B skills/setup-requirement-workflow/scripts/install_helper.py install --source-root . --target-root . --hosts codex,opencode --source-kind self --source-location . --upgrade` 即可同步受管块、预编译子角色、`workflow.lock.yaml` 与新缓存（自动清理旧缓存），单笔提交即可收敛。

@@ -1,9 +1,9 @@
 schema_version: 1
 package:
   name: multi-agent-requirement-workflow
-  version: 3.1.1
+  version: 3.2.0
   protocol_version: 5
-  sha256: 8c613e3b8f3ab4c3db4c7f9d9902bcc6460c72fc990519d8a4617c72a23afe7b
+  sha256: 4d799674acc97d6c2c0f748c3150d7ef75593dc8c16ac84f882e5a4207808b32
 source:
   kind: self
   location: .

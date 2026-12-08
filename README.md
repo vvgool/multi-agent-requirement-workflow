@@ -1,6 +1,6 @@
-# Multi-Agent Requirement Workflow（v3.1.1 / 协议 5）
+# Multi-Agent Requirement Workflow（v3.2.0 / 协议 5）
 
-面向 Codex、Claude Code、OpenCode 与 `agents-md` 通用规则宿主（覆盖 Zed、Cursor、Windsurf、Antigravity 等，兼容 `--hosts zed` 别名）的**无包袱纯净运行包、子角色预编译内联、单次 `Spec Gate` 与确定性门禁**需求协作框架（`3.1.1` / `protocol_version: 5`，全仓 100% Python 标准库零第三方依赖）。
+面向 Codex、Claude Code、OpenCode 与 `agents-md` 通用规则宿主（覆盖 Zed、Cursor、Windsurf、Antigravity 等，兼容 `--hosts zed` 别名）的**无包袱纯净运行包、子角色预编译内联、单次 `Spec Gate` 与确定性门禁**需求协作框架（`3.2.0` / `protocol_version: 5`，全仓 100% Python 标准库零第三方依赖）。
 
 ## 核心机制
 
