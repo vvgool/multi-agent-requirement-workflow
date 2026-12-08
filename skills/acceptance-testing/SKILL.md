@@ -13,7 +13,7 @@ description: Perform independent pre-gate 4-point alignment review, differential
 2. **实施后独立对抗验收与差量写集核验**：
    - 必须使用与前期审查不同的全新会话，按 [实施与完成门槛](../../workflow/execution-contract.md#实施与完成门槛)、[完成前证据门槛](references/completion-gate.md) 与 [契约先行与分层验证](../../workflow/execution-contract.md#契约先行与分层验证) 核查全部已批 `AC`（可运行 `verify_feature.py --check-writes --repo-root . [--since <snap.json>] --feature-dir <事项目录> --allow <允许写集...>` 校验单写边界）。
    - **强制构造并亲自运行对抗反例**：针对最高风险行为亲自运行正向检查及**至少 1 个破坏性/边界/异常反例**，凭真实退出码与输出判定。
-   - 项目有验证 Skill 时按 [项目验证入口](../../workflow/execution-contract.md#项目验证入口) 复用控制命令，条目与 `AC` 冲突按 `AC` 判定。
+   - 验证用户可见行为时按 [项目验证入口](../../workflow/execution-contract.md#项目验证入口) 复用控制命令，条目与 `AC` 冲突按 `AC` 判定。
 3. **结论维护与最终 `--phase verified` 关门核验**：
    - 结论严格使用 `通过 | 有条件通过 | 未完成 | 阻塞`；抓出非白名单缺陷时返回复现输入交主会话内部返修复验。
    - 按 [文档分工](../../workflow/documents.md#按复杂度选择文档) 与 [人读文档格式](../../workflow/documents.md#人读文档格式)，复杂事项按 [验证报告模板](assets/templates/verification.md) 由同批次唯一写入人维护 `verification.md`。**主会话完成最后一笔 `task.md` `verified` 回写后，必须运行 `verify_feature.py --feature-dir <事项目录> --phase verified` 通过方可交付**。

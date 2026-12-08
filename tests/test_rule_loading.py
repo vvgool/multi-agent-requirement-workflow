@@ -61,7 +61,7 @@ class RuleLoadingTests(unittest.TestCase):
                     f"third_party_pyyaml_import_forbidden: {py_path}",
                 )
 
-        self.assertEqual(RULES.MAX_PACKAGE_FILES, 47)
+        self.assertEqual(RULES.MAX_PACKAGE_FILES, 48)
         self.assertEqual(RULES.MAX_PACKAGE_BYTES, 126500)
         self.assertEqual(RULES.MAX_ENTRY_LINES, 16)
         self.assertEqual(RULES.MAX_ENTRY_BYTES, 2000)
@@ -70,7 +70,7 @@ class RuleLoadingTests(unittest.TestCase):
         self.assertEqual(result["framework"]["version"], "3.1.1")
         self.assertLessEqual(result["entry_lines"], RULES.MAX_ENTRY_LINES)
         self.assertLessEqual(result["entry_bytes"], RULES.MAX_ENTRY_BYTES)
-        self.assertEqual(result["package_file_count"], 47)
+        self.assertEqual(result["package_file_count"], 48)
         self.assertLessEqual(result["package_file_count"], RULES.MAX_PACKAGE_FILES)
         self.assertLessEqual(result["package_total_bytes"], RULES.MAX_PACKAGE_BYTES)
 
@@ -82,6 +82,15 @@ class RuleLoadingTests(unittest.TestCase):
         cache_result = RULES.check(cache_like)
         self.assertEqual(cache_result["package_file_count"], result["package_file_count"])
         self.assertEqual(cache_result["package_total_bytes"], result["package_total_bytes"])
+
+    def test_consumer_entry_points_to_locked_project_verification_skill(self):
+        path = self.root / "skills/setup-requirement-workflow/assets/templates/project-entry-light.md"
+        pointer = ".agents/requirement-workflow-cache/<lock.sha256>/skills/project-verification/SKILL.md"
+        self.assertIn(pointer, path.read_text(encoding="utf-8"))
+        path.write_text(path.read_text(encoding="utf-8").replace(pointer, "missing"), encoding="utf-8")
+        self._sync_agents_managed_block()
+        with self.assertRaisesRegex(AssertionError, "project_verification_pointer_missing"):
+            RULES.check(self.root)
 
     def test_version_sync_and_upper_bound_package_limits(self):
         for rel in ("README.md", "AGENTS.md"):
@@ -291,7 +300,8 @@ class RuleLoadingTests(unittest.TestCase):
             ("skills/feature-development/SKILL.md", "execution-contract.md#项目验证入口", "execution-contract.md", "project_verification_pointer_missing"),
             ("skills/bug-fixing/SKILL.md", "execution-contract.md#项目验证入口", "execution-contract.md", "project_verification_pointer_missing"),
             ("skills/acceptance-testing/SKILL.md", "execution-contract.md#项目验证入口", "execution-contract.md", "project_verification_pointer_missing"),
-            ("workflow/execution-contract.md", "../templates/verification-skill.md", "../templates/spec.md", "project_verification_pointer_missing"),
+            ("workflow/execution-contract.md", "../skills/project-verification/SKILL.md", "../templates/spec.md", "project_verification_pointer_missing"),
+            ("skills/project-verification/SKILL.md", "../../templates/verification-skill.md", "../../templates/spec.md", "project_verification_pointer_missing"),
             ("workflow/host-adapters.md", "../skills/setup-requirement-workflow/references/agents-md-adapter.md#非具名独立协作", "../workflow/routing.md", "professional_delegation_pointer_missing"),
         ]
         for rel, ptr, replacement, err in pointer_cases:

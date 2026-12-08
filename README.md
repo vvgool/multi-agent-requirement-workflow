@@ -29,6 +29,10 @@ python3 -B <pkg>/skills/setup-requirement-workflow/scripts/install_helper.py res
   --source-root <pkg> --target-root <project>
 ```
 
+## 验证项目中的用户行为
+
+安装或升级后，直接描述要验证的行为，例如“复验一下收据显示的合计金额”。工作流会从锁定运行包读取项目验证 Skill，再运行相应的项目命令。新业务仓将功能索引放在 `verification/features/README.md`；已有验证指针和项目命令可继续使用。条目字段见[项目验证模板](templates/verification-skill.md)。
+
 ## 索引与回归验证
 
 - [路由](workflow/routing.md) ｜ [执行约定](workflow/execution-contract.md) ｜ [文档与 Delta](workflow/documents.md) ｜ [最小派发](workflow/handoff.md) ｜ [宿主适配](workflow/host-adapters.md) ｜ [配置](workflow/config.md) ｜ [协调](agents/coordinator-agent.md) ｜ [产品](agents/product-agent.md) ｜ [开发](agents/development-agent.md) ｜ [缺陷](agents/bug-agent.md) ｜ [验收](agents/testing-agent.md)

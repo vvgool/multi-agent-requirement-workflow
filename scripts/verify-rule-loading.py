@@ -30,11 +30,12 @@ ENTRY_FILES = [
     "skills/bug-fixing/SKILL.md",
     "skills/acceptance-testing/SKILL.md",
     "skills/setup-requirement-workflow/SKILL.md",
+    "skills/project-verification/SKILL.md",
     "skills/setup-requirement-workflow/assets/templates/role-body.md",
     "skills/setup-requirement-workflow/assets/templates/project-entry-light.md",
 ]
 
-MAX_PACKAGE_FILES = 47
+MAX_PACKAGE_FILES = 48
 MAX_PACKAGE_BYTES = 126500
 MAX_ENTRY_LINES = 16
 MAX_ENTRY_BYTES = 2000
@@ -484,7 +485,13 @@ def check(root: Path, baseline: Path = None, *, require_smaller: bool = False) -
         )
     for rel in ("skills/feature-development/SKILL.md", "skills/bug-fixing/SKILL.md", "skills/acceptance-testing/SKILL.md"):
         assert "execution-contract.md#项目验证入口" in texts[rel], f"project_verification_pointer_missing: {rel}"
-    assert "../templates/verification-skill.md" in execution, "project_verification_pointer_missing: workflow/execution-contract.md"
+    skill_path = "skills/project-verification/SKILL.md"
+    for source, body, pointer in (
+        ("project-entry-light.md", entry, f".agents/requirement-workflow-cache/<lock.sha256>/{skill_path}"),
+        ("workflow/execution-contract.md", execution, f"](../{skill_path})"),
+        (skill_path, texts[skill_path], "](../../templates/verification-skill.md)"),
+    ):
+        assert pointer in body, f"project_verification_pointer_missing: {source}"
 
     for path, body, pointer in [
         ("agents/coordinator-agent.md", texts["agents/coordinator-agent.md"], "../workflow/routing.md"),
