@@ -307,6 +307,22 @@ def check(root: Path, baseline: Path = None, *, require_smaller: bool = False) -
         managed_block = project_entry[b_idx:e_idx] + "\n"
         assert managed_block == entry, "project_entry_managed_block_drift"
 
+    # The two command decisions must belong to the missing-cache table.
+    policy_header = ["锁定缓存未恢复时", "项目命令"]
+    for block in _strip_blocks_and_comments(entry).split("\n\n"):
+        cells = [line.strip().strip("|").split("|") for line in block.splitlines()]
+        rows = [[cell.strip() for cell in row] for row in cells]
+        if rows and rows[0] == policy_header:
+            break
+    else:
+        raise AssertionError("missing_cache_command_policy: header")
+    assert len(rows) == 4 and len(rows[1]) == 2, "missing_cache_command_policy: table"
+    assert all(re.fullmatch(r":?-{3,}:?", cell) for cell in rows[1]), "missing_cache_command_policy: separator"
+    assert sorted(rows[2:]) == sorted([
+        ["用户可见行为验证", "阻塞，禁止执行"],
+        ["普通小修的例行回归", "执行相关测试"],
+    ]), "missing_cache_command_policy: routes"
+
     assert pkg_total_bytes <= MAX_PACKAGE_BYTES, f"package_bytes_exceeded: {pkg_total_bytes}"
 
     role = texts["skills/setup-requirement-workflow/assets/templates/role-body.md"]

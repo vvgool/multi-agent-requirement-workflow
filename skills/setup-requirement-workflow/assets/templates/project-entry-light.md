@@ -1,12 +1,15 @@
 <!-- requirement-workflow:begin -->
-
 ## 需求协作入口
 
-依本节协作，禁混用外部通用规格工作流 Skill，领域/工具 Skill 照常调用。
+禁混用外部通用规格工作流 Skill，保留领域/工具 Skill。
 
-1. 只读问答免建档。契约内低风险小修直接定位、修改、回归（零门禁、建档与派发）。验证用户可见行为时，读取 `.agents/requirement-workflow-cache/<lock.sha256>/skills/project-verification/SKILL.md`，沿项目条目取证。
-2. `<lock.sha256>` 取自 `workflow.lock.yaml` 的 `package.sha256`。缺缓存时：`self` 源跑 `skills/setup-requirement-workflow/scripts/install_helper.py restore --source-root . --target-root .`；`git` 源按锁检出后跑 `restore`；`manual` 源报 `framework_cache_missing`。缓存未恢复则阻塞验证，禁止执行业务命令。新功能、行为调整、跨模块契约或未知异常先查代码，按需读锁定缓存下 `workflow/{routing,execution-contract,documents,handoff,host-adapters,config}.md` 与 `skills/acceptance-testing/scripts/verify_feature.py`。
-3. **前置审查与单次 `Spec Gate`**：持续事项以 `<features_dir>/<事项>/task.md` 为唯一控制面（优先宿主原生问答，选项须具明确授权语义；业务澄清或 `accepted:true` 不算批准；受控 `Spike` 禁触高危/非幂等写）。复杂事项后台贯通起草零状态头 `spec.md`、过异体四项审查与 `verify_feature.py --phase spec-gate`，再发起 **1 次 `Spec Gate`（`pending_approval → ready_to_implement`）** 结束本轮，未获批禁改正式源码。
-4. **静音巡航与机械收口**：`ready_to_implement` 后连续推进（仅 3 类真阻塞可打断；可用 `--check-writes` 锁写集，2～3 次盲修熔断，未知外部写先查原调用禁重放）及**全新独立会话**反例验收；主会话单写 `task.md`（≤ 100 行）回写 `verified` 后**必跑通 `verify_feature.py --phase verified`** 方可交付。
+| 锁定缓存未恢复时 | 项目命令 |
+| --- | --- |
+| 用户可见行为验证 | 阻塞，禁止执行 |
+| 普通小修的例行回归 | 执行相关测试 |
 
+1. 只读问答免建档。契约内低风险小修直接定位、修改、回归，免门禁、建档与派发。验证用户可见行为时，读取 `.agents/requirement-workflow-cache/<lock.sha256>/skills/project-verification/SKILL.md` 取证。
+2. `<lock.sha256>` 取自 `workflow.lock.yaml` 的 `package.sha256`。所需缓存缺失时：`self` 源跑 `skills/setup-requirement-workflow/scripts/install_helper.py restore --source-root . --target-root .`；`git` 源按锁检出后跑 `restore`；`manual` 源报 `framework_cache_missing`。新功能、行为调整、跨模块契约或未知异常先查代码，按需读锁定缓存下 `workflow/{routing,execution-contract,documents,handoff,host-adapters,config}.md` 与 `skills/acceptance-testing/scripts/verify_feature.py`。
+3. 持续事项以 `<features_dir>/<事项>/task.md` 为唯一控制面（优先宿主原生问答，选项须具明确授权语义；业务澄清或 `accepted:true` 不算批准；受控 `Spike` 禁触高危/非幂等写）。复杂事项后台贯通起草零状态头 `spec.md`、过异体四项审查与 `verify_feature.py --phase spec-gate`，再发起 **1 次 `Spec Gate`（`pending_approval → ready_to_implement`）** 结束本轮，未获批禁改正式源码。
+4. `ready_to_implement` 后连续推进（仅 3 类真阻塞可打断；可用 `--check-writes` 锁写集，2～3 次盲修熔断，未知外部写先查原调用禁重放）及**全新独立会话**反例验收；主会话单写 `task.md`（≤ 100 行）回写 `verified` 后**必跑通 `verify_feature.py --phase verified`** 方可交付。
 <!-- requirement-workflow:end -->

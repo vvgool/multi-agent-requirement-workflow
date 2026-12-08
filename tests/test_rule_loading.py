@@ -92,6 +92,22 @@ class RuleLoadingTests(unittest.TestCase):
         with self.assertRaisesRegex(AssertionError, "project_verification_pointer_missing"):
             RULES.check(self.root)
 
+    def test_missing_cache_routes_cannot_be_removed_or_reversed(self):
+        entry_path = self.root / "skills/setup-requirement-workflow/assets/templates/project-entry-light.md"
+        entry = entry_path.read_text(encoding="utf-8")
+        for label, action, wrong_action in (
+            ("用户可见行为验证", "阻塞，禁止执行", "执行相关测试"),
+            ("普通小修的例行回归", "执行相关测试", "阻塞，禁止执行"),
+        ):
+            row = f"| {label} | {action} |"
+            self.assertIn(row, entry)
+            for replacement in ("", f"| {label} | {wrong_action} |"):
+                with self.subTest(label=label, replacement=replacement):
+                    entry_path.write_text(entry.replace(row, replacement), encoding="utf-8")
+                    self._sync_agents_managed_block()
+                    with self.assertRaisesRegex(AssertionError, "missing_cache_command_policy"):
+                        RULES.check(self.root)
+
     def test_version_sync_and_upper_bound_package_limits(self):
         for rel in ("README.md", "AGENTS.md"):
             with self.subTest(stale_version_in=rel):
