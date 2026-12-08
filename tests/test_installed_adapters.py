@@ -24,7 +24,7 @@ class InstalledAdapterTests(unittest.TestCase):
         self.cache_dir = ROOT / ".agents/requirement-workflow-cache" / self.sha
 
     def test_self_lock_and_restored_cache_match_source(self):
-        self.assertEqual(self.pkg["version"], "3.1.0")
+        self.assertEqual(self.pkg["version"], "3.1.1")
         self.assertEqual(self.pkg["protocol_version"], 5)
         self.assertEqual(self.src["kind"], "self")
         self.assertEqual(self.src["location"], ".")

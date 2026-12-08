@@ -1,4 +1,4 @@
-"""Structural, topological, tree-purity, and dual-root regression tests for Protocol 5 v3.1.0 rules."""
+"""Structural, topological, tree-purity, and dual-root regression tests for Protocol 5 v3.1.1 rules."""
 
 import importlib.util
 import shutil
@@ -67,7 +67,7 @@ class RuleLoadingTests(unittest.TestCase):
         self.assertEqual(RULES.MAX_ENTRY_BYTES, 2000)
         result = RULES.check(self.root)
         self.assertEqual(result["framework"]["protocol_version"], 5)
-        self.assertEqual(result["framework"]["version"], "3.1.0")
+        self.assertEqual(result["framework"]["version"], "3.1.1")
         self.assertLessEqual(result["entry_lines"], RULES.MAX_ENTRY_LINES)
         self.assertLessEqual(result["entry_bytes"], RULES.MAX_ENTRY_BYTES)
         self.assertEqual(result["package_file_count"], 47)
@@ -89,7 +89,7 @@ class RuleLoadingTests(unittest.TestCase):
                 path = self.root / rel
                 original = path.read_text(encoding="utf-8")
                 try:
-                    path.write_text(original.replace("3.1.0", "2.0.0"), encoding="utf-8")
+                    path.write_text(original.replace("3.1.1", "2.0.0"), encoding="utf-8")
                     with self.assertRaisesRegex(AssertionError, "version_mismatch"):
                         RULES.check(self.root)
                 finally:
