@@ -133,10 +133,10 @@ def _sec(h_re: str, md: str, err: str) -> str:
   return tail[: nxt.start()] if nxt else tail
 
 
-def _validate_spec(sp: Path, state: str, task_ids: set[str]) -> None:
+def _validate_spec(sp: Path, state: str, task_ids: set[str]) -> str:
   _, clean, no_in = _read_md(sp, "spec.md", cb_err="spec_checkbox_forbidden")
   _req(not SPEC_MUT_RE.search(no_in), "spec_mutable_status_forbidden")
-  _req(bool(re.search(r"^[ \t]*##[ \t]+1\.", clean, re.M)), "missing_spec_section:1")
+  criteria = _sec(r"^[ \t]*##[ \t]+1\..*$", clean, "missing_spec_section:1")
   sec2 = _sec(r"^[ \t]*##[ \t]+2\..*$", clean, "missing_spec_section:2")
   _req(bool(re.search(r"\bAC-\d+\b", clean)), "missing_spec_ac")
   tbls = _tables(sec2)
@@ -158,11 +158,18 @@ def _validate_spec(sp: Path, state: str, task_ids: set[str]) -> None:
   if not (state == "pending_req_approval" and not sids):
     _req(bool(sids) and sids == task_ids, f"task_spec_unit_mismatch:task={sorted(task_ids)},spec={sorted(sids)}")
 
+  return criteria
+
 
 DEFAULT_MAP = Path("verification/features/README.md")
 CACHE = Path(".agents/requirement-workflow-cache")
-MAP_LABEL = re.compile(r"feature[ -]?map|功能(?:地图|索引)|项目验证|验证(?:入口|索引|指针|说明| skill)", re.I)
-LINK = re.compile(r'(?<![!\\])\[[^\]\n]*\]\(\s*(?:<([^>\n]+)>|([^\s)]+))(?:\s+"[^"]*")?\s*\)')
+MAP_LABEL = re.compile(r"feature[ -]?map|功能(?:地图|索引)|(?:项目)?验证(?:入口|索引|指针|说明|\s*skill)", re.I)
+POINTER = re.compile(rf"(?:{MAP_LABEL.pattern}|项目验证)\s*(?:[:：]\s*|(?:见|指向)\s*|(?=[~\[]))", re.I)
+LEGACY_GUIDE = re.compile(r"(?:^|/)verify-[^/]+/(?:SKILL|features/README)\.md$", re.I)
+DEST = r'''(?:<([^<>\n]+)>|((?:[^\s()<>]|\([^\s()]*\))+))'''
+TITLE = r'''(?:[ \t]+(?:"[^"\n]*"|'[^'\n]*'|\([^()\n]*\)))?'''
+DEFINITION = re.compile(r"^ {0,3}\[([^\]\n]+)\]:[ \t]*" + DEST + TITLE + r"[ \t]*$", re.M)
+LINK = re.compile(r"(?<!\\)(!?)\[([^\]\n]*)\](?:\(\s*" + DEST + TITLE + r"\s*\)|\[([^\]\n]*)\]|(?![\[(]))")
 
 
 def map_path(root: Path, rel: Path) -> Path:
@@ -180,9 +187,66 @@ def map_path(root: Path, rel: Path) -> Path:
   return cur
 
 
-def md_links(line: str) -> list[str]:
-  prose = "\n".join(s for s in line.splitlines() if not s.startswith(("    ", "\t")))
-  return [unquote((m[1] or m[2]).split("#", 1)[0]) for m in LINK.finditer(INLINE_RE.sub("", prose))]
+def map_prose(raw: str) -> str:
+  """Strip block code relative to its enclosing quotes and list items."""
+  lines, containers = [], []
+  quote = re.compile(r" {0,3}> ?")
+  marker = re.compile(r" {0,3}(?:[-+*]|\d{1,9}[.)]) {1,4}(?! )")
+  fence = None
+  for line in raw.expandtabs(4).splitlines():
+    for level, prefix in enumerate(containers):
+      match = prefix.match(line)
+      if match:
+        line = line[match.end():]
+      elif line.strip() or prefix is quote:
+        del containers[level:]
+        fence = None
+        break
+    if fence:
+      if fence.fullmatch(line):
+        fence = None
+      continue
+    while True:
+      if match := quote.match(line):
+        containers.append(quote)
+      elif match := marker.match(line):
+        containers.append(re.compile(" " * match.end()))
+      else:
+        break
+      line = line[match.end():]
+    if line.startswith("    "):
+      continue
+    opening = FENCE_RE.match(line)
+    if opening and (opening[1][0] == "~" or "`" not in opening[2]):
+      fence = re.compile(r" {0,3}" + opening[1][0] + "{%d,} *" % len(opening[1]))
+    else:
+      lines.append(line)
+  return CMT_INLINE_RE.sub(lambda m: m[0] if m[1] else "\n" * m[0].count("\n"), "\n".join(lines))
+
+
+def map_lines(raw: str):
+  """Match references document-wide, preserving original line offsets for guide declarations."""
+  prose = map_prose(raw)
+  masked = CMT_INLINE_RE.sub(lambda m: re.sub(r"[^\n]", "~", m[0]), prose)
+  def key(label):
+    return " ".join(label.split()).casefold()
+  definitions = {}
+  for match in DEFINITION.finditer(masked):
+    definitions.setdefault(key(match[1]), match[2] or match[3])
+  for original, line in zip(prose.splitlines(), masked.splitlines()):
+    if DEFINITION.fullmatch(line):
+      continue
+    links = {}
+    for match in LINK.finditer(line):
+      dest = match[3] or match[4] or definitions.get(key(match[5] or match[2]))
+      if dest and not match[1]:
+        links[match.start()] = (match[2], unquote(dest.partition("#")[0]))
+    yield original, line, links
+
+
+def links_to(raw, base, target):
+  return any(link and not Path(link).is_absolute() and (base / link).resolve() == target
+             for _, _, links in map_lines(raw) for _, link in links.values())
 
 
 def map_pointer(root: Path, guide: Path) -> Path | None:
@@ -190,18 +254,27 @@ def map_pointer(root: Path, guide: Path) -> Path | None:
     return None
   raw = guide.read_text(encoding="utf-8")
   raw = re.sub(r"<!-- requirement-workflow:begin -->.*?<!-- requirement-workflow:end -->", "", raw, flags=re.S)
+  refs = set()
+  for original, line, links in map_lines(raw):
+    for label, ref in links.values():
+      if MAP_LABEL.search(label) or LEGACY_GUIDE.search(ref):
+        refs.add(ref)
+    for span in INLINE_RE.finditer(original):
+      ref = span[0].strip("`")
+      if LEGACY_GUIDE.search(ref):
+        refs.add(ref)
+    for marker in POINTER.finditer(line):
+      pos = marker.end()
+      if pos in links:
+        refs.add(links[pos][1])
+      else:
+        literal = re.match(r"`([^`]+)`|([^\s，。；,;]+)", original[pos:])
+        _req(literal and original[pos] != "[", f"invalid_map_pointer:{guide}")
+        refs.add(literal[1] or literal[2])
   paths = set()
-  for line in strip_code_and_comments(raw).splitlines():
-    if not MAP_LABEL.search(line) and not re.search(r"verify-[^/ ]+/(?:SKILL|features/README)\.md", line, re.I):
-      continue
-    refs = md_links(line) + [m[2] for m in INLINE_RE.finditer(line)]
-    if not refs:
-      refs = re.findall(r"(?:[.\w-]+/)+[\w.-]+\.md\b", line)
-    for ref in refs:
-      if ref.lower().endswith(".md") and not any(c in ref for c in "\n\r"):
-        paths.add(map_path(root, guide.parent.relative_to(root) / ref))
-    if refs or re.search(r"(?:Feature Map|验证指针|功能索引)\s*[:：]", line, re.I):
-      _req(any(ref.lower().endswith(".md") for ref in refs), f"invalid_map_pointer:{guide}")
+  for ref in refs:
+    _req(ref.lower().endswith(".md") and not re.match(r"\w+:", ref), f"invalid_map_pointer:{guide}:{ref}")
+    paths.add(map_path(root, guide.parent.relative_to(root) / ref))
   _req(len(paths) <= 1, "ambiguous_feature_map", candidates=sorted(map(str, paths)))
   return next(iter(paths), None)
 
@@ -236,15 +309,44 @@ def check_map(root: Path, index: Path, entry: Path, prewrite: bool, allowed: lis
     for rel, actual in ((index, supplied), (entry, target)):
       _req(not allowed or all(_allowed(str(p), allowed) for p in (rel, actual.relative_to(root))), f"map_write_not_allowed:{rel}")
   else:
-    _, content, _ = _read_md(chosen, str(index))
-    _req(any(not Path(link).is_absolute() and (chosen.parent / link).resolve() == target
-             for link in md_links(content)), f"feature_map_link_missing:{index}:{entry}")
+    content, _, _ = _read_md(chosen, str(index))
+    _req(links_to(content, chosen.parent, target), f"feature_map_link_missing:{index}:{entry}")
     _, content, _ = _read_md(target, str(entry))
     _req(bool(content.strip()) and not PLACEHOLDER_RE.search(content), f"empty_map_entry:{entry}")
   return {"ok": True, "mode": "check-feature-map", "index": str(index), "entry": str(entry), "prewrite": prewrite}
 
 
-def project_root(feature: Path) -> Path:
+def features_base(config, root):
+  workspace = config.get("workspace", {})
+  _req(isinstance(workspace, dict), f"invalid_workspace:{root}")
+  base = workspace.get("features_dir", "agent-features")
+  _req(isinstance(base, str) and base and not Path(base).is_absolute() and ".." not in Path(base).parts, "invalid_features_dir")
+  owner = (root / base).resolve()
+  _req(owner.is_relative_to(root) and not owner.is_relative_to(root / CACHE), "invalid_features_dir")
+  return owner
+
+
+def retained_feature(root, feature, parser):
+  # A project without configuration history can cite this exact task from its root guide.
+  guide = root / "AGENTS.md"
+  if guide.is_file():
+    task = feature / "task.md"
+    if links_to(guide.read_text(encoding="utf-8"), root, task):
+      return True
+  log = subprocess.run(["git", "-C", str(root), "log", "--format=%H", "--", "workflow.yaml"],
+                       capture_output=True, text=True)
+  for revision in log.stdout.splitlines():
+    previous = subprocess.run(["git", "-C", str(root), "show", f"{revision}:./workflow.yaml"], capture_output=True)
+    if previous.returncode == 0:
+      try:
+        if features_base(parser(previous.stdout.decode()), root) == feature.parent:
+          return True
+      except (GateViolation, ValueError):
+        continue
+  return False
+
+
+def project_root(feature: Path, phase: str) -> Path:
   import runpy
   parser = runpy.run_path(str(Path(__file__).resolve().parents[2] / "setup-requirement-workflow/scripts/install_helper.py"))["parse_simple_yaml"]
   for root in feature.resolve().parents:
@@ -264,17 +366,46 @@ def project_root(feature: Path) -> Path:
     _req(isinstance(loc, str) and loc.strip() and
          ((kind == "self" and loc == "." and rev == "self") or (kind == "manual" and rev is None)
           or (kind == "git" and re.fullmatch("[0-9a-f]{40}", str(rev)))), f"invalid_project_lock:{root}")
-    workspace = parser(config.read_text(encoding="utf-8")).get("workspace", {}) if config.exists() else {}
-    _req(isinstance(workspace, dict), f"invalid_workspace:{root}")
-    base = workspace.get("features_dir", "agent-features")
-    _req(isinstance(base, str) and not Path(base).is_absolute() and ".." not in Path(base).parts, "invalid_features_dir")
-    owner = (root / base).resolve()
-    _req(owner.is_relative_to(root) and feature.resolve().parent == owner, f"feature_project_mismatch:{feature}")
+    owner = features_base(parser(config.read_text(encoding="utf-8")) if config.exists() else {}, root)
+    item = feature.resolve()
+    _req(not item.is_relative_to(root / CACHE) and (item.parent == owner or
+         (phase == "verified" and retained_feature(root, item, parser))), f"feature_project_mismatch:{feature}")
     return root
   raise GateViolation(f"missing_project_lock:{feature}")
 
 
-def map_rows(rows: list, root: Path, phase: str) -> None:
+AC_ID = re.compile(r"(?<![A-Za-z0-9_-])AC-?\d+(?![A-Za-z0-9_-])")
+EXIT_CODE = re.compile(r"(?:\bexit(?:[ _-]?code)?|退出(?:码)?)\s*(?:[:：=]|均?为)?\s*-?\d+", re.I)
+
+
+def business_evidence(rows, criteria, report):
+  approved = set(AC_ID.findall(criteria))
+  # Keep the command and outcome tied to the same AC. Report rows follow the verification template.
+  def executed(evidence):
+    # A report path or an exit code alone does not describe an invocation.
+    command = re.search(r"`(?:[A-Za-z./][\w./=-]* [^`\n]+|\./[\w./-]+|pytest|make)`|\b(?:python3?|node|make|npm|pytest|curl|GET|POST) [\w./-]+", evidence)
+    return command and EXIT_CODE.search(evidence)
+  for scope, status, evidence, *_ in rows:
+    ids = approved.intersection(AC_ID.findall(scope))
+    if _unq(status) != "通过" or not ids:
+      continue
+    if executed(evidence):
+      return True
+    if "verification.md" in evidence:
+      for section in re.split(r"(?=^#{1,6} )", report, flags=re.M):
+        heading, _, prose = section.partition("\n")
+        if ids.intersection(AC_ID.findall(heading)) and executed(" ".join(
+            line for line in prose.splitlines() if not line.lstrip().startswith("|"))):
+          return True
+      for _, checks in _tables(report):
+        for check in checks:
+          if (len(check) == 5 and _unq(check[3]) == "通过" and ids.intersection(AC_ID.findall(check[0]))
+              and check[2].strip() and EXIT_CODE.search(check[4])):
+            return True
+  return False
+
+
+def map_rows(rows: list, root: Path, phase: str, criteria: str, report: str) -> None:
   declarations = [row for row in rows if _unq(row[0]) == "Feature Map"]
   _req(bool(declarations), "missing_feature_map_declaration")
   for _, status, evidence, *_ in declarations:
@@ -284,6 +415,8 @@ def map_rows(rows: list, root: Path, phase: str) -> None:
     pair = re.fullmatch(r"`([^`]+)`\s+`([^`]+)`", evidence)
     _req(pair is not None, "invalid_feature_map_declaration")
     check_map(root, Path(pair[1]), Path(pair[2]), phase == "spec-gate", [])
+  if phase == "verified" and any(_unq(row[1]) == "通过" for row in declarations):
+    _req(business_evidence(rows, criteria, report), "missing_business_ac_evidence")
 
 
 def verify_feature_dir(feature_dir: Path, phase: str, *, archive: bool = False) -> dict[str, object]:
@@ -349,18 +482,21 @@ def verify_feature_dir(feature_dir: Path, phase: str, *, archive: bool = False) 
 
   sp = feature_dir / "spec.md"
   cpx = sp.exists() or bool(re.search(r"(?<![A-Za-z0-9_.-])(?:spec|verification)\.md(?![A-Za-z0-9_.-])", clean))
+  vc = ""
   if not cpx:
     nc = re.sub(r"^[ \t]*#{1,6}[ \t]+本次请确认(?:\s.*)?$(?:\n(?!^[ \t]*#{1,2}[ \t]+).*)*", "", clean, flags=re.M)
+    if not archive:
+      nc = re.split(r"^[ \t]*##[ \t]+验证摘要与阻塞[ \t]*$", nc, maxsplit=1, flags=re.M)[0]
     body = "\n".join(ln for ln in nc.splitlines() if not re.match(r"^[ \t]*#", ln) and not TASK_ITEM_RE.match(ln))
     _req(bool(re.search(r"\bAC-?\d+\b", body) or re.search(r"(?:验收标准|验收条件|\bAC\b)[^\n:：]*[:：][ \t]*\S+", body)), "missing_regular_ac")
   else:
-    _validate_spec(sp, state, tids)
+    body = _validate_spec(sp, state, tids)
     if phase == "verified":
       _, vc, _ = _read_md(feature_dir / "verification.md", "verification.md", cb_err="verification_checkbox_forbidden")
       vst = re.findall(r"^[ \t]*>[ \t]*\*\*(?:验收)?结论状态\*\*[ \t]*[:：][ \t]*(.*?)[ \t]*$", _top(vc), re.M)
       _req(len(vst) == 1 and _unq(vst[0]) in VERIFICATION_PASS_STATES, f"verification_not_passed:{_unq(vst[0]) if len(vst) == 1 else 'missing'}")
   if not archive:
-    map_rows(vtbls[0][1], project_root(feature_dir), phase)
+    map_rows(vtbls[0][1], project_root(feature_dir, phase), phase, body, vc)
   return {"ok": True, "mode": "archive" if archive else "phase", "delivery": phase == "verified" and not archive, "phase": phase, "complex": cpx, "stage_state": state, "task_lines": lines, "tasks": sorted(tids, key=lambda x: int(x[1:]))}
 
 

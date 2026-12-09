@@ -147,7 +147,7 @@ class VerifyFeatureGateTests(unittest.TestCase):
         feature.mkdir()
         task = feature / "task.md"
         task.write_text(_valid_regular_task(state="verified", approval="已批", tasks="- [x] T1：验收",
-                        include_confirm_section=False, table_rows="| AC-01 | 通过 | `python3 receipt.py` |"))
+                        include_confirm_section=False, table_rows="| AC-01 | 通过 | `python3 receipt.py`，exit=0，实测 18 元 |"))
         exempt = "| Feature Map | 不适用（内部检查器回归） | 结构测试 |"
         full = task.read_text()
         args = ("--feature-dir", str(feature), "--phase", "verified")
@@ -204,6 +204,129 @@ class VerifyFeatureGateTests(unittest.TestCase):
             for invalid in ("outside/new.md", ".agents/requirement-workflow-cache/bad.md"):
                 self.assertEqual(check(index, invalid, "--prewrite").returncode, 2)
         self.assertEqual(check(index, "outside/new.md", "--prewrite").returncode, 2)
+
+    def test_project_guide_selects_named_pointer_without_command_or_environment(self):
+        root = self.base.parent
+        guide = root / "AGENTS.md"
+        legacy = ".agents/skills/verify-game/SKILL.md"
+        index = ".agents/skills/verify-game/features/README.md"
+        (root / legacy).parent.mkdir(parents=True)
+        (root / legacy).write_text("先在 [功能索引](features/README.md) 找条目，跑 `doctor`，见 [环境](env.md)。")
+        for prose, expected in (
+            (f"先读 [{legacy}]({legacy})", index),
+            ("项目验证通常走 `make smoke`，见 [环境](environment.md)。", str(_load_verify_module().DEFAULT_MAP)),
+            ("索引见 [功能索引](docs/qa/index.md)，环境见 [环境](docs/env.md)。", "docs/qa/index.md"),
+            ("Feature Map: `docs/index.md`，执行 `make smoke`", "docs/index.md"),
+        ):
+            with self.subTest(prose=prose):
+                guide.write_text(prose)
+                r = _run_cli("--check-feature-map", "--repo-root", str(root), "--prewrite",
+                             "--index", expected, "--entry", "docs/game.md")
+                self.assertEqual(r.returncode, 0, r.stderr)
+        for prose, error in (
+            ("Feature Map: `wrong.txt`", "invalid_map_pointer"),
+            ("[功能索引](one.md) 和 [Feature Map](two.md)", "ambiguous_feature_map"),
+        ):
+            guide.write_text(prose)
+            r = _run_cli("--check-feature-map", "--repo-root", str(root), "--prewrite",
+                         "--index", index, "--entry", "docs/game.md")
+            self.assertEqual(r.returncode, 2, r.stderr)
+            self.assertIn(error, json.loads(r.stderr)["error"])
+
+    def test_old_archive_can_replay_an_ac_recorded_only_in_its_verification_table(self):
+        feature = self.base / "archived"
+        feature.mkdir()
+        (feature / "task.md").write_text(_valid_regular_task(state="verified", approval="已批",
+            tasks="- [x] T1 完成", include_confirm_section=False, ac_line="- 历史导出",
+            table_rows="| AC-01 空表导出 | 通过 | 退出 0 |"))
+        result = _run_cli("--check-archive", "--feature-dir", str(feature))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(json.loads(result.stdout)["delivery"])
+
+    def test_map_markdown_links_and_examples(self):
+        root = self.base.parent
+        index = Path("verification/features/README.md")
+        entry = index.with_name("play.md")
+        (root / index).parent.mkdir(parents=True)
+        (root / entry).write_text("play")
+        for content, expected in (
+            ('[Play][Game  State]\n\n[game state]: <play.md#game> "game state"', 0),
+            ('[Play][]\n\n[play]: play.md', 0), ('[PLAY]\n\n[play]: play.md', 0),
+            ('- Controls\n    - [Play](play.md)', 0), ('> ```md\n> [Play](play.md)\n> ```', 2),
+            ('> > ~~~\n> > [Play](play.md)\n> > ~~~', 2),
+            ('- > ```md\n  > [Play](play.md)\n  > ```', 2),
+            ('```md\n> [Play](play.md)\n```', 2),
+            ('> - ~~~md\n>   [Play](play.md)\n>   ~~~\n> - [Play](play.md)', 0),
+            ('    - [Play](play.md)', 2), ('[play]: play.md', 2),
+            ('![play][id]\n[id]: play.md', 2), ('`[play]`\n[play]: play.md', 2),
+            ('<!-- [play] -->\n[play]: play.md', 2),
+            ('[abs](https://example.invalid/play.md)', 2),
+        ):
+            with self.subTest(content=content):
+                (root / index).write_text(content)
+                r = _run_cli("--check-feature-map", "--repo-root", str(root), "--index", str(index), "--entry", str(entry))
+                self.assertEqual(r.returncode, expected, r.stderr)
+
+    def test_in_flight_item_after_workspace_change(self):
+        root = self.base.parent
+        old = root / "ongoing work"
+        self.base.rename(old)
+        config = root / "workflow.yaml"
+        config.write_text("workspace:\n  features_dir: ongoing work\n")
+        feature = old / "export"
+        feature.mkdir()
+        task = feature / "task.md"
+        task.write_text(_valid_regular_task())
+        def git(*args):
+            subprocess.run(["git", "-c", "user.name=T", "-c", "user.email=t@test.invalid", *args],
+                           cwd=root, check=True, capture_output=True)
+        git("init", "-q")
+        git("add", ".")
+        git("commit", "-qm", "approved location")
+        gate = ("--feature-dir", str(feature))
+        self.assertEqual(_run_cli(*gate, "--phase", "spec-gate").returncode, 0)
+        config.write_text("workspace:\n  features_dir: next\n")
+        task.write_text(_valid_regular_task(state="verified", approval="已批", tasks="- [x] T1 完成",
+                                            include_confirm_section=False, table_rows="| AC-01 | 通过 | exit=0 |"))
+        for committed in (False, True):
+            if committed:
+                git("commit", "-qam", "new feature directory")
+            result = _run_cli(*gate, "--phase", "verified")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertTrue(json.loads(result.stdout)["delivery"])
+        wrong = root / "other" / "export"
+        shutil.copytree(feature, wrong)
+        self.assertIn("feature_project_mismatch", _run_cli("--feature-dir", str(wrong), "--phase", "verified").stderr)
+        (old / "workflow.yaml").write_text("workspace:\n  features_dir: nested\n")
+        self.assertIn("invalid_project_lock", _run_cli(*gate, "--phase", "verified").stderr)
+
+    def test_visible_delivery_requires_approved_ac_and_execution_evidence(self):
+        root = self.base.parent
+        feature = self.base / "export"
+        feature.mkdir()
+        index = Path("verification/features/README.md")
+        entry = index.with_name("export.md")
+        (root / index).parent.mkdir(parents=True)
+        (root / index).write_text("[Export](export.md)")
+        (root / entry).write_text("Run export")
+        def check(row, complex_item=False):
+            task = _valid_regular_task(state="verified", approval="已批", tasks="- [x] T1 完成",
+                                       include_confirm_section=False, table_rows=row)
+            (feature / "task.md").write_text(task.replace("不适用（内部检查器回归） | 结构测试",
+                                                        f"通过 | `{index}` `{entry}`"))
+            if complex_item:
+                (feature / "spec.md").write_text(_valid_complex_spec(unit_rows="| T1 | export |"))
+            return _run_cli("--feature-dir", str(feature), "--phase", "verified")
+        for row in ("| 安装检查 | 通过 | 记录存在 |", "| AC-01 | 通过 | 记录存在 |", "| AC-01 | 通过 | 退出 0 |",
+                    "| AC-99 | 通过 | `make export`，exit=0 |", "| AC-01 | 通过 | `make export` |"):
+            with self.subTest(row=row):
+                self.assertIn("business_ac_evidence", check(row).stderr)
+        row = "| AC-01 | 通过 | 见 `verification.md` |"
+        report = feature / "verification.md"
+        report.write_text(_valid_verification_md().replace("| AC-01 |", "| AC-02 |"))
+        self.assertIn("business_ac_evidence", check(row, True).stderr)
+        report.write_text(_valid_verification_md())
+        self.assertEqual(check(row, True).returncode, 0)
 
     def test_module_uses_only_stdlib_and_disables_bytecode(self):
         mod = _load_verify_module()
