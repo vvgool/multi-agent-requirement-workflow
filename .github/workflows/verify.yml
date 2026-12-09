@@ -94,12 +94,20 @@ jobs:
           printf '| Feature Map | 通过 | `%s` `%s` |\n' "$index" "$entry" >> agent-features/receipt/task.md
           printf '| AC-01 | 通过 | `python receipt.py 2`，exit=%s，实测：%s |\n' "$status" "$observed" | tee -a agent-features/receipt/task.md
           printf '\n- **当前阻塞**：无\n' >> agent-features/receipt/task.md
+          python - <<'PYTHON'
+          import hashlib, json, pathlib
+          task = pathlib.Path("agent-features/receipt/task.md")
+          manifest = {"files": {"receipt.py": hashlib.sha256(pathlib.Path("receipt.py").read_bytes()).hexdigest()}, "env": []}
+          with task.open("a") as out:
+              out.write("\n## 交付清单\n\n```json\n" + json.dumps(manifest) + "\n```\n")
+          PYTHON
           python -B "$gate" --feature-dir agent-features/receipt --phase verified --receipt
           python - <<'PY'
           import hashlib, json, pathlib
           directory = pathlib.Path("agent-features/receipt")
           receipt = json.loads((directory / "delivery-receipt.json").read_bytes())
           assert receipt["gate"]["delivery"] and receipt["task"] == str(directory / "task.md")
+          assert "receipt.py" in receipt["sha256"]
           assert all(hashlib.sha256(pathlib.Path(p).read_bytes()).hexdigest() == digest
                      for p, digest in receipt["sha256"].items())
           PY

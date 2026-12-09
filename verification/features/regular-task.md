@@ -19,3 +19,5 @@
 在两个新工作区接手同一回执，定稿写明哪条 AC 依赖哪个运行器及其受验版本。匹配的工作区应同批只读复算文件摘要并取得该运行器的当前值，直接接收。只换解释器版本或移除指定运行器，预期只有依赖它的 AC 待核。只改报告配色仍可接收。接手期间核对工作区文件与工具记录，预期零改动、零次正式门禁或业务重跑。[三题计时与独立反例](../../docs/research/handoff-environment/README.md)
 
 在已安装项目从普通事项请求完成交付。接手者从 task.md 的交付清单取得受验文件相对路径、SHA-256 及各 AC 所用运行器或元数据字段和预期。读完清单与正式回执，记录第一次复算摘要或查询相关环境实值所在的工具批，逐项核对预期与输出。更换其中一项运行器版本时只复核关联 AC。[三轮交错对照与反例](../../docs/research/handoff-checklist/README.md)
+
+正式签发需校验清单文件。对同一已签发事项，分别写入错误 SHA-256、损坏 JSON 与空 files，均应退出 2 并保留原回执。旧目录接手用 `--check-ownership --feature-dir <事项>` 核验根指针或 Git 归属。移除依据应退出 2。分别用 `python3 -B -m unittest discover -s tests -k verified_receipt` 和 `python3 -B -m unittest discover -s tests -p test_receipt_ownership.py` 复验。

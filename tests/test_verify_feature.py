@@ -149,6 +149,11 @@ class VerifyFeatureGateTests(unittest.TestCase):
         task = feature / "task.md"
         body = _valid_regular_task(state="verified", approval="已批", tasks="- [x] T1：导出",
                                    include_confirm_section=False, table_rows="| AC-01 | 通过 | `make export`，exit=0，实测 header |")
+        artifact = root / "export.bin"
+        artifact.write_bytes(b"exported\x00\xff")
+        digest = hashlib.sha256(artifact.read_bytes()).hexdigest()
+        manifest = {"files": {"export.bin": digest}, "env": []}
+        body += "\n## 交付清单\n\n```json\n" + json.dumps(manifest) + "\n```\n"
         task.write_bytes(body.replace("\n", "\r\n").encode("utf-8"))
         args = ("--feature-dir", str(feature), "--phase", "verified")
         output = feature / "delivery-receipt.json"
@@ -161,12 +166,28 @@ class VerifyFeatureGateTests(unittest.TestCase):
         record = json.loads(output.read_bytes())
         self.assertEqual(record["gate"], gate)
         self.assertEqual(record["task"], task.relative_to(root).as_posix())
-        for file in [task, root / "workflow.lock.yaml", root / "workflow.yaml"]:
+        for file in [task, artifact, root / "workflow.lock.yaml", root / "workflow.yaml"]:
             self.assertEqual(record["sha256"][file.relative_to(root).as_posix()], hashlib.sha256(file.read_bytes()).hexdigest())
 
         issued = output.stat().st_mtime_ns
         self.assertEqual(_run_cli(*args, "--receipt").returncode, 0)
         self.assertEqual(output.stat().st_mtime_ns, issued)
+        saved = output.read_bytes()
+        valid = json.dumps(manifest)
+        for bad in ("{", valid.replace(digest, "0" * 64), valid.replace("export.bin", "missing.bin"),
+                    '{"files": {}, "env": []}', valid.replace('"env": []', '"env": [{}]'),
+                    valid.replace("export.bin", "../export.bin"),
+                    valid.replace('"env": []', '"env": [], "env": []')):
+            with self.subTest(checklist=bad):
+                task.write_text(body.replace(valid, bad))
+                rejected = _run_cli(*args, "--receipt")
+                self.assertEqual(rejected.returncode, 2, rejected.stdout)
+                self.assertEqual(_run_cli(*args).returncode, 2)
+                self.assertEqual(output.read_bytes(), saved)
+                self.assertEqual(output.stat().st_mtime_ns, issued)
+        task.write_text(body.split("## 交付清单")[0])
+        self.assertEqual(_run_cli(*args, "--receipt").returncode, 2)
+        self.assertEqual(_run_cli(*args).returncode, 0)
         task.write_text(body.replace("- [x] T1", "- [ ] T1"))
         for mode in [("--phase", "verified"), ("--phase", "spec-gate"), ("--check-archive",)]:
             self.assertEqual(_run_cli("--feature-dir", str(feature), *mode, "--receipt").returncode, 2)

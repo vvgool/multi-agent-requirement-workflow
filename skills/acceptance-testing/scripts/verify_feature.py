@@ -354,27 +354,32 @@ def features_base(config, root):
   return owner
 
 
-def retained_feature(root, feature, parser):
-  # A project without configuration history can cite this exact task from its root guide.
+def retained_ownership(root, feature, parser, expected):
   guide = root / "AGENTS.md"
   if guide.is_file():
-    task = feature / "task.md"
-    if links_to(guide.read_text(encoding="utf-8"), root, task):
-      return True
-  log = subprocess.run(["git", "-C", str(root), "log", "--format=%H", "--", "workflow.yaml"],
-                       capture_output=True, text=True)
+    data = guide.read_bytes()
+    if links_to(data.decode(), root, feature / "task.md"):
+      proof = {"source": "AGENTS.md", "sha256": hashlib.sha256(data).hexdigest()}
+      if expected is None or proof == expected:
+        return proof
+  git = ["git", "-C", str(root)]
+  log = subprocess.run([*git, "log", "--format=%H", "--", "workflow.yaml"], capture_output=True, text=True)
   for revision in log.stdout.splitlines():
-    previous = subprocess.run(["git", "-C", str(root), "show", f"{revision}:./workflow.yaml"], capture_output=True)
+    if expected is not None and revision != expected.get("revision"):
+      continue
+    previous = subprocess.run([*git, "show", f"{revision}:./workflow.yaml"], capture_output=True)
     if previous.returncode == 0:
       try:
         if features_base(parser(previous.stdout.decode()), root) == feature.parent:
-          return True
+          proof = {"source": "git", "revision": revision, "sha256": hashlib.sha256(previous.stdout).hexdigest()}
+          if expected is None or proof == expected:
+            return proof
       except (GateViolation, ValueError):
         continue
-  return False
+  return None
 
 
-def project_root(feature: Path, phase: str, inputs=None) -> Path:
+def project_root(feature: Path, phase: str, inputs=None, expected=None):
   import runpy
   parser = runpy.run_path(str(Path(__file__).resolve().parents[2] / "setup-requirement-workflow/scripts/install_helper.py"))["parse_simple_yaml"]
   for root in feature.resolve().parents:
@@ -396,10 +401,27 @@ def project_root(feature: Path, phase: str, inputs=None) -> Path:
           or (kind == "git" and re.fullmatch("[0-9a-f]{40}", str(rev)))), f"invalid_project_lock:{root}")
     owner = features_base(parser(read_gate_input(config, inputs)) if config.exists() else {}, root)
     item = feature.resolve()
-    _req(not item.is_relative_to(root / CACHE) and (item.parent == owner or
-         (phase == "verified" and retained_feature(root, item, parser))), f"feature_project_mismatch:{feature}")
-    return root
+    _req(not item.is_relative_to(root / CACHE), f"feature_project_mismatch:{feature}")
+    proof = None
+    if item.parent != owner:
+      proof = retained_ownership(root, item, parser, expected) if phase == "verified" else None
+      _req(proof is not None, f"feature_project_mismatch:{feature}")
+      if inputs is not None and proof["source"] == "AGENTS.md":
+        inputs[guide] = proof["sha256"]
+    return root, proof
   raise GateViolation(f"missing_project_lock:{feature}")
+
+
+def check_ownership(feature):
+  feature = feature.resolve()
+  record = json.loads((feature / "delivery-receipt.json").read_bytes())
+  _req(isinstance(record, dict), "invalid_receipt")
+  expected = record.get("ownership")
+  _req(expected is None or isinstance(expected, dict), "invalid_receipt_ownership")
+  root, proof = project_root(feature, "verified", expected=expected)
+  _req(record.get("task") == (feature / "task.md").relative_to(root).as_posix(), "receipt_task_mismatch")
+  _req(expected == proof, "receipt_ownership_changed")
+  return {"ok": True, "mode": "check-ownership"}
 
 
 AC_ID = re.compile(r"(?<![A-Za-z0-9_-])AC-?\d+(?![A-Za-z0-9_-])")
@@ -561,16 +583,65 @@ def verify_feature_dir(feature_dir: Path, phase: str, *, archive: bool = False, 
       vst = re.findall(r"^[ \t]*>[ \t]*\*\*(?:验收)?结论状态\*\*[ \t]*[:：][ \t]*(.*?)[ \t]*$", _top(vc), re.M)
       _req(len(vst) == 1 and _unq(vst[0]) in VERIFICATION_PASS_STATES, f"verification_not_passed:{_unq(vst[0]) if len(vst) == 1 else 'missing'}")
   if not archive:
-    root = project_root(feature_dir, phase, inputs)
+    root, ownership = project_root(feature_dir, phase, inputs)
     map_rows(vtbls[0][1], root, phase, body, vc, inputs)
   result = {"ok": True, "mode": "archive" if archive else "phase", "delivery": phase == "verified" and not archive, "phase": phase, "complex": cpx, "stage_state": state, "task_lines": lines, "tasks": sorted(tids, key=lambda x: int(x[1:]))}
 
+  if not archive and phase == "verified":
+    check_delivery_list(raw, clean, root, feature_dir.resolve(), inputs, body)
   if receipt:
-    result["receipt"] = write_receipt(feature_dir.resolve(), root, result, inputs)
+    result["receipt"] = write_receipt(feature_dir.resolve(), root, result, inputs, ownership)
   return result
 
 
-def write_receipt(feature: Path, root: Path, result: dict, inputs: dict) -> str:
+def unique_fields(pairs):
+  result = {}
+  for key, value in pairs:
+    _req(key not in result, f"duplicate_checklist_field:{key}")
+    result[key] = value
+  return result
+
+
+def check_delivery_list(raw, clean, root, feature, inputs, criteria):
+  headings = list(re.finditer(r"^ {0,3}##[ \t]+交付清单[ \t]*$", clean, re.M))
+  if not headings and inputs is None:
+    return  # Legacy read-only verification.
+  _req(len(headings) == 1, "expected_one_delivery_checklist")
+  line = clean.count("\n", 0, headings[0].start())
+  section = re.sub(r"^(?:[ \t]*\n)*", "", "\n".join(raw.splitlines()[line + 1:]))
+  block = re.match(r"^ {0,3}(`{3,}|~{3,})json[ \t]*\n(.*?)\n {0,3}\1[ \t]*(?:\n|$)", section, re.S)
+  _req(block is not None, "invalid_checklist_block")
+  try:
+    data = json.loads(block[2], object_pairs_hook=unique_fields)
+  except json.JSONDecodeError as exc:
+    raise GateViolation(f"invalid_checklist_json:{exc.msg}") from exc
+  _req(isinstance(data, dict) and set(data) == {"files", "env"}, "invalid_checklist_fields")
+  files, env = data["files"], data["env"]
+  _req(isinstance(files, dict) and files, "empty_checklist_files")
+  _req(isinstance(env, list), "invalid_checklist_env")
+  approved = set(AC_ID.findall(criteria))
+  for condition in env:
+    _req(isinstance(condition, dict) and set(condition) == {"ac", "source", "expected"}
+         and all(isinstance(v, str) and v.strip() and not PLACEHOLDER_RE.search(v)
+                 for v in condition.values()), "invalid_checklist_env")
+    ids = re.split(r"[、,，\s]+", condition["ac"].strip())
+    _req(set(ids) <= approved, "unknown_checklist_ac")
+  for name, digest in files.items():
+    rel = Path(name)
+    _req(name == rel.as_posix() and not rel.is_absolute() and ".." not in rel.parts
+         and isinstance(digest, str) and re.fullmatch("[0-9a-f]{64}", digest), f"invalid_checklist_file:{name}")
+    path = root / rel
+    real = path.resolve()
+    _req(real.is_relative_to(root) and ".git" not in real.relative_to(root).parts
+         and not real.is_relative_to(root / CACHE) and real != feature / "delivery-receipt.json"
+         and path.is_file(), f"invalid_checklist_target:{name}")
+    actual = hashlib.sha256(path.read_bytes()).hexdigest()
+    _req(actual == digest, f"checklist_digest_mismatch:{name}")
+    if inputs is not None:
+      _req(inputs.setdefault(path, actual) == actual, f"gate_input_changed:{name}")
+
+
+def write_receipt(feature: Path, root: Path, result: dict, inputs: dict, ownership) -> str:
   target = feature / "delivery-receipt.json"
   _req(not target.is_symlink(), f"symlink_rejected:{target.name}")
   fingerprints = {}
@@ -578,8 +649,12 @@ def write_receipt(feature: Path, root: Path, result: dict, inputs: dict) -> str:
     rel = path.relative_to(root).as_posix()
     _req(hashlib.sha256(path.read_bytes()).hexdigest() == digest, f"gate_input_changed:{rel}")
     fingerprints[rel] = digest
-  record = {"schema_version": 1, "task": (feature / "task.md").relative_to(root).as_posix(),
+  if ownership and ownership["source"] == "git":
+    _req(project_root(feature, "verified", expected=ownership) == (root, ownership), "receipt_ownership_changed")
+  record = {"schema_version": 2, "task": (feature / "task.md").relative_to(root).as_posix(),
             "gate": result, "sha256": fingerprints}
+  if ownership:
+    record["ownership"] = ownership
   data = (json.dumps(record, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode("utf-8")
   if target.exists():
     _req(target.is_file(), f"invalid_receipt_target:{target.name}")
@@ -721,6 +796,7 @@ def main(argv: list[str] | None = None) -> int:
     for fl in ("--feature-dir", "--write-snapshot", "--repo-root", "--since", "--index", "--entry"):
       p.add_argument(fl, type=Path, default=None)
     p.add_argument("--phase", choices=("spec-gate", "verified"), default=None)
+    p.add_argument("--check-ownership", action="store_true")
     p.add_argument("--check-writes", action="store_true", default=False)
     p.add_argument("--check-feature-map", action="store_true")
     p.add_argument("--prewrite", action="store_true")
@@ -728,10 +804,13 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--receipt", action="store_true", help="issue delivery-receipt.json on successful verified delivery")
     p.add_argument("--allow", nargs="+", action="extend", default=[])
     a = p.parse_args(argv)
-    _req(sum([a.phase is not None, a.write_snapshot is not None, a.check_writes, a.check_feature_map, a.check_archive]) == 1, "invalid_arguments:must_select_exactly_one_mode")
+    _req(sum([a.phase is not None, a.write_snapshot is not None, a.check_writes, a.check_feature_map, a.check_archive, a.check_ownership]) == 1, "invalid_arguments:must_select_exactly_one_mode")
     _req(a.check_feature_map or not (a.index or a.entry or a.prewrite), "invalid_arguments:unexpected_map_args")
     _req(not a.receipt or a.phase == "verified", "receipt_requires_verified_delivery")
-    if a.check_feature_map:
+    if a.check_ownership:
+      _req(a.feature_dir and not (a.since or a.allow or a.repo_root), "invalid_arguments:ownership")
+      res = check_ownership(a.feature_dir)
+    elif a.check_feature_map:
       _req(a.repo_root and a.index and a.entry and not (a.since or a.feature_dir) and (a.prewrite or not a.allow), "invalid_arguments:invalid_map_args")
       res = check_map(a.repo_root, a.index, a.entry, a.prewrite, a.allow)
     elif a.phase or a.check_archive:
