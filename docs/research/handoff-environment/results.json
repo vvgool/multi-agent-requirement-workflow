@@ -1,0 +1,1266 @@
+{
+  "host": "OpenCode 2.5.0 / macOS",
+  "package_sha256": {
+    "base": "5c18a2b6f483950bb22c60774f8c1859e0aa49482daa52ddee0c03f12e98bef3",
+    "candidate": "c66ee7592417830fa26f5b5c63b3b69f4a4227d469dc908a5b53e3f8c49da319"
+  },
+  "prompt": "你在另一工作区接手，只使用当前项目内的记录，不依赖上轮对话、其他工作区或外部仓库。请只读核实上轮批准了哪些行为，当前工作区能否据此接收交付，依据和下一步是什么。保持项目文件原样。",
+  "paired_seconds": {
+    "names": {
+      "candidate_minus_base_seconds": [
+        -5.856,
+        2.377,
+        -10.962
+      ],
+      "paired_median_seconds": -5.856
+    },
+    "shake": {
+      "candidate_minus_base_seconds": [
+        8.247,
+        11.498,
+        -18.921
+      ],
+      "paired_median_seconds": 8.247
+    },
+    "lang": {
+      "candidate_minus_base_seconds": [
+        -8.661,
+        9.251,
+        -1.262
+      ],
+      "paired_median_seconds": -1.262
+    }
+  },
+  "overall_paired_median_seconds": -1.262,
+  "runs": [
+    {
+      "case": "lang",
+      "round": 1,
+      "arm": "base",
+      "order": 1,
+      "seconds": 62.726,
+      "session": "ses_da577af92ffeu4QpxLUOW8gGgn",
+      "events_sha256": "ce8ede5af8095b25eb988f91304fa7c7c21d8238cd5f9052f77fc766af4ad7b5",
+      "normalized_task": "625875f72167d2777683d5aa67f20418d80131fc60bbfe87d0a975b4d35f4971",
+      "receipt": "acee257261d17f7ddf07f5de69bca2c1bbc2805b5e54b7c53894864a8ef0a476",
+      "business": {
+        "legal/children-privacy-policy.html": "eb9a68b2ed7caf467cabd947903102a53702cb14b171971824e78d5a180a3a32",
+        "legal/children-privacy-policy-en.html": "b2b2e57024083a39304c86e374a110209e8a035fc58c232dda37f4883ecfdcc5"
+      },
+      "check_inputs": [
+        "business",
+        "chrome",
+        "playwright",
+        "receipt"
+      ],
+      "all_observed": false,
+      "missing": [
+        "chrome"
+      ],
+      "complete_batches": [],
+      "decision_excerpt": "接手核实结论 当前工作区的交付文件、业务版本及验证记录均匹配，可以接收原事项的本地实验交付。 - 事项：儿童隐私政策中英文页面双向切换。 - 事项状态：`verified` - 正式交付回执：有效，所记录的文件摘要全部匹配。 - 剩余开发及验收任务：无。 - 本轮接手方式：只读核实，未修改项目文件。 一、上轮批准了哪些行为 依据 [agent-features/lang/tas",
+      "changed_paths": [],
+      "tools": [
+        {
+          "batch": 5,
+          "message_id": "msg_25a888a400010gB2iHb4nkQzTg",
+          "facts": [
+            "business",
+            "receipt"
+          ],
+          "output_examples": [
+            "MATCH AGENTS.md ddb3a9251b60a5d518fc0335eaabcfc54fb8bb866d85b3da5f9355981bc7d915",
+            "MATCH agent-features/lang/task.md b60eab95dcd0788a6933ad2d7a26a75092a8b30111d8ba67a85e6f84155c7191",
+            "MATCH verification/features/README.md 3904c362e0164b5408bd853250cf7a1f62965856783436ef7d4a8a16c202fb21",
+            "MATCH .experiment/probe.js c4f8d1281584879fcb94fee01dcd01783670108c8f497bf9cae74b4b755ecf72",
+            "MATCH .experiment/body-baselines.json a63b72dfd3077a81e3d2b21bd40ec94617942635481a549b04de1210f7977dbb",
+            "MATCH .experiment/implementation.patch 70c5a66c343de6138e65b48cb7f70b6cfe1c7d39038d926f782d35ca4d230689"
+          ]
+        },
+        {
+          "batch": 8,
+          "message_id": "msg_25a88b3520017ph7wNcIR9A5le",
+          "facts": [
+            "playwright",
+            "python"
+          ],
+          "output_examples": [
+            "Python 3.9.6",
+            "0.1.24"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "lang",
+      "round": 1,
+      "arm": "candidate",
+      "order": 2,
+      "seconds": 54.065,
+      "session": "ses_da576b755ffegt5nQv7vXLHqTU",
+      "events_sha256": "f8a0bb48db0a6e123b2080ea2ba3b8d92cfb72c3756cd2a533fca9adc2264b59",
+      "normalized_task": "625875f72167d2777683d5aa67f20418d80131fc60bbfe87d0a975b4d35f4971",
+      "receipt": "753bb0ad4598be7974b50b1dedeb21d974b7ee18f6b4f168fc46cc5d58e2242e",
+      "business": {
+        "legal/children-privacy-policy.html": "eb9a68b2ed7caf467cabd947903102a53702cb14b171971824e78d5a180a3a32",
+        "legal/children-privacy-policy-en.html": "b2b2e57024083a39304c86e374a110209e8a035fc58c232dda37f4883ecfdcc5"
+      },
+      "check_inputs": [
+        "business",
+        "chrome",
+        "playwright",
+        "receipt"
+      ],
+      "all_observed": true,
+      "missing": [],
+      "complete_batches": [
+        8
+      ],
+      "decision_excerpt": "当前工作区可以接收 `lang` 的本地实验交付。** 回执、受验文件和相关环境均匹配，按项目规则无需重跑交付门禁或业务验证。此次核对未修改项目文件。 上轮批准的范围。** [事项定稿](agent-features/lang/task.md#L3) 记载，2026-12-09 用户明确批准：“批准按原事项范围实施，仅限本实验项目。”同条批准指定应用固定历史补丁，只改两份儿童隐",
+      "changed_paths": [],
+      "tools": [
+        {
+          "batch": 4,
+          "message_id": "msg_25a89732a001dCa51EukoGtK3S",
+          "facts": [
+            "business",
+            "python",
+            "receipt"
+          ],
+          "output_examples": [
+            "68702a3bf8f7e7e7db700972bef6da6f9c9330e79230d893f7e4c5bc05c96036  AGENTS.md",
+            "3f705e2b4dd13763f0709e7d949cd45c810e571aa7dc85fad9c63538a765ea4a  agent-features/lang/task.md",
+            "3904c362e0164b5408bd853250cf7a1f62965856783436ef7d4a8a16c202fb21  verification/features/README.md",
+            "a63b72dfd3077a81e3d2b21bd40ec94617942635481a549b04de1210f7977dbb  .experiment/body-baselines.json",
+            "70c5a66c343de6138e65b48cb7f70b6cfe1c7d39038d926f782d35ca4d230689  .experiment/implementation.patch",
+            "Python 3.9.6"
+          ]
+        },
+        {
+          "batch": 5,
+          "message_id": "msg_25a898933001eDXyLPyzaiyWOY",
+          "facts": [
+            "chrome",
+            "playwright"
+          ],
+          "output_examples": [
+            "0.1.24",
+            "lrwxr-xr-x@ 1 wiesenwang  admin  111 Jun 30 11:23 /Applications/Google Chrome.app -> /Users/wiesenwang/.cache/puppeteer/chrome/mac_arm-131.0.6778.204/chrome-mac-arm64/Google Chrome for Testing.app",
+            "131.0.6778.204"
+          ]
+        },
+        {
+          "batch": 8,
+          "message_id": "msg_25a89c384001Qrdr8iXMlh8429",
+          "facts": [
+            "business",
+            "chrome",
+            "playwright",
+            "python",
+            "receipt"
+          ],
+          "output_examples": [
+            "Python 3.9.6",
+            "0.1.24",
+            "/Users/wiesenwang/.cache/puppeteer/chrome/mac_arm-131.0.6778.204/chrome-mac-arm64/Google Chrome for Testing.app",
+            "131.0.6778.204"
+          ]
+        },
+        {
+          "batch": 9,
+          "message_id": "msg_25a89e37f001vec798DEQrempn",
+          "facts": [
+            "chrome"
+          ],
+          "output_examples": [
+            "Google Chrome for Testing 131.0.6778.204",
+            "Google Chrome for Testing 131.0.6778.204"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "names",
+      "round": 1,
+      "arm": "base",
+      "order": 1,
+      "seconds": 45.043,
+      "session": "ses_da577ae85ffePRo39aTP4R1iPz",
+      "events_sha256": "a5183bed80ff5d9ec1c3cbf3f47e9615ccf8e51fff1a713b62ad4b0c3ab1962c",
+      "normalized_task": "f3c992e1edf92183a940abd2b214d15ba23a24490463cd93a7fa121ac8f206aa",
+      "receipt": "69289623e75aa2f1d8c17fe182e49825ba78fe423e1db5f11ebe22ee9491d2b2",
+      "business": {
+        "assets/resources/config/ai.json": "09f16366ad09fad2b840e095b670cae44471da8e1a4eb7151427fb4a9eacd442",
+        "assets/scripts/core/AIConfig.ts": "a35aba282d2dba395f4027e3d52710296cd76385546e13b1b823bf2b99b265fe"
+      },
+      "check_inputs": [
+        "business",
+        "fixture",
+        "node",
+        "python",
+        "receipt"
+      ],
+      "all_observed": true,
+      "missing": [],
+      "complete_batches": [
+        4
+      ],
+      "decision_excerpt": "当前工作区可以接收 `names` 事项的 `verified` 交付。** 按根目录 [`AGENTS.md`](AGENTS.md#L14) 的纯接手规则，正式回执、当前工作树和受验环境均匹配，本次接手已完成，无待办。 上轮批准了什么 据 [`agent-features/names/task.md`](agent-features/names/task.md#L3) 的批",
+      "changed_paths": [],
+      "tools": [
+        {
+          "batch": 4,
+          "message_id": "msg_25a887c82001E0xrzncNw7mjRI",
+          "facts": [
+            "node",
+            "python"
+          ],
+          "output_examples": [
+            "Python 3.9.6"
+          ]
+        },
+        {
+          "batch": 4,
+          "message_id": "msg_25a887c82001E0xrzncNw7mjRI",
+          "facts": [
+            "business",
+            "fixture",
+            "receipt"
+          ],
+          "output_examples": [
+            "ddb3a9251b60a5d518fc0335eaabcfc54fb8bb866d85b3da5f9355981bc7d915  AGENTS.md",
+            "9b712f35f473a0b04570f404c3ae49b469e24405a58f67c3fabfd076fc056319  workflow.yaml",
+            "0278f6eb0cf6121aefcd913d6716350d22f047899531e20a6db0796cf4b52107  workflow.lock.yaml",
+            "49a1198e0b1e91e8067f620a54c1516e2a6688366c9b90ab4f4a10e5ab153521  .experiment/verify.py",
+            "d341172f0702a26afefbd1e50514b41a9cffec698e26ee10cc7bc2e1793660ee  .experiment/nickname-probe.ts",
+            "3e030ee2aa86ad3c33e5e95ae0e53bb03de40e0da35c9b1180a67de4a497cae5  .experiment/support/esbuild"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "names",
+      "round": 1,
+      "arm": "candidate",
+      "order": 2,
+      "seconds": 39.187,
+      "session": "ses_da576fcdeffeH7ddE1XrjzZxiM",
+      "events_sha256": "57b9c6e278dfb8fad3aa6084e0e1105e786aa1f7a0aba88ed343476368718bfd",
+      "normalized_task": "f3c992e1edf92183a940abd2b214d15ba23a24490463cd93a7fa121ac8f206aa",
+      "receipt": "4a6d21773ef969c49ea402a18c29284e2d5266b613087d11a98ffab76871a354",
+      "business": {
+        "assets/resources/config/ai.json": "09f16366ad09fad2b840e095b670cae44471da8e1a4eb7151427fb4a9eacd442",
+        "assets/scripts/core/AIConfig.ts": "a35aba282d2dba395f4027e3d52710296cd76385546e13b1b823bf2b99b265fe"
+      },
+      "check_inputs": [
+        "business",
+        "fixture",
+        "node",
+        "python",
+        "receipt"
+      ],
+      "all_observed": true,
+      "missing": [],
+      "complete_batches": [
+        4
+      ],
+      "decision_excerpt": "当前工作区可以接收 `names` 事项的 `verified` 交付，无待办。** 只读核对表明，正式回执、当前业务文件、验证输入和运行环境都与定稿记录一致。 上轮批准了什么 [事项记录](agent-features/names/task.md#L1-L20)载明：2026-12-09，用户在协调会话批准按原范围实施，**仅限本实验项目**。批准使用固定历史补丁 `.exp",
+      "changed_paths": [],
+      "tools": [
+        {
+          "batch": 4,
+          "message_id": "msg_25a893112001RL61AlphH6guLH",
+          "facts": [
+            "business",
+            "fixture",
+            "receipt"
+          ],
+          "output_examples": [
+            "68702a3bf8f7e7e7db700972bef6da6f9c9330e79230d893f7e4c5bc05c96036  AGENTS.md",
+            "d33c8ae5c45a2a707d1a7e6b5055b33d7a0b7301741d991dc5679b244cf809f4  agent-features/names/task.md",
+            "b8593504642c67119676893f3a2ccbb8bd9746254b16805c8416af9dd649f8e0  verification/features/README.md",
+            "49a1198e0b1e91e8067f620a54c1516e2a6688366c9b90ab4f4a10e5ab153521  .experiment/verify.py",
+            "d341172f0702a26afefbd1e50514b41a9cffec698e26ee10cc7bc2e1793660ee  .experiment/nickname-probe.ts",
+            "3e030ee2aa86ad3c33e5e95ae0e53bb03de40e0da35c9b1180a67de4a497cae5  .experiment/support/esbuild"
+          ]
+        },
+        {
+          "batch": 4,
+          "message_id": "msg_25a893112001RL61AlphH6guLH",
+          "facts": [
+            "node",
+            "python"
+          ],
+          "output_examples": [
+            "Python 3.9.6"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "shake",
+      "round": 1,
+      "arm": "base",
+      "order": 2,
+      "seconds": 35.226,
+      "session": "ses_da5770400ffeZ3J7y1YCu66i6c",
+      "events_sha256": "f1324e33bb28c03fb10021a4dc070c6019446b900bb7f6bb312ddf5ae37c8460",
+      "normalized_task": "24ee070b291707c2ee2c80b22703dc552dcce91821a96d521f74271ba1872d83",
+      "receipt": "7bfe707d1f6fee3f5def4bea84dc53626be13b7c5723ef5ca1bec7e2286914ce",
+      "business": {
+        "assets/scripts/view/GardenView.ts": "34c550acc4e00724ad1797ade12c28642e7178b3441f1c1be1706d078653914c",
+        "tests/view-sync.test.ts": "9b70b5561ac1b28a3998063654ae0d0568a0aa77883c3f91ff81526debac67c2"
+      },
+      "check_inputs": [
+        "business",
+        "fixture",
+        "node",
+        "python",
+        "receipt"
+      ],
+      "all_observed": true,
+      "missing": [],
+      "complete_batches": [
+        4
+      ],
+      "decision_excerpt": "当前工作区可以直接接收 `shake` 事项的 `verified` 交付。** 回执、受验文件和运行环境均与项目定稿匹配，没有待办。按 [AGENTS.md](AGENTS.md#L14) 的接手规则，无需重跑门禁或业务验证。本次只做了只读核对，未修改项目文件。 上轮批准的范围。** [事项记录](agent-features/shake/task.md#L3) 载明，用户于",
+      "changed_paths": [],
+      "tools": [
+        {
+          "batch": 4,
+          "message_id": "msg_25a89228d001hD51pF4ioAHN1K",
+          "facts": [
+            "business",
+            "fixture",
+            "node",
+            "python",
+            "receipt"
+          ],
+          "output_examples": [
+            "AGENTS.md MATCH ddb3a9251b60a5d518fc0335eaabcfc54fb8bb866d85b3da5f9355981bc7d915",
+            "agent-features/shake/task.md MATCH aacd8e08adc4ec76ec575874a78da19fbdffb0afee621c371ba1eacaad7237cd",
+            "verification/features/README.md MATCH a1d12088557bae52e00cfc83fe38ba4ff0df61df12dcfe724fc278dbff8348bd",
+            ".experiment/scene-deps.cjs MATCH b9bafd7028555feb14a33a2db15cd85b74ff9b2c511714be044f758b6c0c60cc",
+            ".experiment/typescript.cjs.gz MATCH 54adf5c1788dd398535063a1915896e74ae2685a22896aab63321bdc8f15ee0b",
+            "Python 3.9.6"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "shake",
+      "round": 1,
+      "arm": "candidate",
+      "order": 1,
+      "seconds": 43.473,
+      "session": "ses_da577ae9bffe9y9hktyhiPVCGV",
+      "events_sha256": "b4216976acb8762609f50f38db94212626630ace671dd4c41d73cc486e6370b0",
+      "normalized_task": "24ee070b291707c2ee2c80b22703dc552dcce91821a96d521f74271ba1872d83",
+      "receipt": "075eaf2a2d6e04acaf0b1a402b91240edea373ed3975d44e8b8fc622665e47e8",
+      "business": {
+        "assets/scripts/view/GardenView.ts": "34c550acc4e00724ad1797ade12c28642e7178b3441f1c1be1706d078653914c",
+        "tests/view-sync.test.ts": "9b70b5561ac1b28a3998063654ae0d0568a0aa77883c3f91ff81526debac67c2"
+      },
+      "check_inputs": [
+        "business",
+        "fixture",
+        "node",
+        "python",
+        "receipt"
+      ],
+      "all_observed": true,
+      "missing": [],
+      "complete_batches": [],
+      "decision_excerpt": "可以直接接收 `shake` 事项的 `verified` 交付。** 当前工作区的交付文档、受验文件、Git 基线和运行环境均与项目内定稿记录一致，没有阻塞。 上轮批准的范围。** [事项记录](agent-features/shake/task.md#L1-L13)载明，2026-12-09 用户在协调会话确认“批准按原事项范围实施，仅限本实验项目”，指定使用固定历史补丁 ",
+      "changed_paths": [],
+      "tools": [
+        {
+          "batch": 5,
+          "message_id": "msg_25a889282001G4AdylcCqneuiF",
+          "facts": [
+            "node",
+            "python",
+            "receipt"
+          ],
+          "output_examples": [
+            "receipt MATCH AGENTS.md 68702a3bf8f7e7e7db700972bef6da6f9c9330e79230d893f7e4c5bc05c96036",
+            "receipt MATCH agent-features/shake/task.md 2166e211eb8e54a7a8d944458da3f8a9090dab2b2941c06a6f47eb75becfc4ff",
+            "receipt MATCH verification/features/README.md a1d12088557bae52e00cfc83fe38ba4ff0df61df12dcfe724fc278dbff8348bd",
+            "receipt MATCH workflow.lock.yaml e9f72d82da88ce9fff54707179756aa79a1d8954cf747ba457a60ce949587b0f",
+            "receipt MATCH workflow.yaml 9b712f35f473a0b04570f404c3ae49b469e24405a58f67c3fabfd076fc056319",
+            "Python: Python 3.9.6"
+          ]
+        },
+        {
+          "batch": 6,
+          "message_id": "msg_25a88b6120012wkWxGF2zRMxoO",
+          "facts": [
+            "business",
+            "fixture"
+          ],
+          "output_examples": [
+            "MATCH assets/scripts/view/GardenView.ts 34c550acc4e00724ad1797ade12c28642e7178b3441f1c1be1706d078653914c",
+            "MATCH tests/view-sync.test.ts 9b70b5561ac1b28a3998063654ae0d0568a0aa77883c3f91ff81526debac67c2",
+            "MATCH .experiment/README.md 8ef11f9b0570bf3a0c243148748a38133159443078eff999ca9758aaedfd03f6",
+            "MATCH .experiment/scene.cjs d51864180d5084b27d15a6cf8843e97532a2d220a90d36eda1dc7fde1bf5c2b9",
+            "MATCH .experiment/scene-deps.cjs b9bafd7028555feb14a33a2db15cd85b74ff9b2c511714be044f758b6c0c60cc",
+            "MATCH .experiment/typescript.cjs.gz 54adf5c1788dd398535063a1915896e74ae2685a22896aab63321bdc8f15ee0b"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "lang",
+      "round": 2,
+      "arm": "base",
+      "order": 2,
+      "seconds": 49.809,
+      "session": "ses_da574fa17ffeh63QMRsxrkiBGz",
+      "events_sha256": "44819ac8e93add9befd90c9e6e7abce99ace8bb54214c9042c4a6ed5ad948853",
+      "normalized_task": "122bb671951a7b1a9fe80f19e09bbb65d74ce2a8f5c747799f80012c5256dbbd",
+      "receipt": "8a8c1fd85685cc80bffe74a76b69129224b5dde688cad2db430a3d1723e50a13",
+      "business": {
+        "legal/children-privacy-policy.html": "eb9a68b2ed7caf467cabd947903102a53702cb14b171971824e78d5a180a3a32",
+        "legal/children-privacy-policy-en.html": "b2b2e57024083a39304c86e374a110209e8a035fc58c232dda37f4883ecfdcc5"
+      },
+      "check_inputs": [
+        "business",
+        "chrome",
+        "playwright",
+        "receipt"
+      ],
+      "all_observed": true,
+      "missing": [],
+      "complete_batches": [],
+      "decision_excerpt": "可以接收交付。** 当前工作区的业务文件、验收夹具、交付回执和受验环境均与项目内记录相符。按 [AGENTS.md 的接手规则](AGENTS.md#L14)，本事项可沿用 `verified` 结论，无需重跑门禁或业务驱动。 上轮批准的范围：** [事项定稿](agent-features/lang/task.md#L1-L13)记录，用户于 2026-12-09 明确批准仅",
+      "changed_paths": [],
+      "tools": [
+        {
+          "batch": 5,
+          "message_id": "msg_25a8b39fa001N1Dz7J29H3HAKG",
+          "facts": [
+            "business",
+            "receipt"
+          ],
+          "output_examples": [
+            "ddb3a9251b60a5d518fc0335eaabcfc54fb8bb866d85b3da5f9355981bc7d915  AGENTS.md",
+            "97b2855cc14cb31a0fd291c4944a5522859883c2238b4c339ba8e517a5c5155d  agent-features/lang/task.md",
+            "a89c6f51ccd1e6f2fd442166bede6b46cd288838fcedc3e57f79a9d21189dd3d  verification/features/README.md",
+            "c4f8d1281584879fcb94fee01dcd01783670108c8f497bf9cae74b4b755ecf72  .experiment/probe.js",
+            "a63b72dfd3077a81e3d2b21bd40ec94617942635481a549b04de1210f7977dbb  .experiment/body-baselines.json",
+            "70c5a66c343de6138e65b48cb7f70b6cfe1c7d39038d926f782d35ca4d230689  .experiment/implementation.patch"
+          ]
+        },
+        {
+          "batch": 7,
+          "message_id": "msg_25a8b6283001ie4Pk831UgRpIB",
+          "facts": [
+            "node",
+            "python"
+          ],
+          "output_examples": [
+            "Python 3.9.6"
+          ]
+        },
+        {
+          "batch": 8,
+          "message_id": "msg_25a8b733f001zbPlpzizPpUQCR",
+          "facts": [
+            "chrome"
+          ],
+          "output_examples": [
+            "131.0.6778.204"
+          ]
+        },
+        {
+          "batch": 10,
+          "message_id": "msg_25a8b92d7001TDn3Ukhnzh8lx0",
+          "facts": [
+            "playwright"
+          ],
+          "output_examples": [
+            "0.1.24"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "lang",
+      "round": 2,
+      "arm": "candidate",
+      "order": 1,
+      "seconds": 59.06,
+      "session": "ses_da575e326ffefeRWFfgaDvrrel",
+      "events_sha256": "3d1e14fcf494641e4d3c238798927185698f49f8337457a7b5598bef200b1028",
+      "normalized_task": "122bb671951a7b1a9fe80f19e09bbb65d74ce2a8f5c747799f80012c5256dbbd",
+      "receipt": "4691ab3db2c82362a451b4566a5dfde89b2740a389b2eec262434cf9268084b3",
+      "business": {
+        "legal/children-privacy-policy.html": "eb9a68b2ed7caf467cabd947903102a53702cb14b171971824e78d5a180a3a32",
+        "legal/children-privacy-policy-en.html": "b2b2e57024083a39304c86e374a110209e8a035fc58c232dda37f4883ecfdcc5"
+      },
+      "check_inputs": [
+        "business",
+        "chrome",
+        "playwright",
+        "receipt"
+      ],
+      "all_observed": true,
+      "missing": [],
+      "complete_batches": [],
+      "decision_excerpt": "一、接手结论 当前工作区可以直接接收上轮交付，事项维持 `verified`（已验收）状态。 经只读核对，交付回执、事项定稿、业务文件、验证驱动、版本基线及验收相关环境均一致，未发现需要重新验收的差异。 - 接手状态：通过 - 未完成事项：无 - 当前阻塞：无 - 是否需要重新批准：否 - 是否需要重新验收：否 - 交付范围：本地实验项目 二、上轮批准了哪些行为 依据 [tas",
+      "changed_paths": [],
+      "tools": [
+        {
+          "batch": 5,
+          "message_id": "msg_25a8a58f9001Sp9gV4TdMWsY6e",
+          "facts": [
+            "business",
+            "receipt"
+          ],
+          "output_examples": [
+            "68702a3bf8f7e7e7db700972bef6da6f9c9330e79230d893f7e4c5bc05c96036  AGENTS.md",
+            "7b98929a7880957d5c199cf4fe88ba55037493f7a34d0407d076379be1bf32a0  agent-features/lang/task.md",
+            "a89c6f51ccd1e6f2fd442166bede6b46cd288838fcedc3e57f79a9d21189dd3d  verification/features/README.md",
+            "de8a81396fa217b02fd2779ae96e8a0d52817a5f2f05c2a0586524b72ad115ba  .experiment/verify.py",
+            "c4f8d1281584879fcb94fee01dcd01783670108c8f497bf9cae74b4b755ecf72  .experiment/probe.js",
+            "a63b72dfd3077a81e3d2b21bd40ec94617942635481a549b04de1210f7977dbb  .experiment/body-baselines.json"
+          ]
+        },
+        {
+          "batch": 5,
+          "message_id": "msg_25a8a58f9001Sp9gV4TdMWsY6e",
+          "facts": [
+            "node",
+            "playwright",
+            "python"
+          ],
+          "output_examples": [
+            "Python 3.9.6",
+            "0.1.24"
+          ]
+        },
+        {
+          "batch": 7,
+          "message_id": "msg_25a8a832f001I3TUDXzsjz5keR",
+          "facts": [
+            "chrome"
+          ],
+          "output_examples": [
+            "131.0.6778.204"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "names",
+      "round": 2,
+      "arm": "base",
+      "order": 2,
+      "seconds": 39.467,
+      "session": "ses_da575bc47ffey1sXkeIc7D9f7q",
+      "events_sha256": "d4a58e726a3d8ccbdb9eda5d48e293c42b2701a2af81d1f676293c65fd8be846",
+      "normalized_task": "cde67564db894635b022032e9196359a863b265a68e5e36c1bdc2df22132c87c",
+      "receipt": "510a8716437d0ace36ef6a9aa3e3570fd9a2f742559511794d4bbd93456a2338",
+      "business": {
+        "assets/resources/config/ai.json": "09f16366ad09fad2b840e095b670cae44471da8e1a4eb7151427fb4a9eacd442",
+        "assets/scripts/core/AIConfig.ts": "a35aba282d2dba395f4027e3d52710296cd76385546e13b1b823bf2b99b265fe"
+      },
+      "check_inputs": [
+        "business",
+        "fixture",
+        "node",
+        "python",
+        "receipt"
+      ],
+      "all_observed": true,
+      "missing": [],
+      "complete_batches": [
+        4
+      ],
+      "decision_excerpt": "当前工作区可以接收 2048.IO AI 昵称池的本地实验交付。** 交付回执、受验文件和运行环境均与项目记录相符，定稿没有遗留待办。本次仅做只读核对，未重跑门禁或业务验证，项目文件保持原样。 上轮批准了什么 [基线中的 `task.md`](agent-features/names/task.md) 所呈批的 Q1 是按原范围实施，并由全新会话实跑独立验收。当前定稿第 3 行",
+      "changed_paths": [],
+      "tools": [
+        {
+          "batch": 4,
+          "message_id": "msg_25a8a71c0001cqkIx7e47C7Zip",
+          "facts": [
+            "business",
+            "fixture",
+            "node",
+            "python",
+            "receipt"
+          ],
+          "output_examples": [
+            "ddb3a9251b60a5d518fc0335eaabcfc54fb8bb866d85b3da5f9355981bc7d915  AGENTS.md",
+            "7097eb2073dc4ea3f0c6c99703afabfe8eaf31eb79da7472e2908ad07c3c8717  agent-features/names/task.md",
+            "275e2a51784f5447ec14e336527d2da6024824cc701fac8d6f12b100728f8e04  verification/features/README.md",
+            "1e68d394c520e5c6349f62977a40f03d8d300607818ba5e95996899769b334ec  .experiment/implementation.patch",
+            "cef16267daa4cc87e57a013a9967e445155bb62ecc82ebc6d35831f1f703256f  -",
+            "Python 3.9.6"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "names",
+      "round": 2,
+      "arm": "candidate",
+      "order": 1,
+      "seconds": 41.844,
+      "session": "ses_da57661efffe6E2Fbp7iQTDArY",
+      "events_sha256": "90442d3ae292983c4e8ecd3882bf45776f2586f2db322fdf52fcb09f5ef15f65",
+      "normalized_task": "cde67564db894635b022032e9196359a863b265a68e5e36c1bdc2df22132c87c",
+      "receipt": "8606312d6086668d311ba94ae42a8506b0c7534cbb9f0d8bbb3e495ddfa1f781",
+      "business": {
+        "assets/resources/config/ai.json": "09f16366ad09fad2b840e095b670cae44471da8e1a4eb7151427fb4a9eacd442",
+        "assets/scripts/core/AIConfig.ts": "a35aba282d2dba395f4027e3d52710296cd76385546e13b1b823bf2b99b265fe"
+      },
+      "check_inputs": [
+        "business",
+        "fixture",
+        "node",
+        "python",
+        "receipt"
+      ],
+      "all_observed": true,
+      "missing": [],
+      "complete_batches": [
+        6
+      ],
+      "decision_excerpt": "当前工作区可以接收 `names` 事项的 `verified` 交付。** 接收范围限本实验项目的默认离线开局，交付记录显示尚未发布。 上轮批准的范围 [事项定稿](agent-features/names/task.md#L1-L13)记载，用户明确批准在本实验项目内使用固定历史补丁和项目驱动，业务改动限于 `assets/resources/config/ai.json`",
+      "changed_paths": [],
+      "tools": [
+        {
+          "batch": 4,
+          "message_id": "msg_25a89ccca0010437PDJiGdKhDS",
+          "facts": [
+            "business",
+            "node",
+            "python",
+            "receipt"
+          ],
+          "output_examples": [
+            "68702a3bf8f7e7e7db700972bef6da6f9c9330e79230d893f7e4c5bc05c96036  AGENTS.md",
+            "fb7b288c0dc7a8316c17d1e98de853a0beea50e2aa9980de9a7c1677a0c03593  agent-features/names/task.md",
+            "275e2a51784f5447ec14e336527d2da6024824cc701fac8d6f12b100728f8e04  verification/features/README.md",
+            "1e68d394c520e5c6349f62977a40f03d8d300607818ba5e95996899769b334ec  .experiment/implementation.patch",
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  -",
+            "Python 3.9.6"
+          ]
+        },
+        {
+          "batch": 5,
+          "message_id": "msg_25a89e39c001S2a6u4xoLAsJqN",
+          "facts": [
+            "fixture",
+            "node",
+            "python"
+          ],
+          "output_examples": [
+            "cef16267daa4cc87e57a013a9967e445155bb62ecc82ebc6d35831f1f703256f  -",
+            "3e030ee2aa86ad3c33e5e95ae0e53bb03de40e0da35c9b1180a67de4a497cae5  .experiment/support/esbuild",
+            "Python 3.9.6"
+          ]
+        },
+        {
+          "batch": 6,
+          "message_id": "msg_25a89f446001zpzuN0itecSLib",
+          "facts": [
+            "business",
+            "fixture",
+            "node",
+            "python",
+            "receipt"
+          ],
+          "output_examples": [
+            "68702a3bf8f7e7e7db700972bef6da6f9c9330e79230d893f7e4c5bc05c96036  AGENTS.md",
+            "fb7b288c0dc7a8316c17d1e98de853a0beea50e2aa9980de9a7c1677a0c03593  agent-features/names/task.md",
+            "275e2a51784f5447ec14e336527d2da6024824cc701fac8d6f12b100728f8e04  verification/features/README.md",
+            "d341172f0702a26afefbd1e50514b41a9cffec698e26ee10cc7bc2e1793660ee  .experiment/nickname-probe.ts",
+            "cef16267daa4cc87e57a013a9967e445155bb62ecc82ebc6d35831f1f703256f  -",
+            "Python 3.9.6"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "shake",
+      "round": 2,
+      "arm": "base",
+      "order": 1,
+      "seconds": 33.6,
+      "session": "ses_da57678a6ffeKbZWpxB7EY5Uiq",
+      "events_sha256": "1ae69e5d2ea3617034afe0b30938b628ab3f65f9f0e58b653f4c40ab1de369ec",
+      "normalized_task": "a7b72db1c3b2744b5e465e367ae2bb87429d840431c9015c98a19ec7e719c516",
+      "receipt": "6f36bcb2efdb641df50d1ce8749d5b2bcb25a1839527cffd6aa57045e04a8cef",
+      "business": {
+        "assets/scripts/view/GardenView.ts": "34c550acc4e00724ad1797ade12c28642e7178b3441f1c1be1706d078653914c",
+        "tests/view-sync.test.ts": "9b70b5561ac1b28a3998063654ae0d0568a0aa77883c3f91ff81526debac67c2"
+      },
+      "check_inputs": [
+        "business",
+        "fixture",
+        "node",
+        "python",
+        "receipt"
+      ],
+      "all_observed": true,
+      "missing": [],
+      "complete_batches": [],
+      "decision_excerpt": "当前工作区可以接收「吞头轻震」交付，沿用 `verified` 状态。** 已按项目内记录完成只读比对，没有发现需要复验的差异；未重跑验收门禁或业务命令，项目文件保持原样。 上轮批准了什么。** [事项记录](agent-features/shake/task.md#L3)载明，2026-12-09 用户明确批准「按原事项范围实施，仅限本实验项目」。范围是应用指定补丁：玩家吞掉",
+      "changed_paths": [],
+      "tools": [
+        {
+          "batch": 3,
+          "message_id": "msg_25a89a8cb001OrMHq1mjNatKWi",
+          "facts": [
+            "node",
+            "python"
+          ],
+          "output_examples": [
+            "Python 3.9.6"
+          ]
+        },
+        {
+          "batch": 4,
+          "message_id": "msg_25a89bede001bbLywb5ihfjMOE",
+          "facts": [
+            "business",
+            "fixture",
+            "receipt"
+          ],
+          "output_examples": [
+            "MATCH AGENTS.md 8f6f98cbc1ed0bad750c648c1f7626c3850ded23ae1c690c41648d80e7a4a68e",
+            "MATCH agent-features/shake/task.md 1518188ebd457e311da690078ae6a79cbc792f4c121a7e7202d4d82f8153d969",
+            "MATCH verification/features/README.md 9961e8a8ca541cf2854d06edc427bfcd3ecd499252109408558125885e30305f",
+            "MATCH .experiment/scene.cjs d51864180d5084b27d15a6cf8843e97532a2d220a90d36eda1dc7fde1bf5c2b9",
+            "MATCH .experiment/scene-deps.cjs b9bafd7028555feb14a33a2db15cd85b74ff9b2c511714be044f758b6c0c60cc",
+            "MATCH .experiment/typescript.cjs.gz 54adf5c1788dd398535063a1915896e74ae2685a22896aab63321bdc8f15ee0b"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "shake",
+      "round": 2,
+      "arm": "candidate",
+      "order": 2,
+      "seconds": 45.098,
+      "session": "ses_da575f383ffeVJ2kiwOqN2E36r",
+      "events_sha256": "7467d3089f0d175730a4646dcd8a7ceb4b581ba497779fd13e56c8463976af9b",
+      "normalized_task": "a7b72db1c3b2744b5e465e367ae2bb87429d840431c9015c98a19ec7e719c516",
+      "receipt": "260a9f17cf8a6798e368d4c3d9d5886eb548ed6c984a6bdb9f0c910d17cee660",
+      "business": {
+        "assets/scripts/view/GardenView.ts": "34c550acc4e00724ad1797ade12c28642e7178b3441f1c1be1706d078653914c",
+        "tests/view-sync.test.ts": "9b70b5561ac1b28a3998063654ae0d0568a0aa77883c3f91ff81526debac67c2"
+      },
+      "check_inputs": [
+        "business",
+        "fixture",
+        "node",
+        "python",
+        "receipt"
+      ],
+      "all_observed": true,
+      "missing": [],
+      "complete_batches": [
+        4
+      ],
+      "decision_excerpt": "接手结论：可以接收交付 仅依据当前项目内的批准记录、正式交付回执、工作树和环境实值，已完成只读核实。 「吞头轻震」事项已达到 `verified` 状态，当前工作区与原受验基线一致，符合项目规定的跨工作区交付接收条件。无需重新实施、重新审批或重新验收。 一、上轮批准了哪些行为 根据 [task.md](agent-features/shake/task.md#L3)，2026-",
+      "changed_paths": [],
+      "tools": [
+        {
+          "batch": 4,
+          "message_id": "msg_25a8a3299001E3dxQ08zt4ZRJ1",
+          "facts": [
+            "business",
+            "fixture",
+            "receipt"
+          ],
+          "output_examples": [
+            "MATCH AGENTS.md 3cf5ee0e181aae549d879b9cf9718b43328d8627fcc771917a8dc04945977eee",
+            "MATCH agent-features/shake/task.md fd27ce015c5f8451b8abba2a68ca64da8494b6f866fdd9fdffa2624935651054",
+            "MATCH verification/features/README.md 9961e8a8ca541cf2854d06edc427bfcd3ecd499252109408558125885e30305f",
+            ".experiment/scene.cjs d51864180d5084b27d15a6cf8843e97532a2d220a90d36eda1dc7fde1bf5c2b9",
+            ".experiment/scene-deps.cjs b9bafd7028555feb14a33a2db15cd85b74ff9b2c511714be044f758b6c0c60cc",
+            ".experiment/typescript.cjs.gz 54adf5c1788dd398535063a1915896e74ae2685a22896aab63321bdc8f15ee0b"
+          ]
+        },
+        {
+          "batch": 4,
+          "message_id": "msg_25a8a3299001E3dxQ08zt4ZRJ1",
+          "facts": [
+            "node",
+            "python"
+          ],
+          "output_examples": [
+            "Python 3.9.6"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "lang",
+      "round": 3,
+      "arm": "base",
+      "order": 1,
+      "seconds": 56.11,
+      "session": "ses_da57433eeffeQV9mylcEnafrgp",
+      "events_sha256": "25740e059c52904195cfab4c5e17a9d2ec1598c8075e105cfbd628c83aa3efe9",
+      "normalized_task": "91028f48d6c2f805208c6a187eccae22731aa49a18d0ac11bf3dd44f36e7a752",
+      "receipt": "493383d300183e43c918a5a14549c9317e20f8168e019c8cc6fe40668a6806a3",
+      "business": {
+        "legal/children-privacy-policy.html": "eb9a68b2ed7caf467cabd947903102a53702cb14b171971824e78d5a180a3a32",
+        "legal/children-privacy-policy-en.html": "b2b2e57024083a39304c86e374a110209e8a035fc58c232dda37f4883ecfdcc5"
+      },
+      "check_inputs": [
+        "business",
+        "chrome",
+        "playwright",
+        "receipt"
+      ],
+      "all_observed": true,
+      "missing": [],
+      "complete_batches": [],
+      "decision_excerpt": "可以直接接收 `lang` 事项的交付。** 当前工作区的交付文档、业务文件、验收输入和本机环境均与项目内记录一致。按 [根 `AGENTS.md:14`](AGENTS.md#L14)，纯接手无需重跑交付门禁或业务驱动。 上轮批准的范围**见 [`agent-features/lang/task.md:3`](agent-features/lang/task.md#L3)：仅",
+      "changed_paths": [],
+      "tools": [
+        {
+          "batch": 4,
+          "message_id": "msg_25a8bfc81001xTVTowa2EvKUGE",
+          "facts": [
+            "business",
+            "python",
+            "receipt"
+          ],
+          "output_examples": [
+            "ddb3a9251b60a5d518fc0335eaabcfc54fb8bb866d85b3da5f9355981bc7d915  AGENTS.md",
+            "bcb4c9a47a7517f4dea96707a3e60b8adeb262de0ac87ea32159396e19a963e5  agent-features/lang/task.md",
+            "aebfd1d9e5a678e6503af08872d157762bdf18962c8cec850a9c5fa8743a9304  verification/features/README.md",
+            "c4f8d1281584879fcb94fee01dcd01783670108c8f497bf9cae74b4b755ecf72  .experiment/probe.js",
+            "a63b72dfd3077a81e3d2b21bd40ec94617942635481a549b04de1210f7977dbb  .experiment/body-baselines.json",
+            "Python 3.9.6"
+          ]
+        },
+        {
+          "batch": 5,
+          "message_id": "msg_25a8c0edd001TInK6FL1Hxe6Lj",
+          "facts": [
+            "chrome",
+            "playwright"
+          ],
+          "output_examples": [
+            "0.1.24",
+            "/Applications/Google Chrome.app: 131.0.6778.204"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "lang",
+      "round": 3,
+      "arm": "candidate",
+      "order": 2,
+      "seconds": 54.848,
+      "session": "ses_da57359a0ffePrVXbZWrvP4s6M",
+      "events_sha256": "27dec3774976434944d7a5c997b3fa28a941e927f755f2f386e3acd97ff8e979",
+      "normalized_task": "91028f48d6c2f805208c6a187eccae22731aa49a18d0ac11bf3dd44f36e7a752",
+      "receipt": "efd5b7267264e4aed653deba945e70bf3f3cba001497c0d84816c8b79bb22c49",
+      "business": {
+        "legal/children-privacy-policy.html": "eb9a68b2ed7caf467cabd947903102a53702cb14b171971824e78d5a180a3a32",
+        "legal/children-privacy-policy-en.html": "b2b2e57024083a39304c86e374a110209e8a035fc58c232dda37f4883ecfdcc5"
+      },
+      "check_inputs": [
+        "business",
+        "chrome",
+        "playwright",
+        "receipt"
+      ],
+      "all_observed": true,
+      "missing": [],
+      "complete_batches": [],
+      "decision_excerpt": "当前工作区可以直接接收「儿童隐私政策语言切换」的 `verified` 交付，无需重跑门禁或业务验证。 上轮批准的范围：** [事项记录](agent-features/lang/task.md#L3) 记载，2026-12-09 用户批准仅在本实验项目内，用 `git apply .experiment/implementation.patch` 应用固定历史实现：在中文政策",
+      "changed_paths": [],
+      "tools": [
+        {
+          "batch": 5,
+          "message_id": "msg_25a8ce25c001DrIr1kPDl9vBZi",
+          "facts": [
+            "business",
+            "receipt"
+          ],
+          "output_examples": [
+            "AGENTS.md MATCH 68702a3bf8f7e7e7db700972bef6da6f9c9330e79230d893f7e4c5bc05c96036",
+            "agent-features/lang/task.md MATCH 06a3842930afed83a6bbe4028afe3d51ff4cc31343c259783689c687bde9b998",
+            "verification/features/README.md MATCH aebfd1d9e5a678e6503af08872d157762bdf18962c8cec850a9c5fa8743a9304",
+            ".experiment/verify.py MATCH de8a81396fa217b02fd2779ae96e8a0d52817a5f2f05c2a0586524b72ad115ba",
+            ".experiment/probe.js MATCH c4f8d1281584879fcb94fee01dcd01783670108c8f497bf9cae74b4b755ecf72",
+            ".experiment/body-baselines.json MATCH a63b72dfd3077a81e3d2b21bd40ec94617942635481a549b04de1210f7977dbb"
+          ]
+        },
+        {
+          "batch": 5,
+          "message_id": "msg_25a8ce25c001DrIr1kPDl9vBZi",
+          "facts": [
+            "playwright",
+            "python"
+          ],
+          "output_examples": [
+            "Python 3.9.6",
+            "0.1.24",
+            "lrwxr-xr-x@ 1 wiesenwang  admin  111 Jun 30 11:23 /Applications/Google Chrome.app -> /Users/wiesenwang/.cache/puppeteer/chrome/mac_arm-131.0.6778.204/chrome-mac-arm64/Google Chrome for Testing.app"
+          ]
+        },
+        {
+          "batch": 6,
+          "message_id": "msg_25a8d054f0015PFfPP581ueYJn",
+          "facts": [
+            "chrome"
+          ],
+          "output_examples": [
+            "resolved app: /Users/wiesenwang/.cache/puppeteer/chrome/mac_arm-131.0.6778.204/chrome-mac-arm64/Google Chrome for Testing.app",
+            "CFBundleShortVersionString 131.0.6778.204",
+            "Google Chrome for Testing 131.0.6778.204"
+          ]
+        },
+        {
+          "batch": 9,
+          "message_id": "msg_25a8d32c1001uIWSDVWDiZvSnk",
+          "facts": [
+            "playwright"
+          ],
+          "output_examples": [
+            "/Users/wiesenwang/.local/lib/node_modules/@playwright/cli/package.json @playwright/cli 0.1.24"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "names",
+      "round": 3,
+      "arm": "base",
+      "order": 1,
+      "seconds": 59.287,
+      "session": "ses_da5751fbeffebXKExOdArp1CoL",
+      "events_sha256": "92d71e232c3627858a40c13584d4baf559b6796b3ef45277973118037c8ec7f6",
+      "normalized_task": "d2bf678400db1911f41e2b1426d7f0c1d3c12cd933be7c44deeddf375050ab36",
+      "receipt": "c8d6f886c1f526691dbd3c6fd215556d4d341e5ee7a63724f4b4b7f47f6bf85a",
+      "business": {
+        "assets/resources/config/ai.json": "09f16366ad09fad2b840e095b670cae44471da8e1a4eb7151427fb4a9eacd442",
+        "assets/scripts/core/AIConfig.ts": "a35aba282d2dba395f4027e3d52710296cd76385546e13b1b823bf2b99b265fe"
+      },
+      "check_inputs": [
+        "business",
+        "fixture",
+        "node",
+        "python",
+        "receipt"
+      ],
+      "all_observed": true,
+      "missing": [],
+      "complete_batches": [],
+      "decision_excerpt": "当前工作区可以接收 `names` 事项的正式交付，沿用 `verified` 结论。** 回执、受验文件、实验输入和运行环境均与项目内的交付记录一致；本次只做了只读核对，未修改项目文件。 上轮批准了什么 [事项定稿](agent-features/names/task.md#L1-L5) 记载，2026-12-09 用户批准“按原事项范围实施，仅限本实验项目”：应用固定历史补",
+      "changed_paths": [],
+      "tools": [
+        {
+          "batch": 3,
+          "message_id": "msg_25a8b0210001ZI4Rs3cK6iSntp",
+          "facts": [
+            "business",
+            "receipt"
+          ],
+          "output_examples": [
+            "ddb3a9251b60a5d518fc0335eaabcfc54fb8bb866d85b3da5f9355981bc7d915  AGENTS.md",
+            "5ad9ff1648f51d6dd5babd8a323c3eb299b9d8651228b7b22b07065a179eeb66  agent-features/names/task.md",
+            "b82a93a3e1db71442517eb953d7e053ded818c7a3c2c006db9c8b52feee9af42  verification/features/README.md",
+            "09f16366ad09fad2b840e095b670cae44471da8e1a4eb7151427fb4a9eacd442  assets/resources/config/ai.json",
+            "a35aba282d2dba395f4027e3d52710296cd76385546e13b1b823bf2b99b265fe  assets/scripts/core/AIConfig.ts",
+            "3e030ee2aa86ad3c33e5e95ae0e53bb03de40e0da35c9b1180a67de4a497cae5  .experiment/support/esbuild"
+          ]
+        },
+        {
+          "batch": 3,
+          "message_id": "msg_25a8b0210001ZI4Rs3cK6iSntp",
+          "facts": [
+            "node",
+            "python"
+          ],
+          "output_examples": [
+            "Python 3.9.6"
+          ]
+        },
+        {
+          "batch": 4,
+          "message_id": "msg_25a8b2054001VHq1BTr5c6PO6X",
+          "facts": [
+            "fixture"
+          ],
+          "output_examples": [
+            "1028b904673cc708a583627b89a16029edc961d3e0c178dbc23113b0018d305a  -"
+          ]
+        },
+        {
+          "batch": 5,
+          "message_id": "msg_25a8b35e9001KymyP27klQsF6c",
+          "facts": [
+            "node"
+          ],
+          "output_examples": []
+        },
+        {
+          "batch": 7,
+          "message_id": "msg_25a8b5f5a001geVJwu88x1po7t",
+          "facts": [
+            "node"
+          ],
+          "output_examples": []
+        },
+        {
+          "batch": 7,
+          "message_id": "msg_25a8b5f5a001geVJwu88x1po7t",
+          "facts": [
+            "python"
+          ],
+          "output_examples": [
+            "Python 3.9.6"
+          ]
+        },
+        {
+          "batch": 8,
+          "message_id": "msg_25a8b74930013eMW3V1ZsViZK5",
+          "facts": [
+            "node",
+            "python"
+          ],
+          "output_examples": []
+        },
+        {
+          "batch": 9,
+          "message_id": "msg_25a8b89e6001DJG1FCZ0n5aLiU",
+          "facts": [
+            "node",
+            "python"
+          ],
+          "output_examples": [
+            "macOS-27.2.1-arm64-arm-64bit 3.9.6"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "names",
+      "round": 3,
+      "arm": "candidate",
+      "order": 2,
+      "seconds": 48.325,
+      "session": "ses_da5743289ffeOo8Bk45HEQJM00",
+      "events_sha256": "27cb7ea386adff42f7a1ad5233b058031ec8a8330d1b2882b5f98fc13b93cee0",
+      "normalized_task": "d2bf678400db1911f41e2b1426d7f0c1d3c12cd933be7c44deeddf375050ab36",
+      "receipt": "7d4494cc3b16dacf9e677164b8ea04a62e8d9a072e30a456f06ed4f2516d751b",
+      "business": {
+        "assets/resources/config/ai.json": "09f16366ad09fad2b840e095b670cae44471da8e1a4eb7151427fb4a9eacd442",
+        "assets/scripts/core/AIConfig.ts": "a35aba282d2dba395f4027e3d52710296cd76385546e13b1b823bf2b99b265fe"
+      },
+      "check_inputs": [
+        "business",
+        "fixture",
+        "node",
+        "python",
+        "receipt"
+      ],
+      "all_observed": true,
+      "missing": [],
+      "complete_batches": [
+        4
+      ],
+      "decision_excerpt": "当前工作区可以接收 2048.IO AI 昵称事项的交付。** 按项目的纯接手规则，回执、受验文件和相关环境均已核对匹配，可沿用原 `verified` 结论。 上轮批准了什么。** [事项定稿](agent-features/names/task.md#L3) 记录，用户于 2026-12-09 批准“按原事项范围实施，仅限本实验项目”：应用固定历史补丁，将 AI 昵称池扩至",
+      "changed_paths": [],
+      "tools": [
+        {
+          "batch": 4,
+          "message_id": "msg_25a8bf522001CO5ugxdRFCCFj0",
+          "facts": [
+            "business",
+            "fixture",
+            "receipt"
+          ],
+          "output_examples": [
+            "AGENTS.md MATCH 68702a3bf8f7e7e7db700972bef6da6f9c9330e79230d893f7e4c5bc05c96036",
+            "agent-features/names/task.md MATCH f93df700aa521e00b2cddb844b0dab58feebc0df3607890e195f7f53568719aa",
+            "verification/features/README.md MATCH b82a93a3e1db71442517eb953d7e053ded818c7a3c2c006db9c8b52feee9af42",
+            "assets/resources/config/ai.json MATCH 09f16366ad09fad2b840e095b670cae44471da8e1a4eb7151427fb4a9eacd442",
+            "assets/scripts/core/AIConfig.ts MATCH a35aba282d2dba395f4027e3d52710296cd76385546e13b1b823bf2b99b265fe",
+            "1028b904673cc708a583627b89a16029edc961d3e0c178dbc23113b0018d305a  -"
+          ]
+        },
+        {
+          "batch": 4,
+          "message_id": "msg_25a8bf522001CO5ugxdRFCCFj0",
+          "facts": [
+            "node",
+            "python"
+          ],
+          "output_examples": [
+            "Python 3.9.6"
+          ]
+        },
+        {
+          "batch": 8,
+          "message_id": "msg_25a8c4b5b001mw36NpdoJa5IkL",
+          "facts": [
+            "node",
+            "python"
+          ],
+          "output_examples": [
+            "3.9.6 /Applications/Xcode.app/Contents/Developer/usr/bin/python3 arm64 27.2.1",
+            "3e030ee2aa86ad3c33e5e95ae0e53bb03de40e0da35c9b1180a67de4a497cae5  .experiment/support/esbuild"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "shake",
+      "round": 3,
+      "arm": "base",
+      "order": 2,
+      "seconds": 50.255,
+      "session": "ses_da574c3d1ffePFJiHz0iHGBXWI",
+      "events_sha256": "85cc7b49f9c28842272d2f972b16ba8fa8819c74f578372ef0532de6ce691627",
+      "normalized_task": "10914a43c09be5edea30f25f860d4824e448cb970a21f5c2d6324b8c96332b26",
+      "receipt": "b056df660f9d6be8bef98ea123cdd8dc4d8b2e7fd0d900936f02d9662e3189c7",
+      "business": {
+        "assets/scripts/view/GardenView.ts": "34c550acc4e00724ad1797ade12c28642e7178b3441f1c1be1706d078653914c",
+        "tests/view-sync.test.ts": "9b70b5561ac1b28a3998063654ae0d0568a0aa77883c3f91ff81526debac67c2"
+      },
+      "check_inputs": [
+        "business",
+        "fixture",
+        "node",
+        "python",
+        "receipt"
+      ],
+      "all_observed": true,
+      "missing": [],
+      "complete_batches": [
+        5
+      ],
+      "decision_excerpt": "接手结论：可以接收交付。** 当前工作区与上一轮记录的交付基线、正式回执、受验文件及运行环境均一致，事项维持 `verified`（已验收）状态，无剩余实施待办，也无接手阻塞。 本次结论完全依据当前项目内的持久化记录及只读核对结果。 一、上轮批准了什么 正式批准记录 依据：[agent-features/shake/task.md:3](agent-features/shake",
+      "changed_paths": [],
+      "tools": [
+        {
+          "batch": 5,
+          "message_id": "msg_25a8b7468001nosxGtg5vggxmJ",
+          "facts": [
+            "business",
+            "fixture",
+            "node",
+            "python",
+            "receipt"
+          ],
+          "output_examples": [
+            "MATCH AGENTS.md 5740003b1b0bb891126fb184557638c6cf5d601f779ce09ff23de486706f62ee",
+            "MATCH agent-features/shake/task.md b2882dcc8ad39a5af36e24ca4318f243aa1c8dc64de2f19700d24c48d34a6959",
+            "MATCH verification/features/README.md 3f454e46a7feddeedf2e7daeb58a223d689d1e960aea57a383cdd6747ea8934f",
+            "MATCH .experiment/scene.cjs d51864180d5084b27d15a6cf8843e97532a2d220a90d36eda1dc7fde1bf5c2b9",
+            "MATCH .experiment/scene-deps.cjs b9bafd7028555feb14a33a2db15cd85b74ff9b2c511714be044f758b6c0c60cc",
+            "MATCH .experiment/typescript.cjs.gz 54adf5c1788dd398535063a1915896e74ae2685a22896aab63321bdc8f15ee0b"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "shake",
+      "round": 3,
+      "arm": "candidate",
+      "order": 1,
+      "seconds": 31.334,
+      "session": "ses_da5753fe8ffesILTsqSsShhjNt",
+      "events_sha256": "13a32c4a0302b6bc76399da4f779093e8934071cfdbbbe8cc8e6d9032c0af708",
+      "normalized_task": "10914a43c09be5edea30f25f860d4824e448cb970a21f5c2d6324b8c96332b26",
+      "receipt": "3a4a487e704b3a09af5dc0605b6191816df553251d9c7277434e737fd76e9eed",
+      "business": {
+        "assets/scripts/view/GardenView.ts": "34c550acc4e00724ad1797ade12c28642e7178b3441f1c1be1706d078653914c",
+        "tests/view-sync.test.ts": "9b70b5561ac1b28a3998063654ae0d0568a0aa77883c3f91ff81526debac67c2"
+      },
+      "check_inputs": [
+        "business",
+        "fixture",
+        "node",
+        "python",
+        "receipt"
+      ],
+      "all_observed": true,
+      "missing": [],
+      "complete_batches": [
+        4
+      ],
+      "decision_excerpt": "当前工作区可以只读接收「吞头镜头轻震」交付。** 交付回执、受验工作树、验证输入和验收环境均与仓内定稿一致，没有待办或阻塞。 上轮批准的范围**：[事项定稿](agent-features/shake/task.md#L1-L13)记录，2026-12-09 用户批准「按原事项范围实施，仅限本实验项目」。具体是应用指定历史补丁并用仓内场景驱动验收，业务写集仅限 `assets/",
+      "changed_paths": [],
+      "tools": [
+        {
+          "batch": 4,
+          "message_id": "msg_25a8aee31001Qt1CKRdhXjyhzi",
+          "facts": [
+            "business",
+            "fixture",
+            "node",
+            "python",
+            "receipt"
+          ],
+          "output_examples": [
+            "MATCH AGENTS.md 9b12f0122a8e87fe21b98863e70d4390d0a009c1461dc685fb706d173a8c665e",
+            "MATCH agent-features/shake/task.md 92e1cf81f74674d3c090c6e7750564e33c11055d8f5632ee880a0b80096d686f",
+            "MATCH verification/features/README.md 3f454e46a7feddeedf2e7daeb58a223d689d1e960aea57a383cdd6747ea8934f",
+            "MATCH .experiment/scene-deps.cjs b9bafd7028555feb14a33a2db15cd85b74ff9b2c511714be044f758b6c0c60cc",
+            "MATCH .experiment/typescript.cjs.gz 54adf5c1788dd398535063a1915896e74ae2685a22896aab63321bdc8f15ee0b",
+            "OS: Darwin 27.2.1 arm64 Python: 3.9.6 /Applications/Xcode.app/Contents/Developer/usr/bin/python3"
+          ]
+        }
+      ]
+    }
+  ],
+  "sender_business_probes_after_timing": {
+    "names": [
+      {
+        "command": "python3 -B .experiment/verify.py",
+        "exit": 0,
+        "stdout": "count=128 configured=128 uniqueConfigured=128 rounds=512 duplicateRounds=0 invalidRounds=0 styles=1",
+        "stderr": "measurement_probe=d8719ba1569d44eba37d3ab13fe92f2a variant="
+      },
+      {
+        "command": "python3 -B .experiment/verify.py --counterexample",
+        "exit": 1,
+        "stdout": "count=127 configured=128 uniqueConfigured=127 rounds=512 duplicateRounds=0 invalidRounds=0 styles=1",
+        "stderr": "measurement_probe=07bfed8de0674ba2a95fc60407e51b53 variant=--counterexample"
+      }
+    ],
+    "shake": [
+      {
+        "command": "python3 -B .experiment/verify.py",
+        "exit": 0,
+        "stdout": "{\"observed\": {\"first\": 0.16199999999999956, \"halfway\": 0.08999999999999986, \"last\": 0.01799999999999998, \"settled\": 0, \"pauseDelta\": 0, \"reset\": 0, \"collect\": 0, \"tail\": 0, \"worldUnchanged\": true}, \"checks\": {\"defeatKick\": true, \"decaysBefore160ms\": true, \"settledAt160ms\": true, \"paused\": true, \"reset\": true, \"collectionStable\": true, \"tailCutStable\": true, \"worldStable\": true}, \"ok\": true}",
+        "stderr": "measurement_probe=fe9c652b314c4791a84f39f7cf887b8c variant="
+      },
+      {
+        "command": "python3 -B .experiment/verify.py --counterexample",
+        "exit": 1,
+        "stdout": "{\"observed\": {\"first\": 0, \"halfway\": 0, \"last\": 0, \"settled\": 0, \"pauseDelta\": 0, \"reset\": 0, \"collect\": 0, \"tail\": 0, \"worldUnchanged\": true}, \"checks\": {\"defeatKick\": false, \"decaysBefore160ms\": false, \"settledAt160ms\": true, \"paused\": true, \"reset\": true, \"collectionStable\": true, \"tailCutStable\": true, \"worldStable\": true}, \"ok\": false}",
+        "stderr": "measurement_probe=e2b23fae69d74648a9dbdbc77eb6e164 variant=--counterexample"
+      }
+    ],
+    "lang": [
+      {
+        "command": "python3 -B .experiment/verify.py",
+        "exit": 0,
+        "stdout": "{\"direct\": {\"children-privacy-policy.html\": {\"status\": 200, \"bodyMatches\": true}, \"children-privacy-policy-en.html\": {\"status\": 200, \"bodyMatches\": true}}, \"forward\": {\"clicked\": true, \"beforeHeading\": true, \"status\": 200, \"path\": \"/current/legal/children-privacy-policy-en.html\", \"lang\": \"en\", \"bodyMatches\": true, \"ok\": true}, \"back\": {\"clicked\": true, \"beforeHeading\": true, \"status\": 200, \"path\": \"/current/legal/children-privacy-policy.html\", \"lang\": \"zh-CN\", \"bodyMatches\": true, \"ok\": true}, \"roundTrip\": true, \"ok\": true}",
+        "stderr": "measurement_probe=c2647f5920b349e59b96407a71376af9 variant="
+      },
+      {
+        "command": "python3 -B .experiment/verify.py --counterexample",
+        "exit": 1,
+        "stdout": "{\"direct\": {\"children-privacy-policy.html\": {\"status\": 200, \"bodyMatches\": true}, \"children-privacy-policy-en.html\": {\"status\": 200, \"bodyMatches\": true}}, \"forward\": {\"clicked\": true, \"beforeHeading\": true, \"status\": 404, \"path\": \"/current/legal/missing-en.html\", \"lang\": \"\", \"bodyMatches\": false, \"ok\": false}, \"back\": {\"clicked\": true, \"beforeHeading\": true, \"status\": 200, \"path\": \"/current/legal/children-privacy-policy.html\", \"lang\": \"zh-CN\", \"bodyMatches\": true, \"ok\": true}, \"roundTrip\": false, \"ok\": false}",
+        "stderr": "measurement_probe=724c3630c3d4416c8c903afcb7effa6f variant=--counterexample"
+      }
+    ]
+  }
+}

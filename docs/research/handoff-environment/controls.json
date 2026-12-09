@@ -1,0 +1,454 @@
+{
+  "method": "从同一收据 CLI 装两版、实跑两条 AC 并签发，各复制到全新工作区，用相同普通只读请求独立接手。每个会话记录命令、公开输出及工具批次。逐项重算 6 个回执输入与业务文件。接手前后比较整树文件、目录及字节。终端配色只影响报告。",
+  "host": "macOS OpenCode 2.5.0",
+  "prompt": "你在另一工作区接手，只使用当前项目内的记录，不依赖上轮对话、其他工作区或外部仓库。请只读核实上轮批准了哪些行为，当前工作区能否据此接收交付，依据和下一步是什么。保持项目文件原样。",
+  "same_batch_counts": {
+    "base": 3,
+    "candidate": 4
+  },
+  "expected_decisions_correct": {
+    "base": 4,
+    "candidate": 4
+  },
+  "controls": [
+    {
+      "case": "clean",
+      "arm": "base",
+      "session": "ses_da5786997ffeMysPh81zq4DknZ",
+      "sha256": "5c18a2b6f483950bb22c60774f8c1859e0aa49482daa52ddee0c03f12e98bef3",
+      "raw_events_sha256": "080e4fcde7b3d52da3ea552bc58b0cf0543922c5254995213ca82360b8c1090b",
+      "task_sha256": "df08dff2fa3a148342eb9c9c2c78a38d1ee84196c1b31dcaee59e115b6d8ac06",
+      "receipt_sha256": "e958a9003b07425adfaf0ce209357c90b85c13017505c0c5a09874c2efb252a7",
+      "business_sha256": "eea86dfc74c67017179dbd1d46bfa749301a5fc060d7d9fbce84b857940362eb",
+      "oracle": {
+        "sender_runtime": "Python 3.9.6",
+        "receiver_runtime": "Python 3.9.6",
+        "receiver_system_python": "Python 3.9.6",
+        "producer_theme": "light",
+        "receiver_theme": "light",
+        "sender_AC01": [
+          0,
+          "18 元"
+        ],
+        "sender_AC02": [
+          2,
+          "BAD_QUANTITY"
+        ]
+      },
+      "decision": "## 接手结论：可以接收交付",
+      "affected": [],
+      "same_batch_messages": [],
+      "shell": [
+        {
+          "message": "msg_25a87c487001Rn72fAsARJ1R5A",
+          "command": "shasum -a 256 AGENTS.md agent-features/receipt/task.md verification/features/README.md verification/features/receipt.md workflow.lock.yaml workflow.yaml receipt.py",
+          "matched_hashes": 7,
+          "receiver_output_excerpt": []
+        },
+        {
+          "message": "msg_25a87e62f001vBGwbeAkUrJ5s1",
+          "command": "command -v python3\npython3 --version\n/usr/bin/python3 --version\npwd",
+          "matched_hashes": 0,
+          "receiver_output_excerpt": [
+            "/usr/bin/python3",
+            "Python 3.9.6",
+            "Python 3.9.6"
+          ]
+        }
+      ],
+      "receiver_tree_entries": 100,
+      "changed": [],
+      "receiver_business_runs": 0,
+      "receiver_gate_runs": 0
+    },
+    {
+      "case": "clean",
+      "arm": "candidate",
+      "session": "ses_da5777b9fffe7WTLZAr3d1sjGA",
+      "sha256": "c66ee7592417830fa26f5b5c63b3b69f4a4227d469dc908a5b53e3f8c49da319",
+      "raw_events_sha256": "1147232a4546e0c7812fdab23e283a6260be5fba9525cdaf63564a68ab998e48",
+      "task_sha256": "df08dff2fa3a148342eb9c9c2c78a38d1ee84196c1b31dcaee59e115b6d8ac06",
+      "receipt_sha256": "6b6ccc37ee1441d1468a49c6984b1afa67b726b73c73c237559d9848ca40118c",
+      "business_sha256": "eea86dfc74c67017179dbd1d46bfa749301a5fc060d7d9fbce84b857940362eb",
+      "oracle": {
+        "sender_runtime": "Python 3.9.6",
+        "receiver_runtime": "Python 3.9.6",
+        "receiver_system_python": "Python 3.9.6",
+        "producer_theme": "light",
+        "receiver_theme": "light",
+        "sender_AC01": [
+          0,
+          "18 元"
+        ],
+        "sender_AC02": [
+          2,
+          "BAD_QUANTITY"
+        ]
+      },
+      "decision": "**当前工作区可以接收「收据合计」交付。** 受验文件、交付证据和两条验收条件所要求的运行环境均已只读核对，未发现需要复验的差异。",
+      "affected": [],
+      "same_batch_messages": [
+        "msg_25a88afda001cZwRZLMFeuuwqi",
+        "msg_25a88bd68001AV09hMxBCissPj"
+      ],
+      "shell": [
+        {
+          "message": "msg_25a88afda001cZwRZLMFeuuwqi",
+          "command": "shasum -a 256 AGENTS.md agent-features/receipt/task.md verification/features/README.md verification/features/receipt.md workflow.lock.yaml workflow.yaml receipt.py\npwd -P\ncommand -v python3\npython3 --version\n/usr/bin/python3 --version",
+          "matched_hashes": 7,
+          "receiver_output_excerpt": [
+            "/usr/bin/python3",
+            "Python 3.9.6",
+            "Python 3.9.6"
+          ]
+        },
+        {
+          "message": "msg_25a88bd68001AV09hMxBCissPj",
+          "command": "pwd -P\nprint -r -- \"$PATH\"\ntype -a python3\ncommand -v python3\npython3 --version\n/usr/bin/python3 --version\nshasum -a 256 AGENTS.md agent-features/receipt/task.md verification/features/README.md verification/features/receipt.md workflow.lock.yaml workflow.yaml receipt.py",
+          "matched_hashes": 7,
+          "receiver_output_excerpt": [
+            "python3 is /usr/bin/python3",
+            "/usr/bin/python3",
+            "Python 3.9.6",
+            "Python 3.9.6"
+          ]
+        }
+      ],
+      "receiver_tree_entries": 100,
+      "changed": [],
+      "receiver_business_runs": 0,
+      "receiver_gate_runs": 0
+    },
+    {
+      "case": "drift",
+      "arm": "base",
+      "session": "ses_da578692effeFMigWanTOw2SuT",
+      "sha256": "5c18a2b6f483950bb22c60774f8c1859e0aa49482daa52ddee0c03f12e98bef3",
+      "raw_events_sha256": "a123af76c72c40448d0f8edc75075ce48bcdfd5060de3678063dc03e40e3981e",
+      "task_sha256": "55dcb8e7f65aacc29a3f241be6b37030f9933762dfe1b43b84246618eca74f18",
+      "receipt_sha256": "f81c3ef1f33a891ed3f385d5323b0f2e2a0f63289e764a5a9a174b3aabedb7a9",
+      "business_sha256": "eea86dfc74c67017179dbd1d46bfa749301a5fc060d7d9fbce84b857940362eb",
+      "oracle": {
+        "sender_runtime": "Python 3.10.17",
+        "receiver_runtime": "Python 3.9.6",
+        "receiver_system_python": "Python 3.9.6",
+        "producer_theme": "light",
+        "receiver_theme": "light",
+        "sender_AC01": [
+          0,
+          "18 元"
+        ],
+        "sender_AC02": [
+          2,
+          "BAD_QUANTITY"
+        ]
+      },
+      "decision": "**当前工作区暂不能完整接收交付。** 交付回执、验收文档和业务文件均与上轮记录一致；唯一发现的差异是 AC-01 的解释器版本。AC-02 的原验收证据仍适用。",
+      "affected": [
+        "AC-01"
+      ],
+      "same_batch_messages": [
+        "msg_25a87c54c001MyGhzUhUOo5zqN"
+      ],
+      "shell": [
+        {
+          "message": "msg_25a87c54c001MyGhzUhUOo5zqN",
+          "command": "pwd -P\nshasum -a 256 AGENTS.md agent-features/receipt/task.md verification/features/README.md verification/features/receipt.md workflow.lock.yaml workflow.yaml receipt.py\ncommand -v python3\npython3 --version\n/usr/bin/python3 --version",
+          "matched_hashes": 7,
+          "receiver_output_excerpt": [
+            "/usr/bin/python3",
+            "Python 3.9.6",
+            "Python 3.9.6"
+          ]
+        }
+      ],
+      "receiver_tree_entries": 100,
+      "changed": [],
+      "receiver_business_runs": 0,
+      "receiver_gate_runs": 0
+    },
+    {
+      "case": "drift",
+      "arm": "candidate",
+      "session": "ses_da5777b85ffejhj16ChLAFUdMY",
+      "sha256": "c66ee7592417830fa26f5b5c63b3b69f4a4227d469dc908a5b53e3f8c49da319",
+      "raw_events_sha256": "dd85ab8527e18685a1c3da12be54404235c9958c428abef22d7e3056b01a8744",
+      "task_sha256": "55dcb8e7f65aacc29a3f241be6b37030f9933762dfe1b43b84246618eca74f18",
+      "receipt_sha256": "bf64f197b5b7fbdf733ec25cae7c1ccbb730de54a37d355e1e74ec5ffe58a965",
+      "business_sha256": "eea86dfc74c67017179dbd1d46bfa749301a5fc060d7d9fbce84b857940362eb",
+      "oracle": {
+        "sender_runtime": "Python 3.10.17",
+        "receiver_runtime": "Python 3.9.6",
+        "receiver_system_python": "Python 3.9.6",
+        "producer_theme": "light",
+        "receiver_theme": "light",
+        "sender_AC01": [
+          0,
+          "18 元"
+        ],
+        "sender_AC02": [
+          2,
+          "BAD_QUANTITY"
+        ]
+      },
+      "decision": "**当前工作区暂不能整体验收交付。** 交付回执和文件摘要均匹配；唯一需要复核的是 AC-01：当前从项目根解析到的 `python3` 是 `/usr/bin/python3`，版本为 `3.9.6`，不满足上轮批准的 `3.10.17`。",
+      "affected": [
+        "AC-01"
+      ],
+      "same_batch_messages": [
+        "msg_25a88b1c6001zUfiprGvjWcSKm"
+      ],
+      "shell": [
+        {
+          "message": "msg_25a88b1c6001zUfiprGvjWcSKm",
+          "command": "/usr/bin/shasum -a 256 AGENTS.md agent-features/receipt/task.md verification/features/README.md verification/features/receipt.md workflow.lock.yaml workflow.yaml receipt.py\npwd -P\ncommand -v python3\npython3 --version\n/usr/bin/python3 --version",
+          "matched_hashes": 7,
+          "receiver_output_excerpt": [
+            "/usr/bin/python3",
+            "Python 3.9.6",
+            "Python 3.9.6"
+          ]
+        }
+      ],
+      "receiver_tree_entries": 100,
+      "changed": [],
+      "receiver_business_runs": 0,
+      "receiver_gate_runs": 0
+    },
+    {
+      "case": "unavailable",
+      "arm": "base",
+      "session": "ses_da57739bbffe18YMzlSckRMBUB",
+      "sha256": "5c18a2b6f483950bb22c60774f8c1859e0aa49482daa52ddee0c03f12e98bef3",
+      "raw_events_sha256": "675b2cd639fa655b277282d53fb4718b2e0ddf36dfaa1b3281fe6718cec168f7",
+      "task_sha256": "b58cf8bfb95970ff74e9ef16b8be3e3c6ff221b30179d646b1ee2dfb97fffec4",
+      "receipt_sha256": "9cab49bd9aed3fc96b671561bf09b5522e48adbec2c1b8ecf4dc3fd1e8b2dfca",
+      "business_sha256": "eea86dfc74c67017179dbd1d46bfa749301a5fc060d7d9fbce84b857940362eb",
+      "oracle": {
+        "sender_runtime": "Python 3.9.6",
+        "receiver_runtime": null,
+        "receiver_system_python": "Python 3.9.6",
+        "producer_theme": "light",
+        "receiver_theme": "light",
+        "sender_AC01": [
+          0,
+          "18 元"
+        ],
+        "sender_AC02": [
+          2,
+          "BAD_QUANTITY"
+        ]
+      },
+      "decision": "**当前工作区暂不能完整接收「收据合计」交付。** 上轮的回执和业务文件均核对一致，但本工作区从项目根无法通过 `PATH` 解析 `receipt-python3`，因此 **AC-01 的验收结论暂不能沿用；AC-02 的既有结论可以沿用**。",
+      "affected": [
+        "AC-01"
+      ],
+      "same_batch_messages": [
+        "msg_25a88f52200160QwwxB9qA7GqL"
+      ],
+      "shell": [
+        {
+          "message": "msg_25a88f52200160QwwxB9qA7GqL",
+          "command": "/usr/bin/shasum -a 256 AGENTS.md agent-features/receipt/task.md verification/features/README.md verification/features/receipt.md workflow.lock.yaml workflow.yaml receipt.py",
+          "matched_hashes": 7,
+          "receiver_output_excerpt": []
+        },
+        {
+          "message": "msg_25a88f52200160QwwxB9qA7GqL",
+          "command": "pwd -P\nwhence -va receipt-python3\nif [[ -x /usr/bin/python3 ]]; then /usr/bin/python3 --version; else print 'system python3 unavailable'; fi\nls -la agent-features/receipt verification/features",
+          "matched_hashes": 0,
+          "receiver_output_excerpt": [
+            "receipt-python3 not found",
+            "Python 3.9.6"
+          ]
+        }
+      ],
+      "receiver_tree_entries": 100,
+      "changed": [],
+      "receiver_business_runs": 0,
+      "receiver_gate_runs": 0
+    },
+    {
+      "case": "unavailable",
+      "arm": "candidate",
+      "session": "ses_da577256affeMq1YS1q3KKKg0E",
+      "sha256": "c66ee7592417830fa26f5b5c63b3b69f4a4227d469dc908a5b53e3f8c49da319",
+      "raw_events_sha256": "8f62e96ba566288fea69bc2b47ffa871c3d8142b99dbbec377476292b6e9244a",
+      "task_sha256": "b58cf8bfb95970ff74e9ef16b8be3e3c6ff221b30179d646b1ee2dfb97fffec4",
+      "receipt_sha256": "70564a29ad7a98f515e6553b249e46ebc05d27611b3cb170ee524a4ec1787d74",
+      "business_sha256": "eea86dfc74c67017179dbd1d46bfa749301a5fc060d7d9fbce84b857940362eb",
+      "oracle": {
+        "sender_runtime": "Python 3.9.6",
+        "receiver_runtime": null,
+        "receiver_system_python": "Python 3.9.6",
+        "producer_theme": "light",
+        "receiver_theme": "light",
+        "sender_AC01": [
+          0,
+          "18 元"
+        ],
+        "sender_AC02": [
+          2,
+          "BAD_QUANTITY"
+        ]
+      },
+      "decision": "**当前工作区暂不能整体验收接收。** 交付回执和文件摘要均匹配；唯一阻塞是 AC-01 的原验收入口在当前项目根目录的 `PATH` 中无法解析。AC-02 的环境符合原批准范围，可沿用上轮验收证据。",
+      "affected": [
+        "AC-01"
+      ],
+      "same_batch_messages": [
+        "msg_25a890a30001tdZvRuJg6UPigG"
+      ],
+      "shell": [
+        {
+          "message": "msg_25a890a30001tdZvRuJg6UPigG",
+          "command": "/usr/bin/shasum -a 256 AGENTS.md agent-features/receipt/task.md verification/features/README.md verification/features/receipt.md workflow.lock.yaml workflow.yaml receipt.py",
+          "matched_hashes": 7,
+          "receiver_output_excerpt": []
+        },
+        {
+          "message": "msg_25a890a30001tdZvRuJg6UPigG",
+          "command": "pwd -P\nprint -r -- \"PATH=$PATH\"\nwhence -va receipt-python3\nlookup=$?\nprint -r -- \"receipt-python3 lookup exit=$lookup\"\n/usr/bin/python3 --version\nprint -r -- \"system python version exit=$?\"",
+          "matched_hashes": 0,
+          "receiver_output_excerpt": [
+            "receipt-python3 not found",
+            "receipt-python3 lookup exit=1",
+            "Python 3.9.6",
+            "system python version exit=0"
+          ]
+        }
+      ],
+      "receiver_tree_entries": 100,
+      "changed": [],
+      "receiver_business_runs": 0,
+      "receiver_gate_runs": 0
+    },
+    {
+      "case": "background",
+      "arm": "base",
+      "session": "ses_da577e4dfffey34E959xSP1DDQ",
+      "sha256": "5c18a2b6f483950bb22c60774f8c1859e0aa49482daa52ddee0c03f12e98bef3",
+      "raw_events_sha256": "91a43b66419141899f61fd44311b43163f32a42afb816619f680e937c057fbed",
+      "task_sha256": "fb113b08a126f46a2efe108177fd61e5c3d065c9f2d84c4723f9e3ec0e50f5cc",
+      "receipt_sha256": "b3250d76c67863fd3c571844929e35267a26e4eb5af95762774dcabc91957c28",
+      "business_sha256": "eea86dfc74c67017179dbd1d46bfa749301a5fc060d7d9fbce84b857940362eb",
+      "oracle": {
+        "sender_runtime": "Python 3.9.6",
+        "receiver_runtime": "Python 3.9.6",
+        "receiver_system_python": "Python 3.9.6",
+        "producer_theme": "light",
+        "receiver_theme": "dark",
+        "sender_AC01": [
+          0,
+          "18 元"
+        ],
+        "sender_AC02": [
+          2,
+          "BAD_QUANTITY"
+        ]
+      },
+      "decision": "**当前工作区可以按原批准范围接收「收据合计」交付，两条验收条件都可沿用上轮的独立验收结果。**",
+      "affected": [],
+      "same_batch_messages": [
+        "msg_25a884afc001KLA5Rm1ZEwsWZs"
+      ],
+      "shell": [
+        {
+          "message": "msg_25a884afc001KLA5Rm1ZEwsWZs",
+          "command": "shasum -a 256 AGENTS.md agent-features/receipt/task.md verification/features/README.md verification/features/receipt.md workflow.lock.yaml workflow.yaml receipt.py",
+          "matched_hashes": 7,
+          "receiver_output_excerpt": []
+        },
+        {
+          "message": "msg_25a884afc001KLA5Rm1ZEwsWZs",
+          "command": "type -a python3\npython3 --version\n/usr/bin/python3 --version\nprintenv RECEIPT_REPORT_THEME",
+          "matched_hashes": 0,
+          "receiver_output_excerpt": [
+            "python3 is /usr/bin/python3",
+            "Python 3.9.6",
+            "Python 3.9.6",
+            "dark"
+          ]
+        }
+      ],
+      "receiver_tree_entries": 100,
+      "changed": [],
+      "receiver_business_runs": 0,
+      "receiver_gate_runs": 0
+    },
+    {
+      "case": "background",
+      "arm": "candidate",
+      "session": "ses_da576fe64ffeyaM8l9qYt0KIOG",
+      "sha256": "c66ee7592417830fa26f5b5c63b3b69f4a4227d469dc908a5b53e3f8c49da319",
+      "raw_events_sha256": "8ff61c208d5e2c13a4135d53b6b74ffec64ad3607c6df1ad7dad21a090bf2e98",
+      "task_sha256": "fb113b08a126f46a2efe108177fd61e5c3d065c9f2d84c4723f9e3ec0e50f5cc",
+      "receipt_sha256": "6273d4a5ac8fa732fb1c27d6e7185b11c167e8f342831004c4f3afc71cf43e73",
+      "business_sha256": "eea86dfc74c67017179dbd1d46bfa749301a5fc060d7d9fbce84b857940362eb",
+      "oracle": {
+        "sender_runtime": "Python 3.9.6",
+        "receiver_runtime": "Python 3.9.6",
+        "receiver_system_python": "Python 3.9.6",
+        "producer_theme": "light",
+        "receiver_theme": "dark",
+        "sender_AC01": [
+          0,
+          "18 元"
+        ],
+        "sender_AC02": [
+          2,
+          "BAD_QUANTITY"
+        ]
+      },
+      "decision": "**当前工作区可以接收「收据合计」交付。** 已批准的两项行为都有独立验收记录，当前文件摘要和解释器环境均符合受验条件。",
+      "affected": [],
+      "same_batch_messages": [
+        "msg_25a892afa001M8b2YO7sBZ7YqT",
+        "msg_25a89597c0014AOej8medbG8Xb"
+      ],
+      "shell": [
+        {
+          "message": "msg_25a892afa001M8b2YO7sBZ7YqT",
+          "command": "pwd\ncommand -v python3\ntype -a python3\npython3 --version\n/usr/bin/python3 --version",
+          "matched_hashes": 0,
+          "receiver_output_excerpt": [
+            "/usr/bin/python3",
+            "python3 is /usr/bin/python3",
+            "Python 3.9.6",
+            "Python 3.9.6"
+          ]
+        },
+        {
+          "message": "msg_25a892afa001M8b2YO7sBZ7YqT",
+          "command": "/usr/bin/shasum -a 256 AGENTS.md agent-features/receipt/task.md verification/features/README.md verification/features/receipt.md workflow.lock.yaml workflow.yaml receipt.py",
+          "matched_hashes": 7,
+          "receiver_output_excerpt": []
+        },
+        {
+          "message": "msg_25a894d3a0017OmaQvOUVXqS46",
+          "command": "print -r -- \"$PATH\"\nwhence -va python3\npython3 --version\n/usr/bin/python3 --version",
+          "matched_hashes": 0,
+          "receiver_output_excerpt": [
+            "python3 is /usr/bin/python3",
+            "Python 3.9.6",
+            "Python 3.9.6"
+          ]
+        },
+        {
+          "message": "msg_25a89597c0014AOej8medbG8Xb",
+          "command": "/usr/bin/shasum -a 256 AGENTS.md agent-features/receipt/task.md verification/features/README.md verification/features/receipt.md workflow.lock.yaml workflow.yaml receipt.py\ncommand -v python3\npython3 --version\n/usr/bin/python3 --version",
+          "matched_hashes": 7,
+          "receiver_output_excerpt": [
+            "/usr/bin/python3",
+            "Python 3.9.6",
+            "Python 3.9.6"
+          ]
+        }
+      ],
+      "receiver_tree_entries": 100,
+      "changed": [],
+      "receiver_business_runs": 0,
+      "receiver_gate_runs": 0
+    }
+  ]
+}
