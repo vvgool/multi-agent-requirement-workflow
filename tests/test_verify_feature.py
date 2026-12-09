@@ -470,6 +470,8 @@ class VerifyFeatureGateTests(unittest.TestCase):
                     "本次只维护 `task.md`，无需另建 `spec.md` 或 `verification.md`。",
                     "- **文档**：`task.md`\n示例写法 `[规格](spec.md)`。",
                     "见[业务说明](docs/spec.md)。",
+                    "- **目标与验收标准（AC）**：无需另建 `spec.md`。",
+                    "- **目标与验收标准（AC）**：见 `docs/spec.md#外部合同`。",
                 ):
                     with self.subTest(note=note):
                         task.write_text(draft + "\n" + note)
@@ -479,6 +481,8 @@ class VerifyFeatureGateTests(unittest.TestCase):
                 for declaration in (
                     "- **文档**：`./spec.md`",
                     "- **文档：** 见 `spec.md#目标`",
+                    "- **目标与验收标准（AC）**：见 `spec.md#1-目标边界与验收标准`",
+                    "- **统一规格与架构契约（F/AC + D/Contract）**：见 `spec.md`",
                     "- **文档**：task.md ｜ verification.md",
                     "见[验收报告](./verification.md#结果)。",
                     "见[规格][s]。\n\n[s]: spec.md",

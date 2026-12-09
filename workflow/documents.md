@@ -1,17 +1,17 @@
 # 文档分工与差量规范
 
-持续事项的 `<features_dir>/<事项>/task.md` 记录状态、批准和勾选。由 [verify_feature.py](../skills/acceptance-testing/scripts/verify_feature.py) 校验。
+持续事项由 [verify_feature.py](../skills/acceptance-testing/scripts/verify_feature.py) 校验 `<features_dir>/<事项>/task.md`。
 
 ## 按复杂度选择文档
 
 | 复杂度 | 文档组合 | 职责边界 |
 | --- | --- | --- |
-| **明确局部小修** | 无新建文档 | 直接完成并简短返回改动与验证 |
-| **常规持续事项** | 仅 `task.md` | 主会话记录状态、批准、目标、AC、任务与独立验收的实测及反例 |
-| **复杂跨模块事项** | `task.md` + `spec.md` + `verification.md` | `task.md` 唯一管状态、批准与勾选；`spec.md` 合一承载 `F/AC`（§1）与取舍、`Contract-First` 签名及单元切分（§2），**禁放可变状态头或复选框**；验收归 `verification.md` |
+| **局部小修** | 免建档 | 返回改动与回归结果 |
+| **常规事项** | `task.md` | 主会话记录状态、批准、目标、AC、任务、独立实测与反例 |
+| **复杂事项** | `task.md`、`spec.md`、`verification.md` | 任务管状态、批准与勾选。规格 §1 写 F/AC，§2 写取舍、接口签名及单元。规格禁状态头和复选框。验收写入报告 |
 
-- 两份文档的 T 编号集合须一致，支持 `T1..T3`。仅 `pending_req_approval` 可暂不拆单元。仅 task.md 的列表项可用复选框，编号不得重复。
-- 同批 verification.md 由一人写。复杂事项收口前报告须落盘、无复选框，结论为“通过”或“有条件通过”。
+- 任务与规格的 T 编号一致，支持 `T1..T3`。仅 `pending_req_approval` 可暂不拆单元。复选框限任务列表，编号唯一。
+- 验收报告单写，收口时须有文件、无复选框，结论为“通过”或“有条件通过”。
 
 ## 人读文档格式
 

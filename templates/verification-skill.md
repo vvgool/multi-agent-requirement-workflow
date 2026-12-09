@@ -1,6 +1,6 @@
 # 项目验证模板
 
-按[验证 Skill](../skills/project-verification/SKILL.md)选索引，记录实跑原命令。
+[验证 Skill](../skills/project-verification/SKILL.md) 定位索引。
 
 ## 功能索引
 
@@ -18,7 +18,7 @@
 | 例外 | 易误判的差异 |
 | 证据 | JSON、截图、trace 或退出码 |
 
-## 控制命令要求
+## 控制命令
 
 - 新驱动可组合，输出含 `ok` 的 JSON，以退出码区分通过、失败、用法错误。
 - 报错给出下一步。破坏性操作限 `--dry-run` 或显式确认。

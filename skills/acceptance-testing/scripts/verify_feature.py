@@ -254,11 +254,18 @@ def declares_companion(task):
   for original, _, links in map_lines(task):
     if any(str(Path(dest)) in names for _, dest in links.values()):
       return True
-    field = re.match(r"\s*(?:\*\*)?文档(?:\*\*)?\s*[:：](?:\*\*)?\s*(?:见\s*)?(.*)", original)
-    if field:
-      paths = re.split(r"[|｜、,，]", field[1])
-      if any(str(Path(_unq(p).partition("#")[0])) in names for p in paths):
-        return True
+    field = re.match(r"([^:：]+)[:：]\**\s*(.*)", original)
+    if not field:
+      continue
+    label, value = field[1].strip(" *"), field[2]
+    if label == "文档":
+      paths = re.split(r"[|｜、,，]", value.removeprefix("见").lstrip())
+    elif label.startswith(("目标与验收标准", "验收标准", "统一规格与架构契约")) and (ref := re.match(r"(?:参见|详见|见)\s*`([^`]+)`", value)):
+      paths = [ref[1]]
+    else:
+      continue
+    if any(str(Path(_unq(p).partition("#")[0])) in names for p in paths):
+      return True
   return False
 
 

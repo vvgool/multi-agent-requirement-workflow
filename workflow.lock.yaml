@@ -3,7 +3,7 @@ package:
   name: multi-agent-requirement-workflow
   version: 3.3.0
   protocol_version: 5
-  sha256: a22c0548496bb8fe625bc1e74a58de76e6548f9725f24160f31f2bc5685c36c3
+  sha256: f4f63420623fa3283d9b4708d1a5b2ea588afbd57b31203d4770c73b81e3c996
 source:
   kind: self
   location: .
