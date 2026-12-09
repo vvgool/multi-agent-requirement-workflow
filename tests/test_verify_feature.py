@@ -74,7 +74,7 @@ def _valid_regular_task(
         "## 验证摘要与阻塞\n\n"
         "| 检查范围 | 状态 | 证据 |\n"
         "| --- | --- | --- |\n"
-        f"{table_rows}\n\n"
+        f"{table_rows}\n| Feature Map | 不适用（内部检查器回归） | 结构测试 |\n\n"
         f"- **当前阻塞**{colon}{blocker}\n"
     )
 
@@ -128,7 +128,82 @@ class VerifyFeatureGateTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
-        self.base = Path(self.tmp.name)
+        root = Path(self.tmp.name)
+        self.base = root / "agent-features"
+        self.base.mkdir()
+        (root / "workflow.yaml").write_text("schema_version: 1\nworkspace:\n  features_dir: agent-features\n")
+        shutil.copyfile(ROOT / "workflow.lock.yaml", root / "workflow.lock.yaml")
+
+    def test_template_keeps_business_and_map_rows_in_one_table(self):
+        mod = _load_verify_module()
+        template = (ROOT / "templates/task.md").read_text().split("## 验证摘要与阻塞", 1)[1]
+        tables = mod._tables(mod.strip_code_and_comments(template))
+        self.assertEqual(len(tables), 1)
+        self.assertEqual(len(tables[0][1]), 2)
+
+    def test_first_use_declares_map_and_separates_archive(self):
+        root = self.base.parent
+        feature = self.base / "receipt"
+        feature.mkdir()
+        task = feature / "task.md"
+        task.write_text(_valid_regular_task(state="verified", approval="已批", tasks="- [x] T1：验收",
+                        include_confirm_section=False, table_rows="| AC-01 | 通过 | `python3 receipt.py` |"))
+        exempt = "| Feature Map | 不适用（内部检查器回归） | 结构测试 |"
+        full = task.read_text()
+        args = ("--feature-dir", str(feature), "--phase", "verified")
+        task.write_text(full.replace(exempt, ""))
+        self.assertEqual(_run_cli(*args).returncode, 2, "missing declaration was accepted")
+        self.assertEqual(_run_cli("--check-archive", "--feature-dir", str(feature)).returncode, 0)
+        index = "verification/features/README.md"
+        entry = "verification/features/receipt.md"
+        declaration = f"| Feature Map | 通过 | `{index}` `{entry}` |"
+        task.write_text(full.replace(exempt, declaration))
+        self.assertEqual(_run_cli(*args).returncode, 2, "missing map was accepted")
+        (root / entry).parent.mkdir(parents=True)
+        (root / entry).write_text("Expected total 18 yuan.")
+        (root / index).write_text("[Receipt](receipt.md)")
+        self.assertEqual(_run_cli(*args).returncode, 0)
+        task.write_text(task.read_text().replace(declaration, declaration + "\n" + declaration.replace("receipt.md", "other.md")))
+        self.assertEqual(_run_cli(*args).returncode, 2)
+        task.write_text(full)
+        (root / "workflow.lock.yaml").unlink()
+        self.assertEqual(_run_cli(*args).returncode, 2, "missing lock was accepted")
+
+    def test_first_use_prewrite_and_delivery(self):
+        root = self.base.parent
+        old = ".agents/skills/verify-old/features/README.md"
+        index = "docs/qa/index.md"
+        entry = "docs/qa/receipt.md"
+        def check(i=index, e=entry, *options):
+            return _run_cli("--check-feature-map", "--repo-root", str(root), "--index", i, "--entry", e, *options)
+        (root / "AGENTS.md").write_text(f"Feature Map: [功能索引]({index})\n")
+        (root / old).parent.mkdir(parents=True)
+        (root / old).write_text("[Receipt](receipt.md)")
+        (root / old).with_name("receipt.md").write_text("Run CLI.")
+        result = check(old, str(Path(old).with_name("receipt.md")))
+        self.assertEqual(json.loads(result.stderr)["selected_index"], index)
+        guide = root / "AGENTS.md"
+        pointer = guide.read_text()
+        guide.write_text("项目验证索引见 [用户行为验证](docs/qa/)。")
+        self.assertEqual(check(old, str(Path(old).with_name("receipt.md"))).returncode, 2)
+        guide.write_text(pointer)
+        self.assertEqual(check(index, entry, "--prewrite").returncode, 0)
+        self.assertFalse((root / "docs").exists())
+        self.assertEqual(check(index, entry, "--prewrite", "--allow", index).returncode, 2)
+        self.assertEqual(check().returncode, 2)
+        (root / index).parent.mkdir(parents=True)
+        (root / entry).write_text("Run CLI; total 18 yuan.")
+        for bad in ("orphan", "<!-- [Receipt](receipt.md) -->", "```\n[Receipt](receipt.md)\n```",
+                    "`[Receipt](receipt.md)`", "![Receipt](receipt.md)"):
+            (root / index).write_text(bad)
+            self.assertEqual(check().returncode, 2, bad)
+        (root / index).write_text("[Receipt](./receipt.md)")
+        self.assertEqual(check().returncode, 0)
+        with tempfile.TemporaryDirectory() as other:
+            (root / "outside").symlink_to(other, target_is_directory=True)
+            for invalid in ("outside/new.md", ".agents/requirement-workflow-cache/bad.md"):
+                self.assertEqual(check(index, invalid, "--prewrite").returncode, 2)
+        self.assertEqual(check(index, "outside/new.md", "--prewrite").returncode, 2)
 
     def test_module_uses_only_stdlib_and_disables_bytecode(self):
         mod = _load_verify_module()
@@ -638,7 +713,7 @@ class VerifyFeatureGateTests(unittest.TestCase):
         copy_dir = self.base / "工作流最优收敛演进"
         if LEGACY_FEATURE_DIR.is_dir():
             shutil.copytree(LEGACY_FEATURE_DIR, copy_dir)
-            r_clean = _run_cli("--feature-dir", str(copy_dir), "--phase", "verified")
+            r_clean = _run_cli("--check-archive", "--feature-dir", str(copy_dir))
             self.assertEqual(r_clean.returncode, 0, msg=r_clean.stderr)
             self.assertEqual(json.loads(r_clean.stdout.strip())["tasks"], ["T1", "T2", "T3", "T4", "T5", "T6"])
         else:
@@ -661,13 +736,13 @@ class VerifyFeatureGateTests(unittest.TestCase):
         clean_task = (copy_dir / "task.md").read_text(encoding="utf-8")
         dup_task = clean_task.replace("- [x] T4", "- [x] T4 重复项\n- [x] T4", 1)
         (copy_dir / "task.md").write_text(dup_task, encoding="utf-8")
-        r_dup = _run_cli("--feature-dir", str(copy_dir), "--phase", "verified")
+        r_dup = _run_cli("--check-archive", "--feature-dir", str(copy_dir))
         self.assertEqual(r_dup.returncode, 2)
         self.assertIn("duplicate_task_id:T4", json.loads(r_dup.stderr.strip())["error"])
 
         bad_status_task = clean_task.replace("| 通过 |", "| 通过通过 |", 1)
         (copy_dir / "task.md").write_text(bad_status_task, encoding="utf-8")
-        r_status = _run_cli("--feature-dir", str(copy_dir), "--phase", "verified")
+        r_status = _run_cli("--check-archive", "--feature-dir", str(copy_dir))
         self.assertEqual(r_status.returncode, 2)
         self.assertIn("invalid_table_status:通过通过", json.loads(r_status.stderr.strip())["error"])
 

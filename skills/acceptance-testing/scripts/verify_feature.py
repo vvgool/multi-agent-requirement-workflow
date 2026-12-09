@@ -7,6 +7,7 @@ sys.dont_write_bytecode = True
 
 import argparse, fnmatch, hashlib, json, os, re, subprocess, unicodedata  # noqa: E402
 from pathlib import Path  # noqa: E402
+from urllib.parse import unquote  # noqa: E402
 
 MAX_TASK_LINES = 100
 SPEC_GATE_STATES = {"pending_approval", "pending_req_approval"}
@@ -158,7 +159,134 @@ def _validate_spec(sp: Path, state: str, task_ids: set[str]) -> None:
     _req(bool(sids) and sids == task_ids, f"task_spec_unit_mismatch:task={sorted(task_ids)},spec={sorted(sids)}")
 
 
-def verify_feature_dir(feature_dir: Path, phase: str) -> dict[str, object]:
+DEFAULT_MAP = Path("verification/features/README.md")
+CACHE = Path(".agents/requirement-workflow-cache")
+MAP_LABEL = re.compile(r"feature[ -]?map|功能(?:地图|索引)|项目验证|验证(?:入口|索引|指针|说明| skill)", re.I)
+LINK = re.compile(r'(?<![!\\])\[[^\]\n]*\]\(\s*(?:<([^>\n]+)>|([^\s)]+))(?:\s+"[^"]*")?\s*\)')
+
+
+def map_path(root: Path, rel: Path) -> Path:
+  _req(not rel.is_absolute() and rel.suffix.lower() == ".md", f"invalid_map_path:{rel}")
+  cur = root
+  for part in rel.parts:
+    cur = cur / part
+    _req(not cur.is_symlink() or cur.exists(), f"dangling_map_path:{rel}")
+    cur = cur.resolve()
+    _req(cur.is_relative_to(root) and not cur.is_relative_to(root / CACHE), f"invalid_map_target:{rel}")
+    if cur.exists() and (root / CACHE).exists():
+      _req(not cur.samefile(root / CACHE), f"invalid_map_target:{rel}")
+  _req(not cur.exists() or cur.is_file(), f"invalid_map_file:{rel}")
+  _req(all(not p.exists() or p.is_dir() for p in cur.parents), f"invalid_map_parent:{rel}")
+  return cur
+
+
+def md_links(line: str) -> list[str]:
+  prose = "\n".join(s for s in line.splitlines() if not s.startswith(("    ", "\t")))
+  return [unquote((m[1] or m[2]).split("#", 1)[0]) for m in LINK.finditer(INLINE_RE.sub("", prose))]
+
+
+def map_pointer(root: Path, guide: Path) -> Path | None:
+  if not guide.exists():
+    return None
+  raw = guide.read_text(encoding="utf-8")
+  raw = re.sub(r"<!-- requirement-workflow:begin -->.*?<!-- requirement-workflow:end -->", "", raw, flags=re.S)
+  paths = set()
+  for line in strip_code_and_comments(raw).splitlines():
+    if not MAP_LABEL.search(line) and not re.search(r"verify-[^/ ]+/(?:SKILL|features/README)\.md", line, re.I):
+      continue
+    refs = md_links(line) + [m[2] for m in INLINE_RE.finditer(line)]
+    if not refs:
+      refs = re.findall(r"(?:[.\w-]+/)+[\w.-]+\.md\b", line)
+    for ref in refs:
+      if ref.lower().endswith(".md") and not any(c in ref for c in "\n\r"):
+        paths.add(map_path(root, guide.parent.relative_to(root) / ref))
+    if refs or re.search(r"(?:Feature Map|验证指针|功能索引)\s*[:：]", line, re.I):
+      _req(any(ref.lower().endswith(".md") for ref in refs), f"invalid_map_pointer:{guide}")
+  _req(len(paths) <= 1, "ambiguous_feature_map", candidates=sorted(map(str, paths)))
+  return next(iter(paths), None)
+
+
+def selected_index(root: Path) -> Path:
+  explicit = map_pointer(root, root / "AGENTS.md")
+  if explicit:
+    if explicit.name.lower() == "skill.md":
+      _req(explicit.is_file(), f"missing_map_guide:{explicit}")
+      index = map_pointer(root, explicit)
+      if index is None:
+        index = map_path(root, (explicit.parent / "features/README.md").relative_to(root))
+        _req(index.is_file(), f"missing_map_pointer:{explicit}")
+      return index
+    return explicit
+  default = map_path(root, DEFAULT_MAP)
+  if default.exists():
+    return default
+  legacy = list(root.glob(".agents/skills/verify-*/features/README.md"))
+  _req(len(legacy) <= 1, "ambiguous_feature_map", candidates=sorted(map(str, legacy)))
+  return map_path(root, legacy[0].relative_to(root)) if legacy else default
+
+
+def check_map(root: Path, index: Path, entry: Path, prewrite: bool, allowed: list[str]) -> dict:
+  root = root.resolve()
+  _req(root.is_dir(), f"repo_root_not_found:{root}")
+  chosen = selected_index(root)
+  supplied, target = map_path(root, index), map_path(root, entry)
+  _req(supplied == chosen, "feature_map_index_mismatch", selected_index=str(chosen.relative_to(root)), supplied_index=str(index))
+  _req(chosen != target, f"feature_map_entry_is_index:{entry}")
+  if prewrite:
+    for rel, actual in ((index, supplied), (entry, target)):
+      _req(not allowed or all(_allowed(str(p), allowed) for p in (rel, actual.relative_to(root))), f"map_write_not_allowed:{rel}")
+  else:
+    _, content, _ = _read_md(chosen, str(index))
+    _req(any(not Path(link).is_absolute() and (chosen.parent / link).resolve() == target
+             for link in md_links(content)), f"feature_map_link_missing:{index}:{entry}")
+    _, content, _ = _read_md(target, str(entry))
+    _req(bool(content.strip()) and not PLACEHOLDER_RE.search(content), f"empty_map_entry:{entry}")
+  return {"ok": True, "mode": "check-feature-map", "index": str(index), "entry": str(entry), "prewrite": prewrite}
+
+
+def project_root(feature: Path) -> Path:
+  import runpy
+  parser = runpy.run_path(str(Path(__file__).resolve().parents[2] / "setup-requirement-workflow/scripts/install_helper.py"))["parse_simple_yaml"]
+  for root in feature.resolve().parents:
+    config, lock = root / "workflow.yaml", root / "workflow.lock.yaml"
+    guide = root / "AGENTS.md"
+    if not (config.exists() or lock.exists() or (guide.is_file() and "<!-- requirement-workflow:begin -->" in guide.read_text(encoding="utf-8"))):
+      continue
+    _req(lock.is_file() and not lock.is_symlink(), f"invalid_project_lock:{root}")
+    data = parser(lock.read_text(encoding="utf-8"))
+    pkg = data.get("package")
+    source = data.get("source")
+    _req(data.get("schema_version") == 1 and isinstance(pkg, dict) and pkg.get("name") == "multi-agent-requirement-workflow"
+         and pkg.get("protocol_version") == 5 and isinstance(pkg.get("version"), str)
+         and re.fullmatch("[0-9a-f]{64}", str(pkg.get("sha256"))) and isinstance(source, dict)
+         and source.get("kind") in ("git", "manual", "self"), f"invalid_project_lock:{root}")
+    kind, rev, loc = source["kind"], source.get("revision"), source.get("location")
+    _req(isinstance(loc, str) and loc.strip() and
+         ((kind == "self" and loc == "." and rev == "self") or (kind == "manual" and rev is None)
+          or (kind == "git" and re.fullmatch("[0-9a-f]{40}", str(rev)))), f"invalid_project_lock:{root}")
+    workspace = parser(config.read_text(encoding="utf-8")).get("workspace", {}) if config.exists() else {}
+    _req(isinstance(workspace, dict), f"invalid_workspace:{root}")
+    base = workspace.get("features_dir", "agent-features")
+    _req(isinstance(base, str) and not Path(base).is_absolute() and ".." not in Path(base).parts, "invalid_features_dir")
+    owner = (root / base).resolve()
+    _req(owner.is_relative_to(root) and feature.resolve().parent == owner, f"feature_project_mismatch:{feature}")
+    return root
+  raise GateViolation(f"missing_project_lock:{feature}")
+
+
+def map_rows(rows: list, root: Path, phase: str) -> None:
+  declarations = [row for row in rows if _unq(row[0]) == "Feature Map"]
+  _req(bool(declarations), "missing_feature_map_declaration")
+  for _, status, evidence, *_ in declarations:
+    if _unq(status).startswith("不适用（"):
+      _req(len(declarations) == 1, "mixed_feature_map_declarations")
+      continue
+    pair = re.fullmatch(r"`([^`]+)`\s+`([^`]+)`", evidence)
+    _req(pair is not None, "invalid_feature_map_declaration")
+    check_map(root, Path(pair[1]), Path(pair[2]), phase == "spec-gate", [])
+
+
+def verify_feature_dir(feature_dir: Path, phase: str, *, archive: bool = False) -> dict[str, object]:
   _req(not feature_dir.is_symlink(), f"symlink_rejected:{feature_dir.name}")
   _req(feature_dir.exists() and feature_dir.is_dir(), f"feature_dir_not_found:{feature_dir}")
   for rt, ds, fs in os.walk(feature_dir, followlinks=False):
@@ -209,7 +337,7 @@ def verify_feature_dir(feature_dir: Path, phase: str) -> dict[str, object]:
     _req(bool(VALID_STATUS_RE.match(sv)), f"invalid_table_status:{sv}")
     if phase == "verified":
       if sv == "通过":
-        passed += 1
+        passed += int(archive or _unq(row[0]) != "Feature Map")
         _req(bool(_unq(ev)), "empty_verification_evidence")
       else:
         _req(sv.startswith("不适用（"), f"unverified_table_row:{sv}")
@@ -231,7 +359,9 @@ def verify_feature_dir(feature_dir: Path, phase: str) -> dict[str, object]:
       _, vc, _ = _read_md(feature_dir / "verification.md", "verification.md", cb_err="verification_checkbox_forbidden")
       vst = re.findall(r"^[ \t]*>[ \t]*\*\*(?:验收)?结论状态\*\*[ \t]*[:：][ \t]*(.*?)[ \t]*$", _top(vc), re.M)
       _req(len(vst) == 1 and _unq(vst[0]) in VERIFICATION_PASS_STATES, f"verification_not_passed:{_unq(vst[0]) if len(vst) == 1 else 'missing'}")
-  return {"ok": True, "mode": "phase", "phase": phase, "complex": cpx, "stage_state": state, "task_lines": lines, "tasks": sorted(tids, key=lambda x: int(x[1:]))}
+  if not archive:
+    map_rows(vtbls[0][1], project_root(feature_dir), phase)
+  return {"ok": True, "mode": "archive" if archive else "phase", "delivery": phase == "verified" and not archive, "phase": phase, "complex": cpx, "stage_state": state, "task_lines": lines, "tasks": sorted(tids, key=lambda x: int(x[1:]))}
 
 
 def _leaf(p: Path) -> Path:
@@ -357,16 +487,23 @@ def check_writes(repo_root: Path, since_path: Path | None, feature_dir: Path | N
 def main(argv: list[str] | None = None) -> int:
   try:
     p = _Parser(prog="verify_feature.py")
-    for fl in ("--feature-dir", "--write-snapshot", "--repo-root", "--since"):
+    for fl in ("--feature-dir", "--write-snapshot", "--repo-root", "--since", "--index", "--entry"):
       p.add_argument(fl, type=Path, default=None)
     p.add_argument("--phase", choices=("spec-gate", "verified"), default=None)
     p.add_argument("--check-writes", action="store_true", default=False)
+    p.add_argument("--check-feature-map", action="store_true")
+    p.add_argument("--prewrite", action="store_true")
+    p.add_argument("--check-archive", action="store_true")
     p.add_argument("--allow", nargs="+", action="extend", default=[])
     a = p.parse_args(argv)
-    _req(sum([a.phase is not None, a.write_snapshot is not None, bool(a.check_writes)]) == 1, "invalid_arguments:must_select_exactly_one_mode")
-    if a.phase is not None:
-      _req(a.feature_dir is not None and a.repo_root is None and a.since is None and not a.allow, "invalid_arguments:invalid_phase_args")
-      res = verify_feature_dir(a.feature_dir, a.phase)
+    _req(sum([a.phase is not None, a.write_snapshot is not None, a.check_writes, a.check_feature_map, a.check_archive]) == 1, "invalid_arguments:must_select_exactly_one_mode")
+    _req(a.check_feature_map or not (a.index or a.entry or a.prewrite), "invalid_arguments:unexpected_map_args")
+    if a.check_feature_map:
+      _req(a.repo_root and a.index and a.entry and not (a.since or a.feature_dir) and (a.prewrite or not a.allow), "invalid_arguments:invalid_map_args")
+      res = check_map(a.repo_root, a.index, a.entry, a.prewrite, a.allow)
+    elif a.phase or a.check_archive:
+      _req(a.feature_dir and not (a.since or a.allow or a.repo_root), "invalid_arguments:invalid_phase_args")
+      res = verify_feature_dir(a.feature_dir, a.phase or "verified", archive=a.check_archive)
     elif a.write_snapshot is not None:
       _req(a.repo_root is not None and a.since is None and not a.allow, "invalid_arguments:invalid_snapshot_args")
       res = write_snapshot(a.write_snapshot, a.repo_root, a.feature_dir)
@@ -377,6 +514,9 @@ def main(argv: list[str] | None = None) -> int:
     return 0
   except GateViolation as exc:
     sys.stderr.write(json.dumps({"ok": False, "error": exc.error, **exc.extra}, ensure_ascii=False) + "\n")
+    return 2
+  except (OSError, ValueError, RuntimeError) as exc:
+    sys.stderr.write(json.dumps({"ok": False, "error": str(exc)}, ensure_ascii=False) + "\n")
     return 2
 
 

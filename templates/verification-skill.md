@@ -1,6 +1,6 @@
 # 项目验证 Skill 模板
 
-新业务仓将功能索引放在 `verification/features/README.md`，每项对应同目录的一份条目，控制命令复用项目已有脚本。工作流安装时自动提供入口。已有项目可沿用原验证指针或 `.agents/skills/verify-<app>/features/README.md`。
+新业务仓将功能索引放在 `verification/features/README.md`，每项对应同目录的一份条目，控制命令复用项目已有脚本。首次可写验证落地索引和条目，已有驱动原地复用，无包装脚本可直接运行 CLI。已有项目可沿用原验证指针或 `.agents/skills/verify-<app>/features/README.md`。
 
 ## 功能索引
 

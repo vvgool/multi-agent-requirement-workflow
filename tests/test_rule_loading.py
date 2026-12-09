@@ -62,7 +62,7 @@ class RuleLoadingTests(unittest.TestCase):
                 )
 
         self.assertEqual(RULES.MAX_PACKAGE_FILES, 48)
-        self.assertEqual(RULES.MAX_PACKAGE_BYTES, 126500)
+        self.assertEqual(RULES.MAX_PACKAGE_BYTES, 135000)
         self.assertEqual(RULES.MAX_ENTRY_LINES, 16)
         self.assertEqual(RULES.MAX_ENTRY_BYTES, 2000)
         result = RULES.check(self.root)
@@ -377,7 +377,7 @@ class RuleLoadingTests(unittest.TestCase):
                 RULES.check(self.root)
 
             entry_path.write_text(
-                orig_entry.replace("<!-- requirement-workflow:end -->", "参见 [路由](workflow/routing.md)\n<!-- requirement-workflow:end -->"),
+                orig_entry.replace("禁混用外部通用规格工作流 Skill，保留领域/工具 Skill。", "[路由](workflow/routing.md)"),
                 encoding="utf-8",
             )
             self._sync_agents_managed_block()

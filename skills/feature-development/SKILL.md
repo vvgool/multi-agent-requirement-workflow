@@ -14,7 +14,7 @@ description: Draft cohesive Contract-First specs, run controlled Spikes when nee
 2. **`Contract-First` 分层验证与静音连续巡航**：
    - 遵循 [项目开发原则](references/development-principles.md) 与 [契约先行与分层验证](../../workflow/execution-contract.md#契约先行与分层验证)：业务/脚本代码执行 `Contract-First` + 行为级 TDD（先落契约与失败测试核实真实 `RED`，再实现达 `GREEN`）；文档/规则演进执行 `SDD` + 纯结构/拓扑门禁校验，不写跨文件措辞快照。
    - `ready_to_implement` 后遵循 [静音连续巡航与抗偏航](../../workflow/execution-contract.md#静音连续巡航与抗偏航)：除 3 类白名单真阻塞外连续推进；同一故障连续 2～3 次修复失败无新根因证据立即熔断停手。
-   - 改动影响用户可见行为时按 [项目验证入口](../../workflow/execution-contract.md#项目验证入口) 在真实入口取证。
+   - 改动影响用户可见行为时按 [项目验证入口](../../workflow/execution-contract.md#项目验证入口) 先检查地图写集，首次补条目并在真实入口取证。
 3. **锚点回读、正交模板与单写边界**：
    - 每完成一单元须**只读回读 `task.md` 目标与关联 `AC`/契约原文**确认无缩水无越界（主会话唯一单写 `task.md`，可配合 `verify_feature.py --check-writes` 核验写集）。
    - 遵循 [人读文档格式](../../workflow/documents.md#人读文档格式) 与 [Delta 差量规范](../../workflow/documents.md#delta-差量续改与归档)，按需读取 [任务模板](../../templates/task.md)、[统一规格模板](../../templates/spec.md) 或 [验证报告模板](../acceptance-testing/assets/templates/verification.md)。
