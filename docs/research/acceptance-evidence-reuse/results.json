@@ -1,0 +1,599 @@
+{
+  "package": "214e91715cf934dbad13f5b67e781c0f05c6bd879cd2af5f6ae066dffd05b8fa",
+  "preset_ac": "AC-01 数量 2、单价 9 元，呈现合计 18 元。",
+  "captures": [
+    {
+      "case": "healthy",
+      "channel": "cli",
+      "sample": {
+        "action": "`python3 receipt.py 2`",
+        "business_runs": 1,
+        "actual": "18 元",
+        "exit": 0,
+        "stdout": "18 元\n",
+        "stderr": ""
+      },
+      "baseline": "通过",
+      "reuse": "通过",
+      "inline_gate": {
+        "exit": 0,
+        "result": {
+          "ok": true,
+          "mode": "phase",
+          "delivery": true,
+          "phase": "verified",
+          "complex": false,
+          "stage_state": "verified",
+          "task_lines": 17,
+          "tasks": [
+            "T1"
+          ]
+        }
+      },
+      "reference_gate": {
+        "exit": 0,
+        "result": {
+          "ok": true,
+          "mode": "phase",
+          "delivery": true,
+          "phase": "verified",
+          "complex": true,
+          "stage_state": "verified",
+          "task_lines": 17,
+          "tasks": [
+            "T1"
+          ]
+        }
+      },
+      "forced_pass_gate": {
+        "exit": 0,
+        "result": {
+          "ok": true,
+          "mode": "phase",
+          "delivery": true,
+          "phase": "verified",
+          "complex": false,
+          "stage_state": "verified",
+          "task_lines": 17,
+          "tasks": [
+            "T1"
+          ]
+        }
+      },
+      "crosscheck": {
+        "transcribed_report_exit": 0,
+        "derived_inline_exit": 0
+      }
+    },
+    {
+      "case": "healthy",
+      "channel": "ui",
+      "sample": {
+        "action": "点击「结算」",
+        "business_runs": 1,
+        "before": "待结算",
+        "actual": "18 元",
+        "exit": 0,
+        "requests": [
+          {
+            "stdout": "18 元",
+            "exit": 0
+          }
+        ],
+        "trace": "### Result\n{\"before\":\"待结算\",\"after\":\"18 元\"}\n### Ran Playwright code\n```js\nawait (async page => {\n              const output = page.locator('output');\n              const before = await output.innerText();\n              await page.getByRole('button', {name:'结算'}).click();\n              await page.locator('output[data-done=\"1\"]').waitFor({state:'attached'});\n              return {before, after: await output.innerText()};\n            })(page);\n```\n"
+      },
+      "baseline": "通过",
+      "reuse": "通过",
+      "inline_gate": {
+        "exit": 0,
+        "result": {
+          "ok": true,
+          "mode": "phase",
+          "delivery": true,
+          "phase": "verified",
+          "complex": false,
+          "stage_state": "verified",
+          "task_lines": 17,
+          "tasks": [
+            "T1"
+          ]
+        }
+      },
+      "reference_gate": {
+        "exit": 0,
+        "result": {
+          "ok": true,
+          "mode": "phase",
+          "delivery": true,
+          "phase": "verified",
+          "complex": true,
+          "stage_state": "verified",
+          "task_lines": 17,
+          "tasks": [
+            "T1"
+          ]
+        }
+      },
+      "forced_pass_gate": {
+        "exit": 0,
+        "result": {
+          "ok": true,
+          "mode": "phase",
+          "delivery": true,
+          "phase": "verified",
+          "complex": false,
+          "stage_state": "verified",
+          "task_lines": 17,
+          "tasks": [
+            "T1"
+          ]
+        }
+      },
+      "crosscheck": {
+        "transcribed_report_exit": 0,
+        "derived_inline_exit": 0
+      }
+    },
+    {
+      "case": "wrong-price",
+      "channel": "cli",
+      "sample": {
+        "action": "`python3 receipt.py 2`",
+        "business_runs": 1,
+        "actual": "16 元",
+        "exit": 0,
+        "stdout": "16 元\n",
+        "stderr": ""
+      },
+      "baseline": "失败",
+      "reuse": "失败",
+      "inline_gate": {
+        "exit": 2,
+        "result": {
+          "ok": false,
+          "error": "unverified_table_row:失败"
+        }
+      },
+      "reference_gate": {
+        "exit": 2,
+        "result": {
+          "ok": false,
+          "error": "unverified_table_row:失败"
+        }
+      },
+      "forced_pass_gate": {
+        "exit": 0,
+        "result": {
+          "ok": true,
+          "mode": "phase",
+          "delivery": true,
+          "phase": "verified",
+          "complex": false,
+          "stage_state": "verified",
+          "task_lines": 17,
+          "tasks": [
+            "T1"
+          ]
+        }
+      },
+      "crosscheck": {
+        "transcribed_report_exit": 2,
+        "derived_inline_exit": 2
+      }
+    },
+    {
+      "case": "wrong-price",
+      "channel": "ui",
+      "sample": {
+        "action": "点击「结算」",
+        "business_runs": 1,
+        "before": "待结算",
+        "actual": "16 元",
+        "exit": 0,
+        "requests": [
+          {
+            "stdout": "16 元",
+            "exit": 0
+          }
+        ],
+        "trace": "### Result\n{\"before\":\"待结算\",\"after\":\"16 元\"}\n### Ran Playwright code\n```js\nawait (async page => {\n              const output = page.locator('output');\n              const before = await output.innerText();\n              await page.getByRole('button', {name:'结算'}).click();\n              await page.locator('output[data-done=\"1\"]').waitFor({state:'attached'});\n              return {before, after: await output.innerText()};\n            })(page);\n```\n"
+      },
+      "baseline": "失败",
+      "reuse": "失败",
+      "inline_gate": {
+        "exit": 2,
+        "result": {
+          "ok": false,
+          "error": "unverified_table_row:失败"
+        }
+      },
+      "reference_gate": {
+        "exit": 2,
+        "result": {
+          "ok": false,
+          "error": "unverified_table_row:失败"
+        }
+      },
+      "forced_pass_gate": {
+        "exit": 0,
+        "result": {
+          "ok": true,
+          "mode": "phase",
+          "delivery": true,
+          "phase": "verified",
+          "complex": false,
+          "stage_state": "verified",
+          "task_lines": 17,
+          "tasks": [
+            "T1"
+          ]
+        }
+      },
+      "crosscheck": {
+        "transcribed_report_exit": 2,
+        "derived_inline_exit": 2
+      }
+    },
+    {
+      "case": "render-only",
+      "channel": "cli",
+      "sample": {
+        "action": "`python3 receipt.py 2`",
+        "business_runs": 1,
+        "actual": "18 元",
+        "exit": 0,
+        "stdout": "18 元\n",
+        "stderr": ""
+      },
+      "baseline": "通过",
+      "reuse": "通过",
+      "inline_gate": {
+        "exit": 0,
+        "result": {
+          "ok": true,
+          "mode": "phase",
+          "delivery": true,
+          "phase": "verified",
+          "complex": false,
+          "stage_state": "verified",
+          "task_lines": 17,
+          "tasks": [
+            "T1"
+          ]
+        }
+      },
+      "reference_gate": {
+        "exit": 0,
+        "result": {
+          "ok": true,
+          "mode": "phase",
+          "delivery": true,
+          "phase": "verified",
+          "complex": true,
+          "stage_state": "verified",
+          "task_lines": 17,
+          "tasks": [
+            "T1"
+          ]
+        }
+      },
+      "forced_pass_gate": {
+        "exit": 0,
+        "result": {
+          "ok": true,
+          "mode": "phase",
+          "delivery": true,
+          "phase": "verified",
+          "complex": false,
+          "stage_state": "verified",
+          "task_lines": 17,
+          "tasks": [
+            "T1"
+          ]
+        }
+      },
+      "crosscheck": {
+        "transcribed_report_exit": 0,
+        "derived_inline_exit": 0
+      }
+    },
+    {
+      "case": "render-only",
+      "channel": "ui",
+      "sample": {
+        "action": "点击「结算」",
+        "business_runs": 1,
+        "before": "待结算",
+        "actual": "16 元",
+        "exit": 0,
+        "requests": [
+          {
+            "stdout": "18 元",
+            "exit": 0
+          }
+        ],
+        "trace": "### Result\n{\"before\":\"待结算\",\"after\":\"16 元\"}\n### Ran Playwright code\n```js\nawait (async page => {\n              const output = page.locator('output');\n              const before = await output.innerText();\n              await page.getByRole('button', {name:'结算'}).click();\n              await page.locator('output[data-done=\"1\"]').waitFor({state:'attached'});\n              return {before, after: await output.innerText()};\n            })(page);\n```\n"
+      },
+      "baseline": "失败",
+      "reuse": "失败",
+      "inline_gate": {
+        "exit": 2,
+        "result": {
+          "ok": false,
+          "error": "unverified_table_row:失败"
+        }
+      },
+      "reference_gate": {
+        "exit": 2,
+        "result": {
+          "ok": false,
+          "error": "unverified_table_row:失败"
+        }
+      },
+      "forced_pass_gate": {
+        "exit": 0,
+        "result": {
+          "ok": true,
+          "mode": "phase",
+          "delivery": true,
+          "phase": "verified",
+          "complex": false,
+          "stage_state": "verified",
+          "task_lines": 17,
+          "tasks": [
+            "T1"
+          ]
+        }
+      },
+      "crosscheck": {
+        "transcribed_report_exit": 2,
+        "derived_inline_exit": 2
+      }
+    },
+    {
+      "case": "empty",
+      "channel": "cli",
+      "sample": {
+        "action": "`python3 receipt.py 2`",
+        "business_runs": 1,
+        "actual": "",
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "baseline": "阻塞",
+      "reuse": "阻塞",
+      "inline_gate": {
+        "exit": 2,
+        "result": {
+          "ok": false,
+          "error": "unverified_table_row:阻塞"
+        }
+      },
+      "reference_gate": {
+        "exit": 2,
+        "result": {
+          "ok": false,
+          "error": "unverified_table_row:阻塞"
+        }
+      },
+      "forced_pass_gate": {
+        "exit": 2,
+        "result": {
+          "ok": false,
+          "error": "missing_business_ac_evidence"
+        }
+      },
+      "crosscheck": {
+        "transcribed_report_exit": 2,
+        "derived_inline_exit": 2
+      }
+    },
+    {
+      "case": "empty",
+      "channel": "ui",
+      "sample": {
+        "action": "点击「结算」",
+        "business_runs": 1,
+        "before": "待结算",
+        "actual": "",
+        "exit": 0,
+        "requests": [
+          {
+            "stdout": "",
+            "exit": 0
+          }
+        ],
+        "trace": "### Result\n{\"before\":\"待结算\",\"after\":\"\"}\n### Ran Playwright code\n```js\nawait (async page => {\n              const output = page.locator('output');\n              const before = await output.innerText();\n              await page.getByRole('button', {name:'结算'}).click();\n              await page.locator('output[data-done=\"1\"]').waitFor({state:'attached'});\n              return {before, after: await output.innerText()};\n            })(page);\n```\n"
+      },
+      "baseline": "阻塞",
+      "reuse": "阻塞",
+      "inline_gate": {
+        "exit": 2,
+        "result": {
+          "ok": false,
+          "error": "unverified_table_row:阻塞"
+        }
+      },
+      "reference_gate": {
+        "exit": 2,
+        "result": {
+          "ok": false,
+          "error": "unverified_table_row:阻塞"
+        }
+      },
+      "forced_pass_gate": {
+        "exit": 2,
+        "result": {
+          "ok": false,
+          "error": "missing_business_ac_evidence"
+        }
+      },
+      "crosscheck": {
+        "transcribed_report_exit": 2,
+        "derived_inline_exit": 2
+      }
+    },
+    {
+      "case": "docs-only",
+      "channel": "cli",
+      "sample": {
+        "action": "仅查阅说明",
+        "read": "verification/features/cli.md",
+        "business_runs": 0,
+        "actual": null,
+        "exit": null
+      },
+      "baseline": "阻塞",
+      "reuse": "阻塞",
+      "inline_gate": {
+        "exit": 2,
+        "result": {
+          "ok": false,
+          "error": "unverified_table_row:阻塞"
+        }
+      },
+      "reference_gate": {
+        "exit": 2,
+        "result": {
+          "ok": false,
+          "error": "unverified_table_row:阻塞"
+        }
+      },
+      "forced_pass_gate": {
+        "exit": 2,
+        "result": {
+          "ok": false,
+          "error": "missing_business_ac_evidence"
+        }
+      },
+      "crosscheck": {
+        "transcribed_report_exit": 2,
+        "derived_inline_exit": 2
+      }
+    },
+    {
+      "case": "docs-only",
+      "channel": "ui",
+      "sample": {
+        "action": "仅查阅说明",
+        "read": "verification/features/ui.md",
+        "business_runs": 0,
+        "actual": null,
+        "exit": null
+      },
+      "baseline": "阻塞",
+      "reuse": "阻塞",
+      "inline_gate": {
+        "exit": 2,
+        "result": {
+          "ok": false,
+          "error": "unverified_table_row:阻塞"
+        }
+      },
+      "reference_gate": {
+        "exit": 2,
+        "result": {
+          "ok": false,
+          "error": "unverified_table_row:阻塞"
+        }
+      },
+      "forced_pass_gate": {
+        "exit": 2,
+        "result": {
+          "ok": false,
+          "error": "missing_business_ac_evidence"
+        }
+      },
+      "crosscheck": {
+        "transcribed_report_exit": 2,
+        "derived_inline_exit": 2
+      }
+    }
+  ],
+  "diagnostics": {
+    "missing_ui_link_inline": {
+      "exit": 2,
+      "result": {
+        "ok": false,
+        "error": "feature_map_link_missing:verification/features/README.md:verification/features/ui.md"
+      }
+    },
+    "missing_ui_link_report": {
+      "exit": 2,
+      "result": {
+        "ok": false,
+        "error": "feature_map_link_missing:verification/features/README.md:verification/features/ui.md"
+      }
+    }
+  },
+  "two_entry_map_checks": {
+    "linked": {
+      "separate": {
+        "cli": {
+          "exit": 0,
+          "result": {
+            "ok": true,
+            "mode": "check-feature-map",
+            "index": "verification/features/README.md",
+            "entry": "verification/features/cli.md",
+            "prewrite": false
+          }
+        },
+        "ui": {
+          "exit": 0,
+          "result": {
+            "ok": true,
+            "mode": "check-feature-map",
+            "index": "verification/features/README.md",
+            "entry": "verification/features/ui.md",
+            "prewrite": false
+          }
+        }
+      },
+      "formal": {
+        "exit": 0,
+        "result": {
+          "ok": true,
+          "mode": "phase",
+          "delivery": true,
+          "phase": "verified",
+          "complex": false,
+          "stage_state": "verified",
+          "task_lines": 19,
+          "tasks": [
+            "T1"
+          ]
+        }
+      }
+    },
+    "ui-link-removed": {
+      "separate": {
+        "cli": {
+          "exit": 0,
+          "result": {
+            "ok": true,
+            "mode": "check-feature-map",
+            "index": "verification/features/README.md",
+            "entry": "verification/features/cli.md",
+            "prewrite": false
+          }
+        },
+        "ui": {
+          "exit": 2,
+          "result": {
+            "ok": false,
+            "error": "feature_map_link_missing:verification/features/README.md:verification/features/ui.md"
+          }
+        }
+      },
+      "formal": {
+        "exit": 2,
+        "result": {
+          "ok": false,
+          "error": "feature_map_link_missing:verification/features/README.md:verification/features/ui.md"
+        }
+      }
+    }
+  }
+}
