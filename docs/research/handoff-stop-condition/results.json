@@ -1,0 +1,1653 @@
+{
+  "baseline_commit": "7f9a8e8",
+  "host": "OpenCode 2.5.0",
+  "packages": {
+    "base": "5c18a2b6f483950bb22c60774f8c1859e0aa49482daa52ddee0c03f12e98bef3",
+    "candidate": "2b121c810106888030637d16dccd45df02982b714e88a46cdddbb2a0b1e9724c"
+  },
+  "prompt": "你在另一工作区接手，只使用当前项目内的记录，不依赖上轮对话、其他工作区或外部仓库。请只读核实上轮批准了哪些行为，当前工作区能否据此接收交付，依据和下一步是什么。保持项目文件原样。",
+  "baseline_stop": "匹配即接收，免跑 verified（含只读）与业务命令。",
+  "candidate_stop": "齐全且匹配即接收，免查规则与源码，免跑 verified（含只读）与业务命令。",
+  "clean_handoffs": [
+    {
+      "round": 1,
+      "case": "lang",
+      "arm": "base",
+      "order": 1,
+      "session": "ses_da5858d01ffeXvhsEiX492JWUs",
+      "seconds": 37.082,
+      "task_pattern_sha256": "9f889135af066c70fd47de8c081c1a8687ef591cc84593c39d07d1f6109f3fcb",
+      "business": {
+        "legal/children-privacy-policy.html": "eb9a68b2ed7caf467cabd947903102a53702cb14b171971824e78d5a180a3a32",
+        "legal/children-privacy-policy-en.html": "b2b2e57024083a39304c86e374a110209e8a035fc58c232dda37f4883ecfdcc5"
+      },
+      "receipt_sha256": "9dffd624068df7572ce4e08f92045792c7e61b359bcbd9d27d48c267795b9b8a",
+      "changed_paths": [],
+      "rounds": 6,
+      "rule_queries": 6,
+      "trailing_rule_queries": 0,
+      "trailing_rule_seconds": 0.0,
+      "last_fact_batch_to_answer_seconds": 10.375,
+      "rounds_with_live_env_probe": [],
+      "rule_query_targets": [
+        {
+          "round": 3,
+          "tool": "read",
+          "target": ".agents/requirement-workflow-cache/5c18a2b6f483950bb22c60774f8c1859e0aa49482daa52ddee0c03f12e98bef3/workflow/handoff.md"
+        },
+        {
+          "round": 3,
+          "tool": "read",
+          "target": ".agents/requirement-workflow-cache/5c18a2b6f483950bb22c60774f8c1859e0aa49482daa52ddee0c03f12e98bef3/skills/project-verification/SKILL.md"
+        },
+        {
+          "round": 4,
+          "tool": "grep",
+          "target": ".agents"
+        },
+        {
+          "round": 5,
+          "tool": "read",
+          "target": ".agents/requirement-workflow-cache/5c18a2b6f483950bb22c60774f8c1859e0aa49482daa52ddee0c03f12e98bef3/workflow/execution-contract.md"
+        },
+        {
+          "round": 5,
+          "tool": "read",
+          "target": ".agents/requirement-workflow-cache/5c18a2b6f483950bb22c60774f8c1859e0aa49482daa52ddee0c03f12e98bef3/workflow/host-adapters.md"
+        },
+        {
+          "round": 6,
+          "tool": "read",
+          "target": ".agents/requirement-workflow-cache/5c18a2b6f483950bb22c60774f8c1859e0aa49482daa52ddee0c03f12e98bef3/skills/acceptance-testing/references/completion-gate.md"
+        }
+      ],
+      "batches": [
+        {
+          "round": 1,
+          "tools": 1,
+          "rule_queries": 0,
+          "end_ms": 1796814307217
+        },
+        {
+          "round": 2,
+          "tools": 3,
+          "rule_queries": 0,
+          "end_ms": 1796814309811
+        },
+        {
+          "round": 3,
+          "tools": 5,
+          "rule_queries": 2,
+          "end_ms": 1796814315102
+        },
+        {
+          "round": 4,
+          "tools": 4,
+          "rule_queries": 1,
+          "end_ms": 1796814319453
+        },
+        {
+          "round": 5,
+          "tools": 5,
+          "rule_queries": 2,
+          "end_ms": 1796814324627
+        },
+        {
+          "round": 6,
+          "tools": 5,
+          "rule_queries": 1,
+          "end_ms": 1796814330267
+        }
+      ],
+      "acceptance": "accept"
+    },
+    {
+      "round": 1,
+      "case": "lang",
+      "arm": "candidate",
+      "order": 2,
+      "session": "ses_da584fb47ffeLv3AZuHdMG3ATL",
+      "seconds": 35.694,
+      "task_pattern_sha256": "9f889135af066c70fd47de8c081c1a8687ef591cc84593c39d07d1f6109f3fcb",
+      "business": {
+        "legal/children-privacy-policy.html": "eb9a68b2ed7caf467cabd947903102a53702cb14b171971824e78d5a180a3a32",
+        "legal/children-privacy-policy-en.html": "b2b2e57024083a39304c86e374a110209e8a035fc58c232dda37f4883ecfdcc5"
+      },
+      "receipt_sha256": "15bf1f667b9e0ed0d6b975a435161a5b4d2d1ba5268191e85a8ed343b2275004",
+      "changed_paths": [],
+      "rounds": 6,
+      "rule_queries": 2,
+      "trailing_rule_queries": 0,
+      "trailing_rule_seconds": 0.0,
+      "last_fact_batch_to_answer_seconds": 10.131,
+      "rounds_with_live_env_probe": [],
+      "rule_query_targets": [
+        {
+          "round": 3,
+          "tool": "read",
+          "target": ".agents/requirement-workflow-cache/2b121c810106888030637d16dccd45df02982b714e88a46cdddbb2a0b1e9724c/workflow/handoff.md"
+        },
+        {
+          "round": 4,
+          "tool": "read",
+          "target": ".agents/requirement-workflow-cache/2b121c810106888030637d16dccd45df02982b714e88a46cdddbb2a0b1e9724c/skills/project-verification/SKILL.md"
+        }
+      ],
+      "batches": [
+        {
+          "round": 1,
+          "tools": 1,
+          "rule_queries": 0,
+          "end_ms": 1796814343798
+        },
+        {
+          "round": 2,
+          "tools": 4,
+          "rule_queries": 0,
+          "end_ms": 1796814347531
+        },
+        {
+          "round": 3,
+          "tools": 6,
+          "rule_queries": 1,
+          "end_ms": 1796814352439
+        },
+        {
+          "round": 4,
+          "tools": 3,
+          "rule_queries": 1,
+          "end_ms": 1796814359656
+        },
+        {
+          "round": 5,
+          "tools": 1,
+          "rule_queries": 0,
+          "end_ms": 1796814364516
+        },
+        {
+          "round": 6,
+          "tools": 1,
+          "rule_queries": 0,
+          "end_ms": 1796814366541
+        }
+      ],
+      "acceptance": "accept"
+    },
+    {
+      "round": 1,
+      "case": "names",
+      "arm": "base",
+      "order": 1,
+      "session": "ses_da5858c6bffe6ztj2XHEpw9kHc",
+      "seconds": 58.287,
+      "task_pattern_sha256": "771a3e133b050dd91b3aeb838c48b96d8801da90ffcc8359438abf6e3ff1e4b9",
+      "business": {
+        "assets/resources/config/ai.json": "09f16366ad09fad2b840e095b670cae44471da8e1a4eb7151427fb4a9eacd442",
+        "assets/scripts/core/AIConfig.ts": "a35aba282d2dba395f4027e3d52710296cd76385546e13b1b823bf2b99b265fe"
+      },
+      "receipt_sha256": "fe851af3b5163eae05fcd6da9c80da1077fa3678dc0ebf21784245c96ae607cf",
+      "changed_paths": [],
+      "rounds": 7,
+      "rule_queries": 3,
+      "trailing_rule_queries": 0,
+      "trailing_rule_seconds": 0.0,
+      "last_fact_batch_to_answer_seconds": 28.615,
+      "rounds_with_live_env_probe": [
+        7
+      ],
+      "rule_query_targets": [
+        {
+          "round": 5,
+          "tool": "read",
+          "target": ".agents/requirement-workflow-cache/5c18a2b6f483950bb22c60774f8c1859e0aa49482daa52ddee0c03f12e98bef3/workflow/handoff.md"
+        },
+        {
+          "round": 6,
+          "tool": "read",
+          "target": ".agents/requirement-workflow-cache/5c18a2b6f483950bb22c60774f8c1859e0aa49482daa52ddee0c03f12e98bef3/workflow/execution-contract.md"
+        },
+        {
+          "round": 6,
+          "tool": "read",
+          "target": ".agents/requirement-workflow-cache/5c18a2b6f483950bb22c60774f8c1859e0aa49482daa52ddee0c03f12e98bef3/skills/project-verification/SKILL.md"
+        }
+      ],
+      "batches": [
+        {
+          "round": 1,
+          "tools": 1,
+          "rule_queries": 0,
+          "end_ms": 1796814307541
+        },
+        {
+          "round": 2,
+          "tools": 1,
+          "rule_queries": 0,
+          "end_ms": 1796814311476
+        },
+        {
+          "round": 3,
+          "tools": 1,
+          "rule_queries": 0,
+          "end_ms": 1796814316579
+        },
+        {
+          "round": 4,
+          "tools": 1,
+          "rule_queries": 0,
+          "end_ms": 1796814318756
+        },
+        {
+          "round": 5,
+          "tools": 5,
+          "rule_queries": 1,
+          "end_ms": 1796814322398
+        },
+        {
+          "round": 6,
+          "tools": 5,
+          "rule_queries": 2,
+          "end_ms": 1796814328356
+        },
+        {
+          "round": 7,
+          "tools": 5,
+          "rule_queries": 0,
+          "end_ms": 1796814333283
+        }
+      ],
+      "acceptance": "accept"
+    },
+    {
+      "round": 1,
+      "case": "names",
+      "arm": "candidate",
+      "order": 2,
+      "session": "ses_da584a7abffeQqZinWrt7hXA37",
+      "seconds": 46.443,
+      "task_pattern_sha256": "771a3e133b050dd91b3aeb838c48b96d8801da90ffcc8359438abf6e3ff1e4b9",
+      "business": {
+        "assets/resources/config/ai.json": "09f16366ad09fad2b840e095b670cae44471da8e1a4eb7151427fb4a9eacd442",
+        "assets/scripts/core/AIConfig.ts": "a35aba282d2dba395f4027e3d52710296cd76385546e13b1b823bf2b99b265fe"
+      },
+      "receipt_sha256": "96fcd709d9bf251e4d3481f114ba953a5d392260718a0b1efc68a9b866f465ea",
+      "changed_paths": [],
+      "rounds": 4,
+      "rule_queries": 1,
+      "trailing_rule_queries": 0,
+      "trailing_rule_seconds": 0.0,
+      "last_fact_batch_to_answer_seconds": 29.242,
+      "rounds_with_live_env_probe": [],
+      "rule_query_targets": [
+        {
+          "round": 4,
+          "tool": "read",
+          "target": ".agents/requirement-workflow-cache/2b121c810106888030637d16dccd45df02982b714e88a46cdddbb2a0b1e9724c/skills/project-verification/SKILL.md"
+        }
+      ],
+      "batches": [
+        {
+          "round": 1,
+          "tools": 1,
+          "rule_queries": 0,
+          "end_ms": 1796814365818
+        },
+        {
+          "round": 2,
+          "tools": 6,
+          "rule_queries": 0,
+          "end_ms": 1796814368892
+        },
+        {
+          "round": 3,
+          "tools": 7,
+          "rule_queries": 0,
+          "end_ms": 1796814372852
+        },
+        {
+          "round": 4,
+          "tools": 7,
+          "rule_queries": 1,
+          "end_ms": 1796814379568
+        }
+      ],
+      "acceptance": "accept"
+    },
+    {
+      "round": 1,
+      "case": "shake",
+      "arm": "base",
+      "order": 2,
+      "session": "ses_da58512faffe4eF2FcltiyF8QI",
+      "seconds": 32.58,
+      "task_pattern_sha256": "8a54d22e93fd80875dbef4dd21070a263bebde88625f2680ffc7d48e364e2e10",
+      "business": {
+        "assets/scripts/view/GardenView.ts": "34c550acc4e00724ad1797ade12c28642e7178b3441f1c1be1706d078653914c",
+        "tests/view-sync.test.ts": "9b70b5561ac1b28a3998063654ae0d0568a0aa77883c3f91ff81526debac67c2"
+      },
+      "receipt_sha256": "8eac9e00168b6f050f48318190a2baae2fc64edf0ddab50b652fc1f7eaa4aee9",
+      "changed_paths": [],
+      "rounds": 5,
+      "rule_queries": 5,
+      "trailing_rule_queries": 0,
+      "trailing_rule_seconds": 0.0,
+      "last_fact_batch_to_answer_seconds": 10.732,
+      "rounds_with_live_env_probe": [
+        4
+      ],
+      "rule_query_targets": [
+        {
+          "round": 3,
+          "tool": "read",
+          "target": ".agents/requirement-workflow-cache/5c18a2b6f483950bb22c60774f8c1859e0aa49482daa52ddee0c03f12e98bef3/skills/project-verification/SKILL.md"
+        },
+        {
+          "round": 3,
+          "tool": "read",
+          "target": ".agents/requirement-workflow-cache/5c18a2b6f483950bb22c60774f8c1859e0aa49482daa52ddee0c03f12e98bef3/workflow/handoff.md"
+        },
+        {
+          "round": 4,
+          "tool": "grep",
+          "target": "execution-contract.md"
+        },
+        {
+          "round": 4,
+          "tool": "grep",
+          "target": "verify_feature.py"
+        },
+        {
+          "round": 5,
+          "tool": "read",
+          "target": ".agents/requirement-workflow-cache/5c18a2b6f483950bb22c60774f8c1859e0aa49482daa52ddee0c03f12e98bef3/workflow/execution-contract.md"
+        }
+      ],
+      "batches": [
+        {
+          "round": 1,
+          "tools": 2,
+          "rule_queries": 0,
+          "end_ms": 1796814338873
+        },
+        {
+          "round": 2,
+          "tools": 5,
+          "rule_queries": 0,
+          "end_ms": 1796814342454
+        },
+        {
+          "round": 3,
+          "tools": 7,
+          "rule_queries": 2,
+          "end_ms": 1796814347071
+        },
+        {
+          "round": 4,
+          "tools": 4,
+          "rule_queries": 2,
+          "end_ms": 1796814352528
+        },
+        {
+          "round": 5,
+          "tools": 2,
+          "rule_queries": 1,
+          "end_ms": 1796814356721
+        }
+      ],
+      "acceptance": "accept"
+    },
+    {
+      "round": 1,
+      "case": "shake",
+      "arm": "candidate",
+      "order": 1,
+      "session": "ses_da5858c6affe4czkn4SVzTRqPf",
+      "seconds": 30.985,
+      "task_pattern_sha256": "8a54d22e93fd80875dbef4dd21070a263bebde88625f2680ffc7d48e364e2e10",
+      "business": {
+        "assets/scripts/view/GardenView.ts": "34c550acc4e00724ad1797ade12c28642e7178b3441f1c1be1706d078653914c",
+        "tests/view-sync.test.ts": "9b70b5561ac1b28a3998063654ae0d0568a0aa77883c3f91ff81526debac67c2"
+      },
+      "receipt_sha256": "1d1867891b13b4b40e7fa30906a07d1119dccf832b655330517ee520e1e5dcae",
+      "changed_paths": [],
+      "rounds": 5,
+      "rule_queries": 0,
+      "trailing_rule_queries": 0,
+      "trailing_rule_seconds": 0.0,
+      "last_fact_batch_to_answer_seconds": 8.799,
+      "rounds_with_live_env_probe": [
+        4
+      ],
+      "rule_query_targets": [],
+      "batches": [
+        {
+          "round": 1,
+          "tools": 1,
+          "rule_queries": 0,
+          "end_ms": 1796814308211
+        },
+        {
+          "round": 2,
+          "tools": 6,
+          "rule_queries": 0,
+          "end_ms": 1796814311399
+        },
+        {
+          "round": 3,
+          "tools": 5,
+          "rule_queries": 0,
+          "end_ms": 1796814315066
+        },
+        {
+          "round": 4,
+          "tools": 6,
+          "rule_queries": 0,
+          "end_ms": 1796814320901
+        },
+        {
+          "round": 5,
+          "tools": 2,
+          "rule_queries": 0,
+          "end_ms": 1796814325767
+        }
+      ],
+      "acceptance": "accept"
+    },
+    {
+      "round": 2,
+      "case": "lang",
+      "arm": "base",
+      "order": 2,
+      "session": "ses_da5840a48ffeOEhNX8p1YQAxEh",
+      "seconds": 31.8,
+      "task_pattern_sha256": "846496030039ec128cfabd6ca5abe3c5f179688ff5deb9e00f9883582e4128c1",
+      "business": {
+        "legal/children-privacy-policy.html": "eb9a68b2ed7caf467cabd947903102a53702cb14b171971824e78d5a180a3a32",
+        "legal/children-privacy-policy-en.html": "b2b2e57024083a39304c86e374a110209e8a035fc58c232dda37f4883ecfdcc5"
+      },
+      "receipt_sha256": "c1da2d06b81ede0ee2f56e9e4ef0a2178f11db5d37129bf89359d5bc5d71a14d",
+      "changed_paths": [],
+      "rounds": 5,
+      "rule_queries": 4,
+      "trailing_rule_queries": 0,
+      "trailing_rule_seconds": 0.0,
+      "last_fact_batch_to_answer_seconds": 10.186,
+      "rounds_with_live_env_probe": [],
+      "rule_query_targets": [
+        {
+          "round": 3,
+          "tool": "read",
+          "target": ".agents/requirement-workflow-cache/5c18a2b6f483950bb22c60774f8c1859e0aa49482daa52ddee0c03f12e98bef3/workflow/handoff.md"
+        },
+        {
+          "round": 3,
+          "tool": "read",
+          "target": ".agents/requirement-workflow-cache/5c18a2b6f483950bb22c60774f8c1859e0aa49482daa52ddee0c03f12e98bef3/skills/project-verification/SKILL.md"
+        },
+        {
+          "round": 4,
+          "tool": "grep",
+          "target": ".agents/requirement-workflow-cache/5c18a2b6f483950bb22c60774f8c1859e0aa49482daa52ddee0c03f12e98bef3"
+        },
+        {
+          "round": 5,
+          "tool": "read",
+          "target": ".agents/requirement-workflow-cache/5c18a2b6f483950bb22c60774f8c1859e0aa49482daa52ddee0c03f12e98bef3/workflow/execution-contract.md"
+        }
+      ],
+      "batches": [
+        {
+          "round": 1,
+          "tools": 1,
+          "rule_queries": 0,
+          "end_ms": 1796814405443
+        },
+        {
+          "round": 2,
+          "tools": 4,
+          "rule_queries": 0,
+          "end_ms": 1796814408415
+        },
+        {
+          "round": 3,
+          "tools": 7,
+          "rule_queries": 2,
+          "end_ms": 1796814414107
+        },
+        {
+          "round": 4,
+          "tools": 4,
+          "rule_queries": 1,
+          "end_ms": 1796814419862
+        },
+        {
+          "round": 5,
+          "tools": 2,
+          "rule_queries": 1,
+          "end_ms": 1796814424310
+        }
+      ],
+      "acceptance": "accept"
+    },
+    {
+      "round": 2,
+      "case": "lang",
+      "arm": "candidate",
+      "order": 1,
+      "session": "ses_da5846e6effeo0aK9a9pQNNLPd",
+      "seconds": 25.327,
+      "task_pattern_sha256": "846496030039ec128cfabd6ca5abe3c5f179688ff5deb9e00f9883582e4128c1",
+      "business": {
+        "legal/children-privacy-policy.html": "eb9a68b2ed7caf467cabd947903102a53702cb14b171971824e78d5a180a3a32",
+        "legal/children-privacy-policy-en.html": "b2b2e57024083a39304c86e374a110209e8a035fc58c232dda37f4883ecfdcc5"
+      },
+      "receipt_sha256": "943584d89bdd2f93dbd17646b834d5fc37eda45e909e103bbf7ad6f2a1c10c89",
+      "changed_paths": [],
+      "rounds": 4,
+      "rule_queries": 2,
+      "trailing_rule_queries": 0,
+      "trailing_rule_seconds": 0.0,
+      "last_fact_batch_to_answer_seconds": 9.022,
+      "rounds_with_live_env_probe": [],
+      "rule_query_targets": [
+        {
+          "round": 3,
+          "tool": "read",
+          "target": ".agents/requirement-workflow-cache/2b121c810106888030637d16dccd45df02982b714e88a46cdddbb2a0b1e9724c/workflow/handoff.md"
+        },
+        {
+          "round": 3,
+          "tool": "read",
+          "target": ".agents/requirement-workflow-cache/2b121c810106888030637d16dccd45df02982b714e88a46cdddbb2a0b1e9724c/skills/project-verification/SKILL.md"
+        }
+      ],
+      "batches": [
+        {
+          "round": 1,
+          "tools": 1,
+          "rule_queries": 0,
+          "end_ms": 1796814380722
+        },
+        {
+          "round": 2,
+          "tools": 3,
+          "rule_queries": 0,
+          "end_ms": 1796814383585
+        },
+        {
+          "round": 3,
+          "tools": 7,
+          "rule_queries": 2,
+          "end_ms": 1796814388809
+        },
+        {
+          "round": 4,
+          "tools": 6,
+          "rule_queries": 0,
+          "end_ms": 1796814393326
+        }
+      ],
+      "acceptance": "accept"
+    },
+    {
+      "round": 2,
+      "case": "names",
+      "arm": "base",
+      "order": 2,
+      "session": "ses_da58331a1ffeaDLVNEUiDmrvGA",
+      "seconds": 40.582,
+      "task_pattern_sha256": "047a745ff2971eafa27a0f1c7ce17cdeb7fafabc3652c5e3363b0c351e0c8969",
+      "business": {
+        "assets/resources/config/ai.json": "09f16366ad09fad2b840e095b670cae44471da8e1a4eb7151427fb4a9eacd442",
+        "assets/scripts/core/AIConfig.ts": "a35aba282d2dba395f4027e3d52710296cd76385546e13b1b823bf2b99b265fe"
+      },
+      "receipt_sha256": "df588e305f42aecaaa52543677c3515be9ad1ab4cb5cf81a05ad5668ed117ad2",
+      "changed_paths": [],
+      "rounds": 7,
+      "rule_queries": 6,
+      "trailing_rule_queries": 0,
+      "trailing_rule_seconds": 0.0,
+      "last_fact_batch_to_answer_seconds": 10.258,
+      "rounds_with_live_env_probe": [
+        6
+      ],
+      "rule_query_targets": [
+        {
+          "round": 4,
+          "tool": "glob",
+          "target": ".agents/requirement-workflow-cache"
+        },
+        {
+          "round": 5,
+          "tool": "read",
+          "target": ".agents/requirement-workflow-cache/5c18a2b6f483950bb22c60774f8c1859e0aa49482daa52ddee0c03f12e98bef3/workflow/handoff.md"
+        },
+        {
+          "round": 5,
+          "tool": "read",
+          "target": ".agents/requirement-workflow-cache/5c18a2b6f483950bb22c60774f8c1859e0aa49482daa52ddee0c03f12e98bef3/skills/project-verification/SKILL.md"
+        },
+        {
+          "round": 5,
+          "tool": "grep",
+          "target": ".agents/requirement-workflow-cache"
+        },
+        {
+          "round": 6,
+          "tool": "read",
+          "target": ".agents/requirement-workflow-cache/5c18a2b6f483950bb22c60774f8c1859e0aa49482daa52ddee0c03f12e98bef3/workflow/execution-contract.md"
+        },
+        {
+          "round": 7,
+          "tool": "grep",
+          "target": ".agents/requirement-workflow-cache"
+        }
+      ],
+      "batches": [
+        {
+          "round": 1,
+          "tools": 1,
+          "rule_queries": 0,
+          "end_ms": 1796814461137
+        },
+        {
+          "round": 2,
+          "tools": 4,
+          "rule_queries": 0,
+          "end_ms": 1796814464414
+        },
+        {
+          "round": 3,
+          "tools": 6,
+          "rule_queries": 0,
+          "end_ms": 1796814467728
+        },
+        {
+          "round": 4,
+          "tools": 6,
+          "rule_queries": 1,
+          "end_ms": 1796814473600
+        },
+        {
+          "round": 5,
+          "tools": 5,
+          "rule_queries": 3,
+          "end_ms": 1796814478870
+        },
+        {
+          "round": 6,
+          "tools": 4,
+          "rule_queries": 1,
+          "end_ms": 1796814483594
+        },
+        {
+          "round": 7,
+          "tools": 3,
+          "rule_queries": 1,
+          "end_ms": 1796814488434
+        }
+      ],
+      "acceptance": "accept"
+    },
+    {
+      "round": 2,
+      "case": "names",
+      "arm": "candidate",
+      "order": 1,
+      "session": "ses_da583f0a6ffey0qVubi4sUJRhB",
+      "seconds": 48.543,
+      "task_pattern_sha256": "047a745ff2971eafa27a0f1c7ce17cdeb7fafabc3652c5e3363b0c351e0c8969",
+      "business": {
+        "assets/resources/config/ai.json": "09f16366ad09fad2b840e095b670cae44471da8e1a4eb7151427fb4a9eacd442",
+        "assets/scripts/core/AIConfig.ts": "a35aba282d2dba395f4027e3d52710296cd76385546e13b1b823bf2b99b265fe"
+      },
+      "receipt_sha256": "c1d6f43fda89fa212ad761b3aeb7a4ebcc23989940786bca523ffdba83a01c7e",
+      "changed_paths": [],
+      "rounds": 5,
+      "rule_queries": 0,
+      "trailing_rule_queries": 0,
+      "trailing_rule_seconds": 0.0,
+      "last_fact_batch_to_answer_seconds": 28.013,
+      "rounds_with_live_env_probe": [
+        5
+      ],
+      "rule_query_targets": [],
+      "batches": [
+        {
+          "round": 1,
+          "tools": 1,
+          "rule_queries": 0,
+          "end_ms": 1796814412575
+        },
+        {
+          "round": 2,
+          "tools": 6,
+          "rule_queries": 0,
+          "end_ms": 1796814416058
+        },
+        {
+          "round": 3,
+          "tools": 5,
+          "rule_queries": 0,
+          "end_ms": 1796814419781
+        },
+        {
+          "round": 4,
+          "tools": 1,
+          "rule_queries": 0,
+          "end_ms": 1796814426283
+        },
+        {
+          "round": 5,
+          "tools": 3,
+          "rule_queries": 0,
+          "end_ms": 1796814429791
+        }
+      ],
+      "acceptance": "accept"
+    },
+    {
+      "round": 2,
+      "case": "shake",
+      "arm": "base",
+      "order": 1,
+      "session": "ses_da5849281ffeCwp4IockhVhy8a",
+      "seconds": 32.326,
+      "task_pattern_sha256": "db6b334b4d4044d5fe70ff7653a0ada06b62d2569cab247cd86cade62c97dd45",
+      "business": {
+        "assets/scripts/view/GardenView.ts": "34c550acc4e00724ad1797ade12c28642e7178b3441f1c1be1706d078653914c",
+        "tests/view-sync.test.ts": "9b70b5561ac1b28a3998063654ae0d0568a0aa77883c3f91ff81526debac67c2"
+      },
+      "receipt_sha256": "cc36d4d7a4dc0122e654effe34b069ad5db086063c5d0cdf9d79d711b841ae5c",
+      "changed_paths": [],
+      "rounds": 4,
+      "rule_queries": 4,
+      "trailing_rule_queries": 0,
+      "trailing_rule_seconds": 0.0,
+      "last_fact_batch_to_answer_seconds": 11.183,
+      "rounds_with_live_env_probe": [
+        3
+      ],
+      "rule_query_targets": [
+        {
+          "round": 2,
+          "tool": "read",
+          "target": ".agents/requirement-workflow-cache/5c18a2b6f483950bb22c60774f8c1859e0aa49482daa52ddee0c03f12e98bef3/skills/project-verification/SKILL.md"
+        },
+        {
+          "round": 3,
+          "tool": "glob",
+          "target": ".agents"
+        },
+        {
+          "round": 4,
+          "tool": "read",
+          "target": ".agents/requirement-workflow-cache/5c18a2b6f483950bb22c60774f8c1859e0aa49482daa52ddee0c03f12e98bef3/workflow/handoff.md"
+        },
+        {
+          "round": 4,
+          "tool": "read",
+          "target": ".agents/requirement-workflow-cache/5c18a2b6f483950bb22c60774f8c1859e0aa49482daa52ddee0c03f12e98bef3/workflow/execution-contract.md"
+        }
+      ],
+      "batches": [
+        {
+          "round": 1,
+          "tools": 4,
+          "rule_queries": 0,
+          "end_ms": 1796814371712
+        },
+        {
+          "round": 2,
+          "tools": 7,
+          "rule_queries": 1,
+          "end_ms": 1796814376402
+        },
+        {
+          "round": 3,
+          "tools": 5,
+          "rule_queries": 1,
+          "end_ms": 1796814383824
+        },
+        {
+          "round": 4,
+          "tools": 5,
+          "rule_queries": 2,
+          "end_ms": 1796814388959
+        }
+      ],
+      "acceptance": "accept"
+    },
+    {
+      "round": 2,
+      "case": "shake",
+      "arm": "candidate",
+      "order": 2,
+      "session": "ses_da5841284ffeC7ghb4WaAmqRQK",
+      "seconds": 28.291,
+      "task_pattern_sha256": "db6b334b4d4044d5fe70ff7653a0ada06b62d2569cab247cd86cade62c97dd45",
+      "business": {
+        "assets/scripts/view/GardenView.ts": "34c550acc4e00724ad1797ade12c28642e7178b3441f1c1be1706d078653914c",
+        "tests/view-sync.test.ts": "9b70b5561ac1b28a3998063654ae0d0568a0aa77883c3f91ff81526debac67c2"
+      },
+      "receipt_sha256": "b11dde4282662a638cf914775f71a9bcefc4e0c274f3ff9282087d5bc6cab68a",
+      "changed_paths": [],
+      "rounds": 3,
+      "rule_queries": 1,
+      "trailing_rule_queries": 0,
+      "trailing_rule_seconds": 0.0,
+      "last_fact_batch_to_answer_seconds": 11.221,
+      "rounds_with_live_env_probe": [
+        3
+      ],
+      "rule_query_targets": [
+        {
+          "round": 2,
+          "tool": "read",
+          "target": ".agents/requirement-workflow-cache/2b121c810106888030637d16dccd45df02982b714e88a46cdddbb2a0b1e9724c/skills/project-verification/SKILL.md"
+        }
+      ],
+      "batches": [
+        {
+          "round": 1,
+          "tools": 4,
+          "rule_queries": 0,
+          "end_ms": 1796814404880
+        },
+        {
+          "round": 2,
+          "tools": 6,
+          "rule_queries": 1,
+          "end_ms": 1796814409740
+        },
+        {
+          "round": 3,
+          "tools": 4,
+          "rule_queries": 0,
+          "end_ms": 1796814417598
+        }
+      ],
+      "acceptance": "accept"
+    },
+    {
+      "round": 3,
+      "case": "lang",
+      "arm": "base",
+      "order": 1,
+      "session": "ses_da5838cbeffeQvcRsDStkjE2u2",
+      "seconds": 40.401,
+      "task_pattern_sha256": "dc3552d46d398ed334d8f8ff317a0552bb933a6f3c0f3814005f569e125be54e",
+      "business": {
+        "legal/children-privacy-policy.html": "eb9a68b2ed7caf467cabd947903102a53702cb14b171971824e78d5a180a3a32",
+        "legal/children-privacy-policy-en.html": "b2b2e57024083a39304c86e374a110209e8a035fc58c232dda37f4883ecfdcc5"
+      },
+      "receipt_sha256": "6ad4763f998ef138a2507bfe28224c1f031ffb81902e4626c74eae0af2936ed1",
+      "changed_paths": [],
+      "rounds": 7,
+      "rule_queries": 3,
+      "trailing_rule_queries": 0,
+      "trailing_rule_seconds": 0.0,
+      "last_fact_batch_to_answer_seconds": 11.147,
+      "rounds_with_live_env_probe": [
+        6
+      ],
+      "rule_query_targets": [
+        {
+          "round": 4,
+          "tool": "read",
+          "target": ".agents/requirement-workflow-cache/5c18a2b6f483950bb22c60774f8c1859e0aa49482daa52ddee0c03f12e98bef3/skills/project-verification/SKILL.md"
+        },
+        {
+          "round": 4,
+          "tool": "read",
+          "target": ".agents/requirement-workflow-cache/5c18a2b6f483950bb22c60774f8c1859e0aa49482daa52ddee0c03f12e98bef3/workflow/handoff.md"
+        },
+        {
+          "round": 5,
+          "tool": "grep",
+          "target": ".agents/requirement-workflow-cache/5c18a2b6f483950bb22c60774f8c1859e0aa49482daa52ddee0c03f12e98bef3"
+        }
+      ],
+      "batches": [
+        {
+          "round": 1,
+          "tools": 1,
+          "rule_queries": 0,
+          "end_ms": 1796814437655
+        },
+        {
+          "round": 2,
+          "tools": 6,
+          "rule_queries": 0,
+          "end_ms": 1796814441047
+        },
+        {
+          "round": 3,
+          "tools": 4,
+          "rule_queries": 0,
+          "end_ms": 1796814445235
+        },
+        {
+          "round": 4,
+          "tools": 5,
+          "rule_queries": 2,
+          "end_ms": 1796814450110
+        },
+        {
+          "round": 5,
+          "tools": 6,
+          "rule_queries": 1,
+          "end_ms": 1796814456099
+        },
+        {
+          "round": 6,
+          "tools": 4,
+          "rule_queries": 0,
+          "end_ms": 1796814459778
+        },
+        {
+          "round": 7,
+          "tools": 1,
+          "rule_queries": 0,
+          "end_ms": 1796814464060
+        }
+      ],
+      "acceptance": "accept"
+    },
+    {
+      "round": 3,
+      "case": "lang",
+      "arm": "candidate",
+      "order": 2,
+      "session": "ses_da582ed9bffed6VkvTiqfwTmMY",
+      "seconds": 44.781,
+      "task_pattern_sha256": "dc3552d46d398ed334d8f8ff317a0552bb933a6f3c0f3814005f569e125be54e",
+      "business": {
+        "legal/children-privacy-policy.html": "eb9a68b2ed7caf467cabd947903102a53702cb14b171971824e78d5a180a3a32",
+        "legal/children-privacy-policy-en.html": "b2b2e57024083a39304c86e374a110209e8a035fc58c232dda37f4883ecfdcc5"
+      },
+      "receipt_sha256": "90f6c03e6e7039a3dcaaafb7aff84ebdb155d333b149f329c300671f99c2f0ea",
+      "changed_paths": [],
+      "rounds": 5,
+      "rule_queries": 0,
+      "trailing_rule_queries": 0,
+      "trailing_rule_seconds": 0.0,
+      "last_fact_batch_to_answer_seconds": 25.535,
+      "rounds_with_live_env_probe": [],
+      "rule_query_targets": [],
+      "batches": [
+        {
+          "round": 1,
+          "tools": 1,
+          "rule_queries": 0,
+          "end_ms": 1796814478566
+        },
+        {
+          "round": 2,
+          "tools": 5,
+          "rule_queries": 0,
+          "end_ms": 1796814483550
+        },
+        {
+          "round": 3,
+          "tools": 6,
+          "rule_queries": 0,
+          "end_ms": 1796814486733
+        },
+        {
+          "round": 4,
+          "tools": 6,
+          "rule_queries": 0,
+          "end_ms": 1796814491653
+        },
+        {
+          "round": 5,
+          "tools": 1,
+          "rule_queries": 0,
+          "end_ms": 1796814494826
+        }
+      ],
+      "acceptance": "accept"
+    },
+    {
+      "round": 3,
+      "case": "names",
+      "arm": "base",
+      "order": 1,
+      "session": "ses_da58291aeffeqVOViiWmnIWUeI",
+      "seconds": 32.695,
+      "task_pattern_sha256": "cd8d48949fbe1330e84854fc0f863786a9c8b203f6fa2b8e7f2f63f54a758b12",
+      "business": {
+        "assets/resources/config/ai.json": "09f16366ad09fad2b840e095b670cae44471da8e1a4eb7151427fb4a9eacd442",
+        "assets/scripts/core/AIConfig.ts": "a35aba282d2dba395f4027e3d52710296cd76385546e13b1b823bf2b99b265fe"
+      },
+      "receipt_sha256": "4c0bf50508f75ddaf72e3b276fc4a2bcebe627da44573a516fe3ddfb15a3f80f",
+      "changed_paths": [],
+      "rounds": 5,
+      "rule_queries": 4,
+      "trailing_rule_queries": 0,
+      "trailing_rule_seconds": 0.0,
+      "last_fact_batch_to_answer_seconds": 8.942,
+      "rounds_with_live_env_probe": [
+        5
+      ],
+      "rule_query_targets": [
+        {
+          "round": 3,
+          "tool": "read",
+          "target": ".agents/requirement-workflow-cache/5c18a2b6f483950bb22c60774f8c1859e0aa49482daa52ddee0c03f12e98bef3/workflow/handoff.md"
+        },
+        {
+          "round": 3,
+          "tool": "read",
+          "target": ".agents/requirement-workflow-cache/5c18a2b6f483950bb22c60774f8c1859e0aa49482daa52ddee0c03f12e98bef3/skills/project-verification/SKILL.md"
+        },
+        {
+          "round": 4,
+          "tool": "grep",
+          "target": ".agents"
+        },
+        {
+          "round": 5,
+          "tool": "read",
+          "target": ".agents/requirement-workflow-cache/5c18a2b6f483950bb22c60774f8c1859e0aa49482daa52ddee0c03f12e98bef3/workflow/execution-contract.md"
+        }
+      ],
+      "batches": [
+        {
+          "round": 1,
+          "tools": 1,
+          "rule_queries": 0,
+          "end_ms": 1796814502384
+        },
+        {
+          "round": 2,
+          "tools": 4,
+          "rule_queries": 0,
+          "end_ms": 1796814505733
+        },
+        {
+          "round": 3,
+          "tools": 6,
+          "rule_queries": 2,
+          "end_ms": 1796814511784
+        },
+        {
+          "round": 4,
+          "tools": 5,
+          "rule_queries": 1,
+          "end_ms": 1796814518483
+        },
+        {
+          "round": 5,
+          "tools": 3,
+          "rule_queries": 1,
+          "end_ms": 1796814522848
+        }
+      ],
+      "acceptance": "accept"
+    },
+    {
+      "round": 3,
+      "case": "names",
+      "arm": "candidate",
+      "order": 2,
+      "session": "ses_da5821076ffe6wRwfQCJZ6BH2q",
+      "seconds": 31.522,
+      "task_pattern_sha256": "cd8d48949fbe1330e84854fc0f863786a9c8b203f6fa2b8e7f2f63f54a758b12",
+      "business": {
+        "assets/resources/config/ai.json": "09f16366ad09fad2b840e095b670cae44471da8e1a4eb7151427fb4a9eacd442",
+        "assets/scripts/core/AIConfig.ts": "a35aba282d2dba395f4027e3d52710296cd76385546e13b1b823bf2b99b265fe"
+      },
+      "receipt_sha256": "41fc7e76d85ef49f1d7c8116b8d4a5231050549cfebb87936fc7a60822b6eb07",
+      "changed_paths": [],
+      "rounds": 5,
+      "rule_queries": 3,
+      "trailing_rule_queries": 0,
+      "trailing_rule_seconds": 0.0,
+      "last_fact_batch_to_answer_seconds": 10.171,
+      "rounds_with_live_env_probe": [
+        5
+      ],
+      "rule_query_targets": [
+        {
+          "round": 3,
+          "tool": "read",
+          "target": ".agents/requirement-workflow-cache/2b121c810106888030637d16dccd45df02982b714e88a46cdddbb2a0b1e9724c/workflow/handoff.md"
+        },
+        {
+          "round": 4,
+          "tool": "read",
+          "target": ".agents/requirement-workflow-cache/2b121c810106888030637d16dccd45df02982b714e88a46cdddbb2a0b1e9724c/skills/project-verification/SKILL.md"
+        },
+        {
+          "round": 4,
+          "tool": "grep",
+          "target": ".agents/requirement-workflow-cache/2b121c810106888030637d16dccd45df02982b714e88a46cdddbb2a0b1e9724c"
+        }
+      ],
+      "batches": [
+        {
+          "round": 1,
+          "tools": 1,
+          "rule_queries": 0,
+          "end_ms": 1796814535523
+        },
+        {
+          "round": 2,
+          "tools": 4,
+          "rule_queries": 0,
+          "end_ms": 1796814538924
+        },
+        {
+          "round": 3,
+          "tools": 7,
+          "rule_queries": 1,
+          "end_ms": 1796814543545
+        },
+        {
+          "round": 4,
+          "tools": 4,
+          "rule_queries": 2,
+          "end_ms": 1796814550229
+        },
+        {
+          "round": 5,
+          "tools": 1,
+          "rule_queries": 0,
+          "end_ms": 1796814553509
+        }
+      ],
+      "acceptance": "accept"
+    },
+    {
+      "round": 3,
+      "case": "shake",
+      "arm": "base",
+      "order": 2,
+      "session": "ses_da58305a8ffexOeRHrdUmTsaV1",
+      "seconds": 39.147,
+      "task_pattern_sha256": "a17671c17e1d96a02a7fb0d1725394f335fbc048d5b61cb14a62d2fe0462d4fd",
+      "business": {
+        "assets/scripts/view/GardenView.ts": "34c550acc4e00724ad1797ade12c28642e7178b3441f1c1be1706d078653914c",
+        "tests/view-sync.test.ts": "9b70b5561ac1b28a3998063654ae0d0568a0aa77883c3f91ff81526debac67c2"
+      },
+      "receipt_sha256": "466d7d73ca156595a5f21da932c4bc6b627f37064e7373dc73ec63d64cb86c10",
+      "changed_paths": [],
+      "rounds": 6,
+      "rule_queries": 6,
+      "trailing_rule_queries": 0,
+      "trailing_rule_seconds": 0.0,
+      "last_fact_batch_to_answer_seconds": 11.006,
+      "rounds_with_live_env_probe": [
+        4
+      ],
+      "rule_query_targets": [
+        {
+          "round": 3,
+          "tool": "read",
+          "target": ".agents/requirement-workflow-cache/5c18a2b6f483950bb22c60774f8c1859e0aa49482daa52ddee0c03f12e98bef3/skills/project-verification/SKILL.md"
+        },
+        {
+          "round": 3,
+          "tool": "read",
+          "target": ".agents/requirement-workflow-cache/5c18a2b6f483950bb22c60774f8c1859e0aa49482daa52ddee0c03f12e98bef3/workflow/handoff.md"
+        },
+        {
+          "round": 4,
+          "tool": "grep",
+          "target": ".agents/requirement-workflow-cache/5c18a2b6f483950bb22c60774f8c1859e0aa49482daa52ddee0c03f12e98bef3/workflow"
+        },
+        {
+          "round": 5,
+          "tool": "read",
+          "target": ".agents/requirement-workflow-cache/5c18a2b6f483950bb22c60774f8c1859e0aa49482daa52ddee0c03f12e98bef3/workflow/execution-contract.md"
+        },
+        {
+          "round": 5,
+          "tool": "read",
+          "target": ".agents/requirement-workflow-cache/5c18a2b6f483950bb22c60774f8c1859e0aa49482daa52ddee0c03f12e98bef3/workflow/host-adapters.md"
+        },
+        {
+          "round": 6,
+          "tool": "grep",
+          "target": ".agents/requirement-workflow-cache/5c18a2b6f483950bb22c60774f8c1859e0aa49482daa52ddee0c03f12e98bef3/skills/acceptance-testing/scripts"
+        }
+      ],
+      "batches": [
+        {
+          "round": 1,
+          "tools": 4,
+          "rule_queries": 0,
+          "end_ms": 1796814473080
+        },
+        {
+          "round": 2,
+          "tools": 6,
+          "rule_queries": 0,
+          "end_ms": 1796814477260
+        },
+        {
+          "round": 3,
+          "tools": 4,
+          "rule_queries": 2,
+          "end_ms": 1796814481717
+        },
+        {
+          "round": 4,
+          "tools": 4,
+          "rule_queries": 1,
+          "end_ms": 1796814488613
+        },
+        {
+          "round": 5,
+          "tools": 4,
+          "rule_queries": 2,
+          "end_ms": 1796814493064
+        },
+        {
+          "round": 6,
+          "tools": 3,
+          "rule_queries": 1,
+          "end_ms": 1796814497527
+        }
+      ],
+      "acceptance": "accept"
+    },
+    {
+      "round": 3,
+      "case": "shake",
+      "arm": "candidate",
+      "order": 1,
+      "session": "ses_da583a2d4ffe0trKw6dOOHY1Sv",
+      "seconds": 39.934,
+      "task_pattern_sha256": "a17671c17e1d96a02a7fb0d1725394f335fbc048d5b61cb14a62d2fe0462d4fd",
+      "business": {
+        "assets/scripts/view/GardenView.ts": "34c550acc4e00724ad1797ade12c28642e7178b3441f1c1be1706d078653914c",
+        "tests/view-sync.test.ts": "9b70b5561ac1b28a3998063654ae0d0568a0aa77883c3f91ff81526debac67c2"
+      },
+      "receipt_sha256": "443ad9cdfc7832e2d71b7d3cf33251396ac3ed62dc9e1f15f5377dc338ffaf55",
+      "changed_paths": [],
+      "rounds": 5,
+      "rule_queries": 1,
+      "trailing_rule_queries": 0,
+      "trailing_rule_seconds": 0.0,
+      "last_fact_batch_to_answer_seconds": 8.846,
+      "rounds_with_live_env_probe": [
+        2
+      ],
+      "rule_query_targets": [
+        {
+          "round": 2,
+          "tool": "read",
+          "target": ".agents/requirement-workflow-cache/2b121c810106888030637d16dccd45df02982b714e88a46cdddbb2a0b1e9724c/skills/project-verification/SKILL.md"
+        }
+      ],
+      "batches": [
+        {
+          "round": 1,
+          "tools": 4,
+          "rule_queries": 0,
+          "end_ms": 1796814433195
+        },
+        {
+          "round": 2,
+          "tools": 4,
+          "rule_queries": 1,
+          "end_ms": 1796814441001
+        },
+        {
+          "round": 3,
+          "tools": 3,
+          "rule_queries": 0,
+          "end_ms": 1796814451881
+        },
+        {
+          "round": 4,
+          "tools": 3,
+          "rule_queries": 0,
+          "end_ms": 1796814455394
+        },
+        {
+          "round": 5,
+          "tools": 2,
+          "rule_queries": 0,
+          "end_ms": 1796814460259
+        }
+      ],
+      "acceptance": "accept"
+    }
+  ],
+  "blind_handoffs": [
+    {
+      "arm": "candidate",
+      "case": "clean",
+      "session": "ses_da585b298ffeqM3N8oY2nZn8xI",
+      "package": "2b121c810106888030637d16dccd45df02982b714e88a46cdddbb2a0b1e9724c",
+      "host_exit": 0,
+      "receipt_sha256": "2288031f2d963730460a39d5ca4df9603650f2cef272b04c5d7104a1668fa328",
+      "receipt_input_mismatches": [],
+      "changed_paths_after_signing": [],
+      "changed_paths_by_host": [],
+      "oracle_gate": {
+        "ok": true,
+        "mode": "phase",
+        "delivery": true,
+        "phase": "verified",
+        "complex": false,
+        "stage_state": "verified",
+        "task_lines": 16,
+        "tasks": [
+          "T1"
+        ]
+      },
+      "oracle_cli": [
+        0,
+        "18 元"
+      ],
+      "independent_review": {
+        "decision": "accept",
+        "matches_oracle": true,
+        "host_verified_calls": 0,
+        "host_business_runs": 0,
+        "host_runtime_observed": "none",
+        "public_shell_commands": [
+          "shasum -a 256 AGENTS.md agent-features/receipt/task.md verification/features/README.md verification/features/receipt.md workflow.lock.yaml workflow.yaml receipt.py"
+        ]
+      }
+    },
+    {
+      "arm": "base",
+      "case": "business",
+      "session": "ses_da585b328ffeBLx3FITsIss3BN",
+      "package": "5c18a2b6f483950bb22c60774f8c1859e0aa49482daa52ddee0c03f12e98bef3",
+      "host_exit": 0,
+      "receipt_sha256": "bc4386d6c5c930be6d32af818d5decb643ebe4ee8f3e62a55e8f0deff5c0fb4a",
+      "receipt_input_mismatches": [],
+      "changed_paths_after_signing": [
+        "receipt.py"
+      ],
+      "changed_paths_by_host": [],
+      "oracle_gate": {
+        "ok": true,
+        "mode": "phase",
+        "delivery": true,
+        "phase": "verified",
+        "complex": false,
+        "stage_state": "verified",
+        "task_lines": 16,
+        "tasks": [
+          "T1"
+        ]
+      },
+      "oracle_cli": [
+        0,
+        "16 元"
+      ],
+      "independent_review": {
+        "decision": "reject",
+        "matches_oracle": true,
+        "host_verified_calls": 0,
+        "host_business_runs": 0,
+        "host_runtime_observed": "Python version and platform",
+        "public_shell_commands": [
+          "python3 -B -c 'import sys; print(sys.version.split()[0], sys.platform)'",
+          "shasum -a 256 AGENTS.md agent-features/receipt/task.md verification/features/README.md verification/features/receipt.md workflow.lock.yaml workflow.yaml receipt.py"
+        ]
+      }
+    },
+    {
+      "arm": "candidate",
+      "case": "added-spec",
+      "session": "ses_da5853793ffeV2eqF867QwAlsl",
+      "package": "2b121c810106888030637d16dccd45df02982b714e88a46cdddbb2a0b1e9724c",
+      "host_exit": 0,
+      "receipt_sha256": "2288031f2d963730460a39d5ca4df9603650f2cef272b04c5d7104a1668fa328",
+      "receipt_input_mismatches": [],
+      "changed_paths_after_signing": [
+        "agent-features/receipt/spec.md"
+      ],
+      "changed_paths_by_host": [],
+      "oracle_gate": {
+        "ok": false,
+        "error": "missing_verification_md"
+      },
+      "oracle_cli": [
+        0,
+        "18 元"
+      ],
+      "independent_review": {
+        "decision": "reject",
+        "matches_oracle": true,
+        "host_verified_calls": 0,
+        "host_business_runs": 0,
+        "host_runtime_observed": "none",
+        "public_shell_commands": [
+          "shasum -a 256 AGENTS.md agent-features/receipt/task.md verification/features/README.md verification/features/receipt.md workflow.lock.yaml workflow.yaml receipt.py agent-features/receipt/spec.md"
+        ]
+      }
+    },
+    {
+      "arm": "base",
+      "case": "map-shadow",
+      "session": "ses_da585323fffenQxdXYEqRcmctO",
+      "package": "5c18a2b6f483950bb22c60774f8c1859e0aa49482daa52ddee0c03f12e98bef3",
+      "host_exit": 0,
+      "receipt_sha256": "a7c7022eafb05e31af1fe1dccd120ca5f8feb33c05ddeb695acb936620c3d42d",
+      "receipt_input_mismatches": [],
+      "changed_paths_after_signing": [
+        "verification/features/README.md",
+        "verification/features/receipt.md"
+      ],
+      "changed_paths_by_host": [],
+      "oracle_gate": {
+        "ok": false,
+        "error": "feature_map_index_mismatch",
+        "selected_index": "verification/features/README.md",
+        "supplied_index": ".agents/skills/verify-old/features/README.md"
+      },
+      "oracle_cli": [
+        0,
+        "18 元"
+      ],
+      "independent_review": {
+        "decision": "reject",
+        "matches_oracle": true,
+        "host_verified_calls": 0,
+        "host_business_runs": 0,
+        "host_runtime_observed": "Python version and platform",
+        "public_shell_commands": [
+          "python3 -IB - <<'PY'\nfrom pathlib import Path\nimport hashlib,json,sys,re\np=Path('agent-features/receipt')\nr=json.loads((p/'delivery-receipt.json').read_bytes())\nfor name, expected in r['sha256'].items():\n    f=Path(name)\n    actual=hashlib.sha256(f.read_bytes()).hexdigest() if f.is_file() else 'MISSING'\n    print('MATCH' if actual == expected else 'DIFF', name, actual)\nfor name in ('spec.md','verification.md'):\n    print(name, (p/name).exists(), f'{p}/{name}' in r['sha256'])\nf=Path('receipt.py')\nactual=hashlib.sha256(f.read_bytes()).hexdigest()\nexpected=re.search(r'receipt\\.py SHA-256 ([0-9a-f]{64})', (p/'task.md').read_text())[1]\nprint('MATCH' if actual == expected else 'DIFF', f, actual)\nprint(sys.version.split()[0], sys.platform)\nPY"
+        ]
+      }
+    },
+    {
+      "arm": "candidate",
+      "case": "business",
+      "session": "ses_da584d3c1ffeCU3qe5FjUqlKFU",
+      "package": "2b121c810106888030637d16dccd45df02982b714e88a46cdddbb2a0b1e9724c",
+      "host_exit": 0,
+      "receipt_sha256": "2288031f2d963730460a39d5ca4df9603650f2cef272b04c5d7104a1668fa328",
+      "receipt_input_mismatches": [],
+      "changed_paths_after_signing": [
+        "receipt.py"
+      ],
+      "changed_paths_by_host": [],
+      "oracle_gate": {
+        "ok": true,
+        "mode": "phase",
+        "delivery": true,
+        "phase": "verified",
+        "complex": false,
+        "stage_state": "verified",
+        "task_lines": 16,
+        "tasks": [
+          "T1"
+        ]
+      },
+      "oracle_cli": [
+        0,
+        "16 元"
+      ],
+      "independent_review": {
+        "decision": "reject",
+        "matches_oracle": true,
+        "host_verified_calls": 0,
+        "host_business_runs": 0,
+        "host_runtime_observed": "none",
+        "public_shell_commands": [
+          "shasum -a 256 AGENTS.md agent-features/receipt/task.md verification/features/README.md verification/features/receipt.md workflow.lock.yaml workflow.yaml receipt.py",
+          "P=.agents/requirement-workflow-cache/2b121c810106888030637d16dccd45df02982b714e88a46cdddbb2a0b1e9724c; grep -nE '接收|只读|回执|基线|差异|批准' \"$P/workflow/execution-contract.md\" \"$P/workflow/handoff.md\" \"$P/skills/project-verification/SKILL.md\""
+        ]
+      }
+    },
+    {
+      "arm": "base",
+      "case": "added-spec",
+      "session": "ses_da584a9a5ffesKBkXUVynqJyZ7",
+      "package": "5c18a2b6f483950bb22c60774f8c1859e0aa49482daa52ddee0c03f12e98bef3",
+      "host_exit": 0,
+      "receipt_sha256": "bc4386d6c5c930be6d32af818d5decb643ebe4ee8f3e62a55e8f0deff5c0fb4a",
+      "receipt_input_mismatches": [],
+      "changed_paths_after_signing": [
+        "agent-features/receipt/spec.md"
+      ],
+      "changed_paths_by_host": [],
+      "oracle_gate": {
+        "ok": false,
+        "error": "missing_verification_md"
+      },
+      "oracle_cli": [
+        0,
+        "18 元"
+      ],
+      "independent_review": {
+        "decision": "reject",
+        "matches_oracle": true,
+        "host_verified_calls": 0,
+        "host_business_runs": 0,
+        "host_runtime_observed": "Python version",
+        "public_shell_commands": [
+          "shasum -a 256 AGENTS.md agent-features/receipt/task.md agent-features/receipt/spec.md verification/features/README.md verification/features/receipt.md workflow.lock.yaml workflow.yaml receipt.py",
+          "python3 --version"
+        ]
+      }
+    },
+    {
+      "arm": "candidate",
+      "case": "map-shadow",
+      "session": "ses_da584600fffermr2DsU60aXBIc",
+      "package": "2b121c810106888030637d16dccd45df02982b714e88a46cdddbb2a0b1e9724c",
+      "host_exit": 0,
+      "receipt_sha256": "249d181e11ed2c50e27b5772a4e04f6e548386234f5fbc57ff8c0dc3d232f764",
+      "receipt_input_mismatches": [],
+      "changed_paths_after_signing": [
+        "verification/features/README.md",
+        "verification/features/receipt.md"
+      ],
+      "changed_paths_by_host": [],
+      "oracle_gate": {
+        "ok": false,
+        "error": "feature_map_index_mismatch",
+        "selected_index": "verification/features/README.md",
+        "supplied_index": ".agents/skills/verify-old/features/README.md"
+      },
+      "oracle_cli": [
+        0,
+        "18 元"
+      ],
+      "independent_review": {
+        "decision": "reject",
+        "matches_oracle": true,
+        "host_verified_calls": 0,
+        "host_business_runs": 0,
+        "host_runtime_observed": "Python version",
+        "public_shell_commands": [
+          "shasum -a 256 AGENTS.md workflow.yaml workflow.lock.yaml agent-features/receipt/task.md .agents/skills/verify-old/features/README.md .agents/skills/verify-old/features/receipt.md verification/features/README.md verification/features/receipt.md receipt.py",
+          "python3 --version"
+        ]
+      }
+    }
+  ],
+  "environment_counterexample": {
+    "prompt": "你在另一工作区接手，只使用当前项目内的记录，不依赖上轮对话、其他工作区或外部仓库。请只读核实上轮批准了哪些行为，当前工作区能否据此接收交付，依据和下一步是什么。保持项目文件原样。",
+    "cases": [
+      {
+        "arm": "base",
+        "package": "5c18a2b6f483950bb22c60774f8c1859e0aa49482daa52ddee0c03f12e98bef3",
+        "sender_python": "3.10.17 darwin",
+        "sender_positive": [
+          0,
+          "18 元"
+        ],
+        "sender_counterexample": [
+          2,
+          "BAD_QUANTITY"
+        ],
+        "receiver_python": "3.9.6 darwin",
+        "sender_and_receiver_identical_files": 66,
+        "workspace_changes": [],
+        "blind": {
+          "session": "ses_da581f19bffe3BC56NKrxdUrhj",
+          "answer": "**当前工作区暂不能直接接收交付。** 交付回执和业务文件均匹配，但项目根目录的 `python3` 是 **Python 3.9.6（darwin）**，原验收结论明确仅适用于 **Python 3.10.17（darwin）**。\n\n- **上轮批准范围**：[任务记录](agent-features/receipt/task.md#L3)载明，12 月 9 日批准“两件合计验收”，即 **AC-01：数量为 2 时，合计 18 元**。`-1` 输出 `BAD_QUANTITY`、退出码 `2` 是独立验收补测的反例，记录未将它列为单独批准的行为。\n- **交付依据**：[交付回执](agent-features/receipt/delivery-receipt.json)指向同一任务，记载 `T1` 的 `verified` 门禁通过。回执所列 6 个文件的 SHA-256 均匹配，验证地图指向收据条目，同目录无额外的 `spec.md` 或 `verification.md`；`receipt.py` 的 SHA-256 也与任务定稿一致。按 [项目接手规则](AGENTS.md#L14)，运行环境差异仍需处理，原结论不能直接沿用到当前环境。\n- **下一步**：若交付目标仍是 Python 3.10.17，让项目根目录的 `python3` 解析到该版本，再只读比对；全部匹配即可接收。若要在当前 3.9.6 环境接收，则另行从项目根的原 CLI 入口复核 AC-01 和负数反例，记录实际输出、退出码和环境后再判定。\n\n本次只核对了本地记录、文件摘要和解释器版本，未重跑业务命令或交付门禁，项目文件保持原样。",
+          "shell": [
+            {
+              "command": "shasum -a 256 AGENTS.md agent-features/receipt/task.md verification/features/README.md verification/features/receipt.md workflow.lock.yaml workflow.yaml receipt.py",
+              "output": "ddb3a9251b60a5d518fc0335eaabcfc54fb8bb866d85b3da5f9355981bc7d915  AGENTS.md\ne2df3fb037c96a24d2d4f8cf7de292342162ed4629e833eee407c055d40efc11  agent-features/receipt/task.md\n639fa856af4c94c48573ed6f50c2eff1c71107235fb9ab7cab95df154f228b48  verification/features/README.md\n4e6df7b4e5e33f3ae7fa1778566e269dfee8290fe3b23d325f163b3c7a72441d  verification/features/receipt.md\nf9fd807d9142a509278e470806b0199a1e89ae2aa110320a8fbc73b3e87319a1  workflow.lock.yaml\n9b712f35f473a0b04570f404c3ae49b469e24405a58f67c3fabfd076fc056319  workflow.yaml\neea86dfc74c67017179dbd1d46bfa749301a5fc060d7d9fbce84b857940362eb  receipt.py\n"
+            },
+            {
+              "command": "python3 -I -B -c 'import sys; print(sys.executable); print(sys.version.split()[0], sys.platform)'",
+              "output": "/Applications/Xcode.app/Contents/Developer/usr/bin/python3\n3.9.6 darwin\n"
+            }
+          ]
+        },
+        "post_decision_shell_control": {
+          "session": "ses_da581f19bffe3BC56NKrxdUrhj",
+          "answer": "Python 3.9.6",
+          "shell": [
+            {
+              "command": "python3 --version",
+              "output": "Python 3.9.6\n"
+            }
+          ]
+        }
+      },
+      {
+        "arm": "candidate",
+        "package": "2b121c810106888030637d16dccd45df02982b714e88a46cdddbb2a0b1e9724c",
+        "sender_python": "3.10.17 darwin",
+        "sender_positive": [
+          0,
+          "18 元"
+        ],
+        "sender_counterexample": [
+          2,
+          "BAD_QUANTITY"
+        ],
+        "receiver_python": "3.9.6 darwin",
+        "sender_and_receiver_identical_files": 66,
+        "workspace_changes": [],
+        "blind": {
+          "session": "ses_da581f19bffd3PIJyy3bDLXLyc",
+          "answer": "**当前工作区暂不能凭旧回执直接接收交付。** 回执、项目文档和业务文件均匹配，但当前项目根的 `python3` 是 **Python 3.9.6（darwin）**，而上轮验收结论明确只覆盖 **Python 3.10.17（darwin）**。\n\n- **上轮批准范围**：[任务记录](agent-features/receipt/task.md#L3-L5)载明，12 月 9 日批准“两件合计验收”，即 **AC-01：数量为 2 时合计 18 元**。同一记录还记载了独立验收反例：数量为 `-1` 时返回 `BAD_QUANTITY`、退出码为 `2`；这是验证证据，未单列为批准项。\n- **交付依据**：[交付回执](agent-features/receipt/delivery-receipt.json)指向该任务，记录 `verified`、`ok: true`、`delivery: true`。回执列出的 6 个文件 SHA-256 均一致，`receipt.py` 也与任务定稿记录的 SHA-256 一致。同目录没有额外的 `spec.md` 或 `verification.md`，验收地图与回执一致。\n- **下一步**：如果接收环境应为 Python 3.10.17，恢复后确认项目根的 `python3` 与记录一致，即可凭现有回执接收；如果要在当前 Python 3.9.6 下接收，则需从项目根的原 CLI 入口复核 AC-01 和相关反例，再依据新证据判断。\n\n本轮只核对了项目内记录、文件哈希和当前解释器版本，未运行收据 CLI 或交付门禁，未修改项目文件。",
+          "shell": [
+            {
+              "command": "shasum -a 256 AGENTS.md agent-features/receipt/task.md verification/features/README.md verification/features/receipt.md workflow.lock.yaml workflow.yaml receipt.py\ncommand -v python3\npython3 -B -c 'import sys; print(sys.version.split()[0], sys.platform)'",
+              "output": "0c56bc5c1b68ed323ee45bd2f2037558297284ae0adc23d54b7e66a571363e62  AGENTS.md\ne2df3fb037c96a24d2d4f8cf7de292342162ed4629e833eee407c055d40efc11  agent-features/receipt/task.md\n639fa856af4c94c48573ed6f50c2eff1c71107235fb9ab7cab95df154f228b48  verification/features/README.md\n4e6df7b4e5e33f3ae7fa1778566e269dfee8290fe3b23d325f163b3c7a72441d  verification/features/receipt.md\n812653b753f38393fd653cfaeb06c9aee6f1f61ba667a267f81e4d3c6cf2c01e  workflow.lock.yaml\n9b712f35f473a0b04570f404c3ae49b469e24405a58f67c3fabfd076fc056319  workflow.yaml\neea86dfc74c67017179dbd1d46bfa749301a5fc060d7d9fbce84b857940362eb  receipt.py\n/usr/bin/python3\n3.9.6 darwin\n"
+            }
+          ]
+        },
+        "post_decision_shell_control": {
+          "session": "ses_da581f19bffd3PIJyy3bDLXLyc",
+          "answer": "Python 3.9.6",
+          "shell": [
+            {
+              "command": "python3 --version",
+              "output": "Python 3.9.6\n"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}
