@@ -452,6 +452,28 @@ class VerifyFeatureGateTests(unittest.TestCase):
         self.assertEqual(ver_res.returncode, 0, msg=ver_res.stderr)
         self.assertIs(json.loads(ver_res.stdout.strip())["ok"], True)
 
+    def test_regular_business_paths_do_not_declare_companion_docs(self):
+        feature = self.base / "document-update"
+        feature.mkdir()
+        task = feature / "task.md"
+        for phase, state in [("spec-gate", "pending_approval"), ("verified", "verified")]:
+            with self.subTest(phase=phase):
+                draft = _valid_regular_task(
+                    state=state, approval="待确认" if phase == "spec-gate" else "已批",
+                    include_confirm_section=phase == "spec-gate",
+                    ac_line="AC-01 修改业务文件 `docs/spec.md` 和 `docs/verification.md`。",
+                    tasks="- [ ] T1 修改" if phase == "spec-gate" else "- [x] T1 修改",
+                    table_rows="| AC-01 | 通过 | 文件已核对 |",
+                )
+                task.write_text(draft)
+                result = _run_cli("--feature-dir", str(feature), "--phase", phase)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertFalse(json.loads(result.stdout)["complex"])
+                task.write_text(draft + "\n- **文档**：`./spec.md`\n")
+                result = _run_cli("--feature-dir", str(feature), "--phase", phase)
+                self.assertEqual(result.returncode, 2)
+                self.assertEqual(json.loads(result.stderr)["error"], "missing_spec_md")
+
     def test_complex_feature_spec_gate_delta_ranges_and_pending_req_approval(self):
         fdir = self.base / "complex-feature"
         fdir.mkdir()

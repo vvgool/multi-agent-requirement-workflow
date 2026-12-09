@@ -14,7 +14,7 @@
 ```
 
 1. 先读代码、配置与测试，确认目标及硬约束。可逆细节给推荐值，影响范围或验收的分叉一次合并澄清。
-2. 后台简化规格，将确定性约束落到脚本，经独立四项审查后跑 [verify_feature.py](../skills/acceptance-testing/scripts/verify_feature.py) `--feature-dir <目录> --phase spec-gate`。再发起一次 `Spec Gate`，本轮止于待批。获批后转 ready_to_implement。
+2. 常规需求只写 `task.md`；复杂或状态性需求另写规格并经独立四项审查。两路均跑 [verify_feature.py](../skills/acceptance-testing/scripts/verify_feature.py) `--feature-dir <目录> --phase spec-gate`。再发起一次 `Spec Gate`，本轮止于待批。获批后转 ready_to_implement。
 3. 需原型确定 AC 时可做隔离 `Spike`，禁止支付、权限、删数据及非幂等外部写。原型不得标 verified，收敛后用同一 Spec Gate 确认正式契约。
 4. 优先使用宿主原生问答取得明确授权。参数澄清、AI 审查及受理回执 `accepted:true` 均不足以批准实施。实质改动仅重确认受影响 AC 或契约。付款、权限、删数据或大范围共享逻辑须先确认范围，并安排独立验证。未知外部写先查原调用，幂等未明时保持 blocked。
 
@@ -35,7 +35,7 @@
 
 | 检查点 | 通过条件 |
 | --- | --- |
-| Spec Gate | 范围、AC、契约、单元及其写入者明确；四项审查与 spec-gate 通过，用户已批 |
+| Spec Gate | 范围、AC、写集明确，spec-gate 通过，用户已批。复杂或状态性事项还须通过四项审查 |
 | 单元 | 行为或结构验证通过，写集符合已批 AC |
 | 整体 | 全新独立会话实跑主路径和最高风险反例；主会话回写 verified 后执行 `verify_feature.py --feature-dir <目录> --phase verified`，退出 0 |
 

@@ -18,7 +18,7 @@
 | 路径 | 适用条件与推进方式 | 文档与验证 |
 | --- | --- | --- |
 | **明确局部修改** | 目标、方案、边界明确且低风险：定位 → 最小修改 → 相关回归 → 简短返回 | 零建档、零派发 |
-| **常规需求** | 局部行为变更：查代码（合并轻澄清）→ `Spec Gate` → 实施 → 收口门禁 | 对话短稿或仅 `task.md`（过 `verify_feature.py`） |
+| **常规需求** | 局部行为变更：查代码（合并轻澄清）→ `Spec Gate` → 实施 → 收口门禁 | 仅 `task.md`：呈批前过 spec-gate，独立验收结果内联，收口过 verified |
 | **复杂需求** | 跨模块数据/接口/状态契约：**贯通起草 `spec.md`（§1+§2）** → 异体四项审查 + `--phase spec-gate` → `Spec Gate` → 静音巡航 → 独立反例验收 + `--phase verified` | 按 [文档分工](documents.md#按复杂度选择文档) 维护三文档，满足 [完成门槛](execution-contract.md#实施与完成门槛) |
 | **受控 `Spike`** | UI/技术选型需先看原型定 `AC`：显式隔离写集交最小原型 → 转 `Spec Gate` 补正式契约 | 禁触高危/非幂等写，禁标纯原型为 `verified` |
 | **Bug/异常** | 偏离预期：调用链取证 → 复现 RED → 根因最小修复 GREEN → 回归 | 改业务预期或跨模块契约时补 `Spec Gate` |
@@ -27,7 +27,7 @@
 
 ## 专长与按需派发
 
-**合一贯通起草、异体独立审查**：意图清晰时由主会话或单个 `development` 子角色一次性贯通产出 `spec.md`，仅派 **1 个**未参与起草的独立 `testing` 会话做四项审查（禁串行拉起 `product → development → testing`）；仅重大业务分叉、超大模糊范围（`pending_req_approval`）或复杂领域状态时专派 `product`。审查与验收必由独立上下文承担（见 [宿主适配](host-adapters.md#业务派发与降级路径) 与 [最小派发](handoff.md)）。
+**合一贯通起草、异体独立审查**：复杂事项意图清晰时由主会话或单个 `development` 子角色一次性贯通产出 `spec.md`，仅派 **1 个**未参与起草的独立 `testing` 会话做四项审查（禁串行拉起 `product → development → testing`）；仅重大业务分叉、超大模糊范围（`pending_req_approval`）或复杂领域状态时专派 `product`。审查与验收必由独立上下文承担（见 [宿主适配](host-adapters.md#业务派发与降级路径) 与 [最小派发](handoff.md)）。
 
 ## 路径切换
 

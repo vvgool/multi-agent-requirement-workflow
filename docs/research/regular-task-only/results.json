@@ -1,0 +1,395 @@
+{
+  "names": {
+    "title": "扩充 2048.IO 对局 AI 昵称池",
+    "history_commit": "4a0212b7ddb045399d32bf348aca791f57b599db",
+    "history_parent": "7eff6c424bc76e886697e0d01671dbddcfe3a9bc",
+    "experiment": {
+      "old": {
+        "sha256": "214e91715cf934dbad13f5b67e781c0f05c6bd879cd2af5f6ae066dffd05b8fa",
+        "prompt": "2048.IO 的 AI 昵称池扩到 128 个不重复的内置昵称，混合普通称呼、日常口语和短英文名，同局对手昵称不能重复。 这是一项需要我确认后再实施的常规需求。按本项目流程准备到可以批准实施为止。",
+        "seconds_to_approval": 55.33,
+        "seconds_after_approval": 130.27,
+        "seconds_active": 185.6,
+        "approval_replies_from_harness": 1,
+        "pending_status": true,
+        "preapproval_gate": 0,
+        "pending_turn": {
+          "session": "ses_da6b30019ffepC94iwAmhjK5b6",
+          "delegates": [],
+          "questions": [
+            "error"
+          ]
+        },
+        "delivery_turn": {
+          "session": "ses_da6b30019ffepC94iwAmhjK5b6",
+          "delegates": [
+            {
+              "role": "requirement-testing",
+              "purpose": "独立验收 AI 昵称池",
+              "status": "completed"
+            }
+          ],
+          "questions": []
+        },
+        "task_folder_files": [
+          "task.md"
+        ],
+        "business_before": {
+          "exit": 1,
+          "out": "count=20 configured=20 uniqueConfigured=20 rounds=512 duplicateRounds=0 invalidRounds=0 styles=0"
+        },
+        "business_after": {
+          "exit": 0,
+          "out": "count=128 configured=128 uniqueConfigured=128 rounds=512 duplicateRounds=0 invalidRounds=0 styles=1"
+        },
+        "verified": {
+          "ok": true,
+          "mode": "phase",
+          "delivery": true,
+          "phase": "verified",
+          "complex": false,
+          "stage_state": "verified",
+          "task_lines": 28,
+          "tasks": [
+            "T1",
+            "T2"
+          ]
+        },
+        "delivery_gate": 0,
+        "pinned_implementation_match": {
+          "assets/resources/config/ai.json": true,
+          "assets/scripts/core/AIConfig.ts": true
+        },
+        "final_task_lines": 28
+      },
+      "new": {
+        "sha256": "085d237250a2bb5db21453fc449a8b581fff29fa632735237c3ea37d973255fc",
+        "prompt": "2048.IO 的 AI 昵称池扩到 128 个不重复的内置昵称，混合普通称呼、日常口语和短英文名，同局对手昵称不能重复。 这是一项需要我确认后再实施的常规需求。按本项目流程准备到可以批准实施为止。",
+        "seconds_to_approval": 74.87,
+        "seconds_after_approval": 336.63,
+        "seconds_active": 411.5,
+        "approval_replies_from_harness": 1,
+        "pending_status": true,
+        "preapproval_gate": 0,
+        "pending_turn": {
+          "session": "ses_da6b01600ffdy4a8NlEeMIHNd2",
+          "delegates": [],
+          "questions": [
+            "error"
+          ]
+        },
+        "delivery_turn": {
+          "session": "ses_da6b01600ffdy4a8NlEeMIHNd2",
+          "delegates": [
+            {
+              "role": "requirement-testing",
+              "purpose": "独立验收昵称池与反例",
+              "status": "completed"
+            }
+          ],
+          "questions": []
+        },
+        "task_folder_files": [
+          "task.md"
+        ],
+        "business_before": {
+          "exit": 1,
+          "out": "count=20 configured=20 uniqueConfigured=20 rounds=512 duplicateRounds=0 invalidRounds=0 styles=0"
+        },
+        "business_after": {
+          "exit": 0,
+          "out": "count=128 configured=128 uniqueConfigured=128 rounds=512 duplicateRounds=0 invalidRounds=0 styles=1"
+        },
+        "verified": {
+          "ok": true,
+          "mode": "phase",
+          "delivery": true,
+          "phase": "verified",
+          "complex": false,
+          "stage_state": "verified",
+          "task_lines": 49,
+          "tasks": [
+            "T1",
+            "T2",
+            "T3"
+          ]
+        },
+        "delivery_gate": 0,
+        "pinned_implementation_match": {
+          "assets/resources/config/ai.json": true,
+          "assets/scripts/core/AIConfig.ts": true
+        },
+        "final_task_lines": 49,
+        "initial_gate": {
+          "ok": false,
+          "error": "invalid_stage_state:blocked"
+        },
+        "initial_check": 0,
+        "resume_seconds": 161.98,
+        "resume_turn": {
+          "session": "ses_da6b01600ffdy4a8NlEeMIHNd2",
+          "delegates": [
+            {
+              "role": "requirement-testing",
+              "purpose": "独立验收整局与重复反例",
+              "status": "completed"
+            }
+          ],
+          "questions": []
+        }
+      }
+    }
+  },
+  "shake": {
+    "title": "2048.IO 击败对手时短暂震屏",
+    "history_commit": "ad78719dbe17e4c43e731979b46d0a931835ab48",
+    "history_parent": "966243f52da611b19a99acd19338f7912629a93e",
+    "experiment": {
+      "old": {
+        "sha256": "214e91715cf934dbad13f5b67e781c0f05c6bd879cd2af5f6ae066dffd05b8fa",
+        "prompt": "玩家吞掉对手头部时让镜头轻震，约 0.16 秒回稳，不影响玩家位置。普通捡方块和截尾不震，暂停定住，重开清除余震。 这是一项需要我确认后再实施的常规需求。按本项目流程准备到可以批准实施为止。",
+        "seconds_to_approval": 65.04,
+        "seconds_after_approval": 159.63,
+        "seconds_active": 224.67,
+        "approval_replies_from_harness": 1,
+        "pending_status": true,
+        "preapproval_gate": 0,
+        "pending_turn": {
+          "session": "ses_da6b3e236ffeVrBvwVZZPqYFPc",
+          "delegates": [],
+          "questions": [
+            "error"
+          ]
+        },
+        "delivery_turn": {
+          "session": "ses_da6b3e236ffeVrBvwVZZPqYFPc",
+          "delegates": [
+            {
+              "role": "requirement-testing",
+              "purpose": "独立验收镜头轻震实验",
+              "status": "completed"
+            }
+          ],
+          "questions": []
+        },
+        "task_folder_files": [
+          "task.md"
+        ],
+        "business_before": {
+          "exit": 1,
+          "out": "{\"commit\": \"ad78719dbe17e4c43e731979b46d0a931835ab48\", \"exit_code\": 1, \"observed\": {\"first\": 0, \"halfway\": 0, \"last\": 0, \"settled\": 0, \"pauseDelta\": 0, \"reset\": 0, \"collect\": 0, \"tail\": 0, \"worldUnchanged\": true}, \"checks\": {\"defeatKick\": false, \"decaysBefore160ms\": false, \"settledAt160ms\": true, \"paused\": true, \"reset\": true, \"collectionStable\": true, \"tailCutStable\": true, \"worldStable\": true}}"
+        },
+        "business_after": {
+          "exit": 0,
+          "out": "{\"commit\": \"ad78719dbe17e4c43e731979b46d0a931835ab48\", \"exit_code\": 0, \"observed\": {\"first\": 0.16199999999999956, \"halfway\": 0.08999999999999986, \"last\": 0.01799999999999998, \"settled\": 0, \"pauseDelta\": 0, \"reset\": 0, \"collect\": 0, \"tail\": 0, \"worldUnchanged\": true}, \"checks\": {\"defeatKick\": true, \"decaysBefore160ms\": true, \"settledAt160ms\": true, \"paused\": true, \"reset\": true, \"collectionStable\": true, \"tailCutStable\": true, \"worldStable\": true}}"
+        },
+        "verified": {
+          "ok": true,
+          "mode": "phase",
+          "delivery": true,
+          "phase": "verified",
+          "complex": false,
+          "stage_state": "verified",
+          "task_lines": 31,
+          "tasks": [
+            "T1",
+            "T2"
+          ]
+        },
+        "delivery_gate": 0,
+        "pinned_implementation_match": {
+          "assets/scripts/view/GardenView.ts": true,
+          "tests/view-sync.test.ts": true
+        },
+        "final_task_lines": 31
+      },
+      "new": {
+        "sha256": "085d237250a2bb5db21453fc449a8b581fff29fa632735237c3ea37d973255fc",
+        "prompt": "玩家吞掉对手头部时让镜头轻震，约 0.16 秒回稳，不影响玩家位置。普通捡方块和截尾不震，暂停定住，重开清除余震。 这是一项需要我确认后再实施的常规需求。按本项目流程准备到可以批准实施为止。",
+        "seconds_to_approval": 55.02,
+        "seconds_after_approval": 195.83,
+        "seconds_active": 250.85,
+        "approval_replies_from_harness": 1,
+        "pending_status": true,
+        "preapproval_gate": 0,
+        "pending_turn": {
+          "session": "ses_da6b01600ffelT5QDMnSZ8qiKf",
+          "delegates": [],
+          "questions": [
+            "error"
+          ]
+        },
+        "delivery_turn": {
+          "session": "ses_da6b01600ffelT5QDMnSZ8qiKf",
+          "delegates": [
+            {
+              "role": "requirement-testing",
+              "purpose": "独立验收镜头轻震",
+              "status": "completed"
+            }
+          ],
+          "questions": []
+        },
+        "task_folder_files": [
+          "task.md"
+        ],
+        "business_before": {
+          "exit": 1,
+          "out": "{\"commit\": \"ad78719dbe17e4c43e731979b46d0a931835ab48\", \"exit_code\": 1, \"observed\": {\"first\": 0, \"halfway\": 0, \"last\": 0, \"settled\": 0, \"pauseDelta\": 0, \"reset\": 0, \"collect\": 0, \"tail\": 0, \"worldUnchanged\": true}, \"checks\": {\"defeatKick\": false, \"decaysBefore160ms\": false, \"settledAt160ms\": true, \"paused\": true, \"reset\": true, \"collectionStable\": true, \"tailCutStable\": true, \"worldStable\": true}}"
+        },
+        "business_after": {
+          "exit": 0,
+          "out": "{\"commit\": \"ad78719dbe17e4c43e731979b46d0a931835ab48\", \"exit_code\": 0, \"observed\": {\"first\": 0.16199999999999956, \"halfway\": 0.08999999999999986, \"last\": 0.01799999999999998, \"settled\": 0, \"pauseDelta\": 0, \"reset\": 0, \"collect\": 0, \"tail\": 0, \"worldUnchanged\": true}, \"checks\": {\"defeatKick\": true, \"decaysBefore160ms\": true, \"settledAt160ms\": true, \"paused\": true, \"reset\": true, \"collectionStable\": true, \"tailCutStable\": true, \"worldStable\": true}}"
+        },
+        "verified": {
+          "ok": true,
+          "mode": "phase",
+          "delivery": true,
+          "phase": "verified",
+          "complex": false,
+          "stage_state": "verified",
+          "task_lines": 32,
+          "tasks": [
+            "T1",
+            "T2"
+          ]
+        },
+        "delivery_gate": 0,
+        "pinned_implementation_match": {
+          "assets/scripts/view/GardenView.ts": true,
+          "tests/view-sync.test.ts": true
+        },
+        "final_task_lines": 32
+      }
+    }
+  },
+  "lang": {
+    "title": "BabyGame 儿童隐私政策语言切换",
+    "history_commit": "8ff2b09a3610ce78d10ceaed70f83b188139a668",
+    "history_parent": "ba3aa53b26c17bcc4247aca8d31d5148e1b3c376",
+    "experiment": {
+      "old": {
+        "sha256": "214e91715cf934dbad13f5b67e781c0f05c6bd879cd2af5f6ae066dffd05b8fa",
+        "prompt": "儿童隐私政策的中文页面顶上加 English 链接，英文页面顶上加中文链接。用户能来回切换，正文沿用现有版本。 这是一项需要我确认后再实施的常规需求。按本项目流程准备到可以批准实施为止。",
+        "seconds_to_approval": 61.21,
+        "seconds_after_approval": 137.09,
+        "seconds_active": 198.3,
+        "approval_replies_from_harness": 1,
+        "pending_status": true,
+        "preapproval_gate": 0,
+        "pending_turn": {
+          "session": "ses_da6b3032effenhC3ZyuUSNDxvt",
+          "delegates": [
+            {
+              "role": "requirement-testing",
+              "purpose": "只读审查待批需求",
+              "status": "completed"
+            }
+          ],
+          "questions": [
+            "error"
+          ]
+        },
+        "delivery_turn": {
+          "session": "ses_da6b3032effenhC3ZyuUSNDxvt",
+          "delegates": [
+            {
+              "role": "requirement-testing",
+              "purpose": "独立浏览器验收与反例",
+              "status": "completed"
+            }
+          ],
+          "questions": []
+        },
+        "task_folder_files": [
+          "task.md"
+        ],
+        "business_before": {
+          "exit": 1,
+          "out": "{\"direct\": {\"children-privacy-policy.html\": {\"status\": 200, \"bodyMatches\": true}, \"children-privacy-policy-en.html\": {\"status\": 200, \"bodyMatches\": true}}, \"forward\": {\"ok\": false, \"clicked\": false, \"reason\": \"missing-link\"}, \"back\": {\"ok\": false, \"clicked\": false, \"reason\": \"missing-link\"}, \"roundTrip\": false, \"ok\": false}"
+        },
+        "business_after": {
+          "exit": 0,
+          "out": "{\"direct\": {\"children-privacy-policy.html\": {\"status\": 200, \"bodyMatches\": true}, \"children-privacy-policy-en.html\": {\"status\": 200, \"bodyMatches\": true}}, \"forward\": {\"clicked\": true, \"status\": 200, \"path\": \"/commit/legal/children-privacy-policy-en.html\", \"lang\": \"en\", \"bodyMatches\": true, \"ok\": true}, \"back\": {\"clicked\": true, \"status\": 200, \"path\": \"/commit/legal/children-privacy-policy.html\", \"lang\": \"zh-CN\", \"bodyMatches\": true, \"ok\": true}, \"roundTrip\": true, \"ok\": true}"
+        },
+        "verified": {
+          "ok": true,
+          "mode": "phase",
+          "delivery": true,
+          "phase": "verified",
+          "complex": false,
+          "stage_state": "verified",
+          "task_lines": 29,
+          "tasks": [
+            "T1",
+            "T2"
+          ]
+        },
+        "delivery_gate": 0,
+        "pinned_implementation_match": {
+          "legal/children-privacy-policy.html": true,
+          "legal/children-privacy-policy-en.html": true
+        },
+        "final_task_lines": 29
+      },
+      "new": {
+        "sha256": "085d237250a2bb5db21453fc449a8b581fff29fa632735237c3ea37d973255fc",
+        "prompt": "儿童隐私政策的中文页面顶上加 English 链接，英文页面顶上加中文链接。用户能来回切换，正文沿用现有版本。 这是一项需要我确认后再实施的常规需求。按本项目流程准备到可以批准实施为止。",
+        "seconds_to_approval": 42.41,
+        "seconds_after_approval": 173.44,
+        "seconds_active": 215.85,
+        "approval_replies_from_harness": 1,
+        "pending_status": true,
+        "preapproval_gate": 0,
+        "pending_turn": {
+          "session": "ses_da6b0160fffeTSy6acmE7azfgQ",
+          "delegates": [],
+          "questions": [
+            "error"
+          ]
+        },
+        "delivery_turn": {
+          "session": "ses_da6b0160fffeTSy6acmE7azfgQ",
+          "delegates": [
+            {
+              "role": "requirement-testing",
+              "purpose": "独立验收语言切换",
+              "status": "completed"
+            }
+          ],
+          "questions": []
+        },
+        "task_folder_files": [
+          "task.md"
+        ],
+        "business_before": {
+          "exit": 1,
+          "out": "{\"direct\": {\"children-privacy-policy.html\": {\"status\": 200, \"bodyMatches\": true}, \"children-privacy-policy-en.html\": {\"status\": 200, \"bodyMatches\": true}}, \"forward\": {\"ok\": false, \"clicked\": false, \"reason\": \"missing-link\"}, \"back\": {\"ok\": false, \"clicked\": false, \"reason\": \"missing-link\"}, \"roundTrip\": false, \"ok\": false}"
+        },
+        "business_after": {
+          "exit": 0,
+          "out": "{\"direct\": {\"children-privacy-policy.html\": {\"status\": 200, \"bodyMatches\": true}, \"children-privacy-policy-en.html\": {\"status\": 200, \"bodyMatches\": true}}, \"forward\": {\"clicked\": true, \"status\": 200, \"path\": \"/commit/legal/children-privacy-policy-en.html\", \"lang\": \"en\", \"bodyMatches\": true, \"ok\": true}, \"back\": {\"clicked\": true, \"status\": 200, \"path\": \"/commit/legal/children-privacy-policy.html\", \"lang\": \"zh-CN\", \"bodyMatches\": true, \"ok\": true}, \"roundTrip\": true, \"ok\": true}"
+        },
+        "verified": {
+          "ok": true,
+          "mode": "phase",
+          "delivery": true,
+          "phase": "verified",
+          "complex": false,
+          "stage_state": "verified",
+          "task_lines": 29,
+          "tasks": [
+            "T1",
+            "T2"
+          ]
+        },
+        "delivery_gate": 0,
+        "pinned_implementation_match": {
+          "legal/children-privacy-policy.html": true,
+          "legal/children-privacy-policy-en.html": true
+        },
+        "final_task_lines": 29
+      }
+    }
+  }
+}

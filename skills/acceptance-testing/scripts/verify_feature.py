@@ -515,7 +515,7 @@ def verify_feature_dir(feature_dir: Path, phase: str, *, archive: bool = False) 
   _req((len(blk) == 1 and _unq(blk[0]) == "无") if phase == "verified" else (bool(blk) and bool(_unq(blk[0]))), "active_blocker_remaining" if phase == "verified" else "missing_blocker_field")
 
   sp = feature_dir / "spec.md"
-  cpx = sp.exists() or bool(re.search(r"(?<![A-Za-z0-9_.-])(?:spec|verification)\.md(?![A-Za-z0-9_.-])", clean))
+  cpx = sp.exists() or bool(re.search(r"(?<![A-Za-z0-9_./-])(?:\./)?(?:spec|verification)\.md(?![A-Za-z0-9_.-])", clean))
   vc = ""
   if not cpx:
     nc = re.sub(r"^[ \t]*#{1,6}[ \t]+本次请确认(?:\s.*)?$(?:\n(?!^[ \t]*#{1,2}[ \t]+).*)*", "", clean, flags=re.M)
