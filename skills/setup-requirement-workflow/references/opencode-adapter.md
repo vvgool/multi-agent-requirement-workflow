@@ -2,7 +2,7 @@
 
 ## 文件与检查
 
-[原生模板](../assets/templates/native-opencode.md)只含 description、mode: subagent 及内联[角色正文](../assets/templates/role-body.md)。安装器检查 opencode.json(c) 的 JSONC 注释、同名声明和显式禁用。冲突时零写入，保留原配置，不建 host.yaml。[角色路径](../../../workflow/host-adapters.md#四宿主映射与规则型宿主)
+[原生模板](../assets/templates/native-opencode.md)只含 description、mode: subagent 及内联[角色正文](../assets/templates/role-body.md)。安装器检查 opencode.json(c) 的 JSONC 注释、同名声明和显式禁用。冲突时零写入，保留原配置，不创建业务 `host.yaml`。[角色路径](../../../workflow/host-adapters.md#四宿主映射与规则型宿主)
 
 ## 生效与调用
 
