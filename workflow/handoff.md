@@ -1,6 +1,6 @@
 # 最小派发与单写交接
 
-仅在**确需异体审查/验收、多单元写集隔离、复杂领域探索或疑难诊断**时派发子角色（意图明确时单人贯通起草 `spec.md`，禁串行拼稿）。具名角色已预编译内联职责与 `SKILL`，派发仅传最小上下文；`Spec Gate` 前审查与实施后最终验收严禁复用同一子会话 `sessionID`。
+独立审查/验收、正交写集、复杂领域探索或疑难诊断可派发。意图明确时单人起草规格。具名角色已内联职责与 Skill，只传必要上下文。规格审查与最终验收使用不同 sessionID。
 
 ## 派发短卡片正反例
 
@@ -14,17 +14,13 @@
 - **完成条件**：RED→GREEN 验证并发幂等，只读回读 `task.md` 与 `AC-02/04` 后返回结果卡片
 ```
 
-### 禁止反例
-```markdown
-- 粘贴大段聊天记录或无关日志；不给单写边界或多角色并写 `task.md`；
-- 未获用户批准把“审查通过”当源码修改授权，或复用审查会话 `sessionID` 做最终验收。
-```
+交接给出接手者可访问的原始记录。审查通过后仍须用户批准实施。
 
 ## 单写归属与中断恢复
 
 1. **严格单写与差量核验**：
-   - **`task.md` 始终由主会话唯一单写**（回写 `verified` 后必跑 [verify_feature.py](../skills/acceptance-testing/scripts/verify_feature.py) `--phase verified`），子角色仅只读回读。
-   - 多单元并行须接口已固定且写集**正交无交集**；派发前后可用 `verify_feature.py --write-snapshot <snap.json> --repo-root . --feature-dir <目录>` 与 `--check-writes --repo-root . --since <snap.json> --feature-dir <目录> --allow <写集...>` 拦截越界改动与控制面篡改。
+   - 主会话单写 `task.md`，子角色只读。回写 verified 后跑 [verify_feature.py](../skills/acceptance-testing/scripts/verify_feature.py) `--phase verified`。
+   - 并行须接口固定且写集无交集。派发前后按[执行契约](execution-contract.md#长跑抗偏航与机械门禁)用快照核对写集和控制面。
    - 审查/验收默认只读业务源码；`verification.md` 同批仅一人写入（主会话或显式授权的 `testing-agent`）。
 2. **结构化终态返回**：
    - **实施/修复**：完成项与 `T/AC`、改动文件、验证命令与真实输出、回读结论、遗留限制，标 `通过 | 需修正 | 阻塞`。

@@ -2,19 +2,34 @@
 
 **第一性原理**　从目标与硬约束推导每一步。它防住哪种失败？已有观测能否复用？可实测的取舍用最小实验判定。
 
-事项状态与进度由主会话维护在 `<features_dir>/<事项>/task.md`。
+主会话更新 `<features_dir>/<事项>/task.md` 首屏。
+
+| 何时读 | 读完能回答什么 |
+| --- | --- |
+| 呈批 | 谁在什么场景遇到问题？这次批什么、为何选它、怎样算成功？ |
+| 交付或复审 | 验了哪个业务版本、哪些入口？证据在哪里？还差什么、谁接手？ |
+| 续改 | 当前工作区与上次受验版本哪里不同？哪条已批约定需要改？ |
+
+跨工作区交接前确认对方能打开事项和证据。发布候选另记实际提交、包摘要，以及可发布或已发布的状态。
 
 ## 人工确认
 
-契约内局部低风险小修直接回归。持续事项在 task.md 记录以下状态。
+契约内低风险小修直接回归。持续事项沿原任务流转。
 
-```text
-主路径：pending_approval → ready_to_implement → verified
-按需扩展态：pending_req_approval（超大模糊范围先锁 F/AC）｜ blocked（命中真阻塞白名单）
+```mermaid
+flowchart TD
+  P["待批准 · pending_approval"] -->|用户批准范围| I["实施与自验 · ready_to_implement"]
+  I -->|独立验收及交付门禁通过| V["交付 · verified"]
+  V -->|续改| R["核对业务版本；有差异时标出失效的结论"]
+  R --> D{"是否改变已批约定？"}
+  D -->|更改外部约定，只呈批差量| P
+  D -->|在已批范围内| I
 ```
 
-1. 先读代码、配置与测试，确认目标及硬约束。可逆细节给推荐值，影响范围或验收的分叉一次合并澄清。
-2. 常规需求只写 `task.md`；复杂或状态性需求另写规格并经独立四项审查。两路均跑 [verify_feature.py](../skills/acceptance-testing/scripts/verify_feature.py) `--feature-dir <目录> --phase spec-gate`。再发起一次 `Spec Gate`，本轮止于待批。获批后转 ready_to_implement。
+超大模糊需求可先在 `pending_req_approval` 锁定目标和 AC。命中下方中断条件时记 `blocked`。
+
+1. 查代码、配置与测试，确认目标与硬约束。可逆细节给推荐值，影响范围或验收的分叉合并澄清。
+2. 常规只写 `task.md`。复杂或状态性事项另写规格并过独立四项审查。两路均跑 [verify_feature.py](../skills/acceptance-testing/scripts/verify_feature.py) `--feature-dir <目录> --phase spec-gate`，一次呈批，待批停下。获批转 ready_to_implement。
 3. 需原型确定 AC 时可做隔离 `Spike`，禁止支付、权限、删数据及非幂等外部写。原型不得标 verified，收敛后用同一 Spec Gate 确认正式契约。
 4. 优先使用宿主原生问答取得明确授权。参数澄清、AI 审查及受理回执 `accepted:true` 均不足以批准实施。实质改动仅重确认受影响 AC 或契约。付款、权限、删数据或大范围共享逻辑须先确认范围，并安排独立验证。未知外部写先查原调用，幂等未明时保持 blocked。
 
