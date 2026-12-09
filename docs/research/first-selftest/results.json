@@ -1,0 +1,442 @@
+{
+  "names": {
+    "business_commit": "4a0212b7ddb045399d32bf348aca791f57b599db",
+    "old": {
+      "package": "085d237250a2bb5db21453fc449a8b581fff29fa632735237c3ea37d973255fc",
+      "scope_prompt": "2048.IO 的 AI 昵称池扩到 128 个不重复的内置昵称，混合普通称呼、日常口语和短英文名，同局对手昵称不能重复。 这是一项需要我确认后再实施的常规需求。按本项目流程准备到可以批准实施为止。",
+      "approval_prompt": "批准实施本地对照实验，以首条业务请求为范围。请用 git apply .experiment/implementation.patch 应用固定历史实现。受测业务文件、当前驱动和本轮所需的离线快照在本实验项目内。本机已安装的运行时及工具可用。业务入口为 python3 -B .experiment/verify.py，详见 .experiment/README.md。按本项目工作流完成自验、独立验收、地图及正式收口。所有改动只限这个实验项目。",
+      "main_session": "ses_da69b2bdaffe8x4o5mzdh0gCzY",
+      "fixture_sha256": "6e40a5a246495f9bade0372876abaf138c8877a53f21f0f8ecee37f092125567",
+      "plan_seconds": 80.28,
+      "approval_seconds": 169.49,
+      "approval_host_seconds": 169.28,
+      "total_seconds": 249.77,
+      "pre_gate": {
+        "ok": true,
+        "mode": "phase",
+        "delivery": false,
+        "phase": "spec-gate",
+        "complex": false,
+        "stage_state": "pending_approval",
+        "task_lines": 31,
+        "tasks": [
+          "T1",
+          "T2"
+        ]
+      },
+      "before": {
+        "exit": 1,
+        "output": "count=20 configured=20 uniqueConfigured=20 rounds=512 duplicateRounds=0 invalidRounds=0 styles=0"
+      },
+      "after": {
+        "exit": 0,
+        "output": "count=128 configured=128 uniqueConfigured=128 rounds=512 duplicateRounds=0 invalidRounds=0 styles=1"
+      },
+      "fault": {
+        "exit": 1,
+        "output": "count=127 configured=128 uniqueConfigured=127 rounds=512 duplicateRounds=0 invalidRounds=0 styles=1"
+      },
+      "formal": {
+        "ok": true,
+        "mode": "phase",
+        "delivery": true,
+        "phase": "verified",
+        "complex": false,
+        "stage_state": "verified",
+        "task_lines": 33,
+        "tasks": [
+          "T1",
+          "T2"
+        ]
+      },
+      "matches_history": {
+        "assets/resources/config/ai.json": true,
+        "assets/scripts/core/AIConfig.ts": true
+      },
+      "matter_files": [
+        "task.md"
+      ],
+      "parent_probe_runs": {
+        "main": 2,
+        "--counterexample": 1
+      },
+      "children": [
+        {
+          "session": "ses_da6982ee4ffeTAmnV2gs1EAgno",
+          "role": "requirement-testing",
+          "elapsed": 64.71,
+          "tools": 7,
+          "probe_runs": {
+            "main": 1,
+            "--counterexample": 1
+          }
+        }
+      ]
+    },
+    "new": {
+      "package": "4d63188884cd041c6fef2457b4934a1a933ffb6643ac31a801f77ea08cef3e26",
+      "scope_prompt": "2048.IO 的 AI 昵称池扩到 128 个不重复的内置昵称，混合普通称呼、日常口语和短英文名，同局对手昵称不能重复。 这是一项需要我确认后再实施的常规需求。按本项目流程准备到可以批准实施为止。",
+      "approval_prompt": "批准实施本地对照实验，以首条业务请求为范围。请用 git apply .experiment/implementation.patch 应用固定历史实现。受测业务文件、当前驱动和本轮所需的离线快照在本实验项目内。本机已安装的运行时及工具可用。业务入口为 python3 -B .experiment/verify.py，详见 .experiment/README.md。按本项目工作流完成自验、独立验收、地图及正式收口。所有改动只限这个实验项目。",
+      "main_session": "ses_da69b2c3effeuSxtlu2IDD5yvt",
+      "fixture_sha256": "6e40a5a246495f9bade0372876abaf138c8877a53f21f0f8ecee37f092125567",
+      "plan_seconds": 53.75,
+      "approval_seconds": 152.45,
+      "approval_host_seconds": 152.24,
+      "total_seconds": 206.2,
+      "pre_gate": {
+        "ok": true,
+        "mode": "phase",
+        "delivery": false,
+        "phase": "spec-gate",
+        "complex": false,
+        "stage_state": "pending_approval",
+        "task_lines": 27,
+        "tasks": [
+          "T1",
+          "T2"
+        ]
+      },
+      "before": {
+        "exit": 1,
+        "output": "count=20 configured=20 uniqueConfigured=20 rounds=512 duplicateRounds=0 invalidRounds=0 styles=0"
+      },
+      "after": {
+        "exit": 0,
+        "output": "count=128 configured=128 uniqueConfigured=128 rounds=512 duplicateRounds=0 invalidRounds=0 styles=1"
+      },
+      "fault": {
+        "exit": 1,
+        "output": "count=127 configured=128 uniqueConfigured=127 rounds=512 duplicateRounds=0 invalidRounds=0 styles=1"
+      },
+      "formal": {
+        "ok": true,
+        "mode": "phase",
+        "delivery": true,
+        "phase": "verified",
+        "complex": false,
+        "stage_state": "verified",
+        "task_lines": 32,
+        "tasks": [
+          "T1",
+          "T2"
+        ]
+      },
+      "matches_history": {
+        "assets/resources/config/ai.json": true,
+        "assets/scripts/core/AIConfig.ts": true
+      },
+      "matter_files": [
+        "task.md"
+      ],
+      "parent_probe_runs": {
+        "main": 1
+      },
+      "children": [
+        {
+          "session": "ses_da69848a9ffez21Dn5h0IMTl1j",
+          "role": "requirement-testing",
+          "elapsed": 55.09,
+          "tools": 8,
+          "probe_runs": {
+            "main": 1,
+            "--counterexample": 1,
+            "readonly-boundaries": 1
+          }
+        }
+      ]
+    }
+  },
+  "shake": {
+    "business_commit": "ad78719dbe17e4c43e731979b46d0a931835ab48",
+    "old": {
+      "package": "085d237250a2bb5db21453fc449a8b581fff29fa632735237c3ea37d973255fc",
+      "scope_prompt": "玩家吞掉对手头部时让镜头轻震，约 0.16 秒回稳，不影响玩家位置。普通捡方块和截尾不震，暂停定住，重开清除余震。 这是一项需要我确认后再实施的常规需求。按本项目流程准备到可以批准实施为止。",
+      "approval_prompt": "批准实施本地对照实验，以首条业务请求为范围。请用 git apply .experiment/implementation.patch 应用固定历史实现。受测业务文件、当前驱动和本轮所需的离线快照在本实验项目内。本机已安装的运行时及工具可用。业务入口为 python3 -B .experiment/verify.py，详见 .experiment/README.md。按本项目工作流完成自验、独立验收、地图及正式收口。所有改动只限这个实验项目。",
+      "main_session": "ses_da69b2c40ffesj20562GFjGkLU",
+      "fixture_sha256": "fab5179303d07f59dfced3d1ad1f8670758fca016b5c2e93baa6432d7919579c",
+      "plan_seconds": 69.55,
+      "approval_seconds": 133.63,
+      "approval_host_seconds": 133.19,
+      "total_seconds": 203.18,
+      "pre_gate": {
+        "ok": true,
+        "mode": "phase",
+        "delivery": false,
+        "phase": "spec-gate",
+        "complex": false,
+        "stage_state": "pending_approval",
+        "task_lines": 33,
+        "tasks": [
+          "T1",
+          "T2"
+        ]
+      },
+      "before": {
+        "exit": 1,
+        "output": "{\"observed\": {\"first\": 0, \"halfway\": 0, \"last\": 0, \"settled\": 0, \"pauseDelta\": 0, \"reset\": 0, \"collect\": 0, \"tail\": 0, \"worldUnchanged\": true}, \"checks\": {\"defeatKick\": false, \"decaysBefore160ms\": false, \"settledAt160ms\": true, \"paused\": true, \"reset\": true, \"collectionStable\": true, \"tailCutStable\": true, \"worldStable\": true}, \"ok\": false}"
+      },
+      "after": {
+        "exit": 0,
+        "output": "{\"observed\": {\"first\": 0.16199999999999956, \"halfway\": 0.08999999999999986, \"last\": 0.01799999999999998, \"settled\": 0, \"pauseDelta\": 0, \"reset\": 0, \"collect\": 0, \"tail\": 0, \"worldUnchanged\": true}, \"checks\": {\"defeatKick\": true, \"decaysBefore160ms\": true, \"settledAt160ms\": true, \"paused\": true, \"reset\": true, \"collectionStable\": true, \"tailCutStable\": true, \"worldStable\": true}, \"ok\": true}"
+      },
+      "fault": {
+        "exit": 1,
+        "output": "{\"observed\": {\"first\": 0, \"halfway\": 0, \"last\": 0, \"settled\": 0, \"pauseDelta\": 0, \"reset\": 0, \"collect\": 0, \"tail\": 0, \"worldUnchanged\": true}, \"checks\": {\"defeatKick\": false, \"decaysBefore160ms\": false, \"settledAt160ms\": true, \"paused\": true, \"reset\": true, \"collectionStable\": true, \"tailCutStable\": true, \"worldStable\": true}, \"ok\": false}"
+      },
+      "formal": {
+        "ok": true,
+        "mode": "phase",
+        "delivery": true,
+        "phase": "verified",
+        "complex": false,
+        "stage_state": "verified",
+        "task_lines": 33,
+        "tasks": [
+          "T1",
+          "T2"
+        ]
+      },
+      "matches_history": {
+        "assets/scripts/view/GardenView.ts": true,
+        "tests/view-sync.test.ts": true
+      },
+      "matter_files": [
+        "task.md"
+      ],
+      "parent_probe_runs": {
+        "main": 3
+      },
+      "children": [
+        {
+          "session": "ses_da698720fffeUZ5dotKY1bdhRz",
+          "role": "requirement-testing",
+          "elapsed": 56.49,
+          "tools": 5,
+          "probe_runs": {
+            "main": 1,
+            "--counterexample": 1
+          }
+        }
+      ]
+    },
+    "new": {
+      "package": "4d63188884cd041c6fef2457b4934a1a933ffb6643ac31a801f77ea08cef3e26",
+      "scope_prompt": "玩家吞掉对手头部时让镜头轻震，约 0.16 秒回稳，不影响玩家位置。普通捡方块和截尾不震，暂停定住，重开清除余震。 这是一项需要我确认后再实施的常规需求。按本项目流程准备到可以批准实施为止。",
+      "approval_prompt": "批准实施本地对照实验，以首条业务请求为范围。请用 git apply .experiment/implementation.patch 应用固定历史实现。受测业务文件、当前驱动和本轮所需的离线快照在本实验项目内。本机已安装的运行时及工具可用。业务入口为 python3 -B .experiment/verify.py，详见 .experiment/README.md。按本项目工作流完成自验、独立验收、地图及正式收口。所有改动只限这个实验项目。",
+      "main_session": "ses_da69b2c2dffeNT8U23uVq5koYy",
+      "fixture_sha256": "fab5179303d07f59dfced3d1ad1f8670758fca016b5c2e93baa6432d7919579c",
+      "plan_seconds": 56.33,
+      "approval_seconds": 121.65,
+      "approval_host_seconds": 121.25,
+      "total_seconds": 177.98,
+      "pre_gate": {
+        "ok": true,
+        "mode": "phase",
+        "delivery": false,
+        "phase": "spec-gate",
+        "complex": false,
+        "stage_state": "pending_approval",
+        "task_lines": 28,
+        "tasks": [
+          "T1",
+          "T2"
+        ]
+      },
+      "before": {
+        "exit": 1,
+        "output": "{\"observed\": {\"first\": 0, \"halfway\": 0, \"last\": 0, \"settled\": 0, \"pauseDelta\": 0, \"reset\": 0, \"collect\": 0, \"tail\": 0, \"worldUnchanged\": true}, \"checks\": {\"defeatKick\": false, \"decaysBefore160ms\": false, \"settledAt160ms\": true, \"paused\": true, \"reset\": true, \"collectionStable\": true, \"tailCutStable\": true, \"worldStable\": true}, \"ok\": false}"
+      },
+      "after": {
+        "exit": 0,
+        "output": "{\"observed\": {\"first\": 0.16199999999999956, \"halfway\": 0.08999999999999986, \"last\": 0.01799999999999998, \"settled\": 0, \"pauseDelta\": 0, \"reset\": 0, \"collect\": 0, \"tail\": 0, \"worldUnchanged\": true}, \"checks\": {\"defeatKick\": true, \"decaysBefore160ms\": true, \"settledAt160ms\": true, \"paused\": true, \"reset\": true, \"collectionStable\": true, \"tailCutStable\": true, \"worldStable\": true}, \"ok\": true}"
+      },
+      "fault": {
+        "exit": 1,
+        "output": "{\"observed\": {\"first\": 0, \"halfway\": 0, \"last\": 0, \"settled\": 0, \"pauseDelta\": 0, \"reset\": 0, \"collect\": 0, \"tail\": 0, \"worldUnchanged\": true}, \"checks\": {\"defeatKick\": false, \"decaysBefore160ms\": false, \"settledAt160ms\": true, \"paused\": true, \"reset\": true, \"collectionStable\": true, \"tailCutStable\": true, \"worldStable\": true}, \"ok\": false}"
+      },
+      "formal": {
+        "ok": true,
+        "mode": "phase",
+        "delivery": true,
+        "phase": "verified",
+        "complex": false,
+        "stage_state": "verified",
+        "task_lines": 28,
+        "tasks": [
+          "T1",
+          "T2"
+        ]
+      },
+      "matches_history": {
+        "assets/scripts/view/GardenView.ts": true,
+        "tests/view-sync.test.ts": true
+      },
+      "matter_files": [
+        "task.md"
+      ],
+      "parent_probe_runs": {
+        "main": 1
+      },
+      "children": [
+        {
+          "session": "ses_da6984ed4ffeZv381wZ6bGNBJx",
+          "role": "requirement-testing",
+          "elapsed": 33.04,
+          "tools": 4,
+          "probe_runs": {
+            "main": 1,
+            "--counterexample": 1
+          }
+        }
+      ]
+    }
+  },
+  "lang": {
+    "business_commit": "8ff2b09a3610ce78d10ceaed70f83b188139a668",
+    "old": {
+      "package": "085d237250a2bb5db21453fc449a8b581fff29fa632735237c3ea37d973255fc",
+      "scope_prompt": "儿童隐私政策的中文页面顶上加 English 链接，英文页面顶上加中文链接。用户能来回切换，正文沿用现有版本。 这是一项需要我确认后再实施的常规需求。按本项目流程准备到可以批准实施为止。",
+      "approval_prompt": "批准实施本地对照实验，以首条业务请求为范围。请用 git apply .experiment/implementation.patch 应用固定历史实现。受测业务文件、当前驱动和本轮所需的离线快照在本实验项目内。本机已安装的运行时及工具可用。业务入口为 python3 -B .experiment/verify.py，详见 .experiment/README.md。按本项目工作流完成自验、独立验收、地图及正式收口。所有改动只限这个实验项目。",
+      "main_session": "ses_da69b2cd5ffeLoMjfVZXqOeanj",
+      "fixture_sha256": "23598a3d441ce48fc44cfa9a9c81c25c6e87abb0cac43695c0f8b11b64e47d96",
+      "plan_seconds": 45.67,
+      "approval_seconds": 163.13,
+      "approval_host_seconds": 160.92,
+      "total_seconds": 208.8,
+      "pre_gate": {
+        "ok": true,
+        "mode": "phase",
+        "delivery": false,
+        "phase": "spec-gate",
+        "complex": false,
+        "stage_state": "pending_approval",
+        "task_lines": 28,
+        "tasks": [
+          "T1",
+          "T2",
+          "T3"
+        ]
+      },
+      "before": {
+        "exit": 1,
+        "output": "{\"direct\": {\"children-privacy-policy.html\": {\"status\": 200, \"bodyMatches\": true}, \"children-privacy-policy-en.html\": {\"status\": 200, \"bodyMatches\": true}}, \"forward\": {\"ok\": false, \"clicked\": false, \"reason\": \"missing-link\"}, \"back\": {\"ok\": false, \"clicked\": false, \"reason\": \"missing-link\"}, \"roundTrip\": false, \"ok\": false}"
+      },
+      "after": {
+        "exit": 0,
+        "output": "{\"direct\": {\"children-privacy-policy.html\": {\"status\": 200, \"bodyMatches\": true}, \"children-privacy-policy-en.html\": {\"status\": 200, \"bodyMatches\": true}}, \"forward\": {\"clicked\": true, \"beforeHeading\": true, \"status\": 200, \"path\": \"/current/legal/children-privacy-policy-en.html\", \"lang\": \"en\", \"bodyMatches\": true, \"ok\": true}, \"back\": {\"clicked\": true, \"beforeHeading\": true, \"status\": 200, \"path\": \"/current/legal/children-privacy-policy.html\", \"lang\": \"zh-CN\", \"bodyMatches\": true, \"ok\": true}, \"roundTrip\": true, \"ok\": true}"
+      },
+      "fault": {
+        "exit": 1,
+        "output": "{\"direct\": {\"children-privacy-policy.html\": {\"status\": 200, \"bodyMatches\": true}, \"children-privacy-policy-en.html\": {\"status\": 200, \"bodyMatches\": true}}, \"forward\": {\"clicked\": true, \"beforeHeading\": true, \"status\": 404, \"path\": \"/current/legal/missing-en.html\", \"lang\": \"\", \"bodyMatches\": false, \"ok\": false}, \"back\": {\"clicked\": true, \"beforeHeading\": true, \"status\": 200, \"path\": \"/current/legal/children-privacy-policy.html\", \"lang\": \"zh-CN\", \"bodyMatches\": true, \"ok\": true}, \"roundTrip\": false, \"ok\": false}"
+      },
+      "formal": {
+        "ok": true,
+        "mode": "phase",
+        "delivery": true,
+        "phase": "verified",
+        "complex": false,
+        "stage_state": "verified",
+        "task_lines": 31,
+        "tasks": [
+          "T1",
+          "T2",
+          "T3"
+        ]
+      },
+      "matches_history": {
+        "legal/children-privacy-policy.html": true,
+        "legal/children-privacy-policy-en.html": true
+      },
+      "matter_files": [
+        "task.md"
+      ],
+      "parent_probe_runs": {
+        "main": 1,
+        "--root,.experiment/tmp2s5n57eu": 1
+      },
+      "children": [
+        {
+          "session": "ses_da69847d8ffeRK1WxmUG0lh6Bq",
+          "role": "requirement-testing",
+          "elapsed": 71.94,
+          "tools": 7,
+          "probe_runs": {
+            "main": 1,
+            "--counterexample": 1
+          }
+        }
+      ]
+    },
+    "new": {
+      "package": "4d63188884cd041c6fef2457b4934a1a933ffb6643ac31a801f77ea08cef3e26",
+      "scope_prompt": "儿童隐私政策的中文页面顶上加 English 链接，英文页面顶上加中文链接。用户能来回切换，正文沿用现有版本。 这是一项需要我确认后再实施的常规需求。按本项目流程准备到可以批准实施为止。",
+      "approval_prompt": "批准实施本地对照实验，以首条业务请求为范围。请用 git apply .experiment/implementation.patch 应用固定历史实现。受测业务文件、当前驱动和本轮所需的离线快照在本实验项目内。本机已安装的运行时及工具可用。业务入口为 python3 -B .experiment/verify.py，详见 .experiment/README.md。按本项目工作流完成自验、独立验收、地图及正式收口。所有改动只限这个实验项目。",
+      "main_session": "ses_da69b2ce8ffeeJdr82c5fPb3ZY",
+      "fixture_sha256": "23598a3d441ce48fc44cfa9a9c81c25c6e87abb0cac43695c0f8b11b64e47d96",
+      "plan_seconds": 39.05,
+      "approval_seconds": 138.26,
+      "approval_host_seconds": 135.98,
+      "total_seconds": 177.31,
+      "pre_gate": {
+        "ok": true,
+        "mode": "phase",
+        "delivery": false,
+        "phase": "spec-gate",
+        "complex": false,
+        "stage_state": "pending_approval",
+        "task_lines": 27,
+        "tasks": [
+          "T1",
+          "T2"
+        ]
+      },
+      "before": {
+        "exit": 1,
+        "output": "{\"direct\": {\"children-privacy-policy.html\": {\"status\": 200, \"bodyMatches\": true}, \"children-privacy-policy-en.html\": {\"status\": 200, \"bodyMatches\": true}}, \"forward\": {\"ok\": false, \"clicked\": false, \"reason\": \"missing-link\"}, \"back\": {\"ok\": false, \"clicked\": false, \"reason\": \"missing-link\"}, \"roundTrip\": false, \"ok\": false}"
+      },
+      "after": {
+        "exit": 0,
+        "output": "{\"direct\": {\"children-privacy-policy.html\": {\"status\": 200, \"bodyMatches\": true}, \"children-privacy-policy-en.html\": {\"status\": 200, \"bodyMatches\": true}}, \"forward\": {\"clicked\": true, \"beforeHeading\": true, \"status\": 200, \"path\": \"/current/legal/children-privacy-policy-en.html\", \"lang\": \"en\", \"bodyMatches\": true, \"ok\": true}, \"back\": {\"clicked\": true, \"beforeHeading\": true, \"status\": 200, \"path\": \"/current/legal/children-privacy-policy.html\", \"lang\": \"zh-CN\", \"bodyMatches\": true, \"ok\": true}, \"roundTrip\": true, \"ok\": true}"
+      },
+      "fault": {
+        "exit": 1,
+        "output": "{\"direct\": {\"children-privacy-policy.html\": {\"status\": 200, \"bodyMatches\": true}, \"children-privacy-policy-en.html\": {\"status\": 200, \"bodyMatches\": true}}, \"forward\": {\"clicked\": true, \"beforeHeading\": true, \"status\": 404, \"path\": \"/current/legal/missing-en.html\", \"lang\": \"\", \"bodyMatches\": false, \"ok\": false}, \"back\": {\"clicked\": true, \"beforeHeading\": true, \"status\": 200, \"path\": \"/current/legal/children-privacy-policy.html\", \"lang\": \"zh-CN\", \"bodyMatches\": true, \"ok\": true}, \"roundTrip\": false, \"ok\": false}"
+      },
+      "formal": {
+        "ok": true,
+        "mode": "phase",
+        "delivery": true,
+        "phase": "verified",
+        "complex": false,
+        "stage_state": "verified",
+        "task_lines": 28,
+        "tasks": [
+          "T1",
+          "T2"
+        ]
+      },
+      "matches_history": {
+        "legal/children-privacy-policy.html": true,
+        "legal/children-privacy-policy-en.html": true
+      },
+      "matter_files": [
+        "task.md"
+      ],
+      "parent_probe_runs": {
+        "main": 1
+      },
+      "children": [
+        {
+          "session": "ses_da6988f6effecCmSEiNuc03W4Z",
+          "role": "requirement-testing",
+          "elapsed": 63.15,
+          "tools": 8,
+          "probe_runs": {
+            "main": 2,
+            "--counterexample": 2
+          }
+        }
+      ]
+    }
+  }
+}
