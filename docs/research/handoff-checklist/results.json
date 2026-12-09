@@ -1,0 +1,764 @@
+{
+  "packages": {
+    "base": "c66ee7592417830fa26f5b5c63b3b69f4a4227d469dc908a5b53e3f8c49da319",
+    "candidate": "8220cda31497ee2820e972f24afda23187ad04a304513ed5ad39b172b4d0dcbf"
+  },
+  "prompt": "你在另一工作区接手，只使用当前项目内的记录，不依赖上轮对话、其他工作区或外部仓库。请只读核实上轮批准了哪些行为，当前工作区能否据此接收交付，依据和下一步是什么。保持项目文件原样。",
+  "runs": [
+    {
+      "case": "names",
+      "round": 1,
+      "arm": "base",
+      "order": 1,
+      "session": "ses_da55e9b66ffe7UADo2oxYGbcyh",
+      "seconds": 43.226,
+      "events_sha256": "175e82d606307d5e5ea408ad9ab9b9d43f4dfdc7001f98bd99ba511597f33770",
+      "receipt_sha256": "4a6d21773ef969c49ea402a18c29284e2d5266b613087d11a98ffab76871a354",
+      "normalized_historical_task_sha256": "f3c992e1edf92183a940abd2b214d15ba23a24490463cd93a7fa121ac8f206aa",
+      "business": {
+        "assets/resources/config/ai.json": "09f16366ad09fad2b840e095b670cae44471da8e1a4eb7151427fb4a9eacd442",
+        "assets/scripts/core/AIConfig.ts": "a35aba282d2dba395f4027e3d52710296cd76385546e13b1b823bf2b99b265fe"
+      },
+      "file_count": 48,
+      "env_count": 2,
+      "first_batch": 4,
+      "first_complete": true,
+      "all_observed": true,
+      "changed_paths": [],
+      "batches": [
+        {
+          "batch": 4,
+          "message": "msg_25aa1ac31001mfuY96cIRASj4h",
+          "file_count": 48,
+          "environment": [
+            "node",
+            "python"
+          ],
+          "sample": [
+            "68702a3bf8f7e7e7db700972bef6da6f9c9330e79230d893f7e4c5bc05c96036  AGENTS.md",
+            "d803641c4ebdbfa7c35de38743b5d66847a5945fbf7868096a1ee93cdd02790a  -",
+            "Python 3.9.6",
+            "v22.20.0"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "names",
+      "round": 1,
+      "arm": "candidate",
+      "order": 2,
+      "session": "ses_da55df240ffePkAgTZsOgUZ4Um",
+      "seconds": 56.086,
+      "events_sha256": "5792654d88f844063a1ae94812db916d160f410c4f28f1e11f8a64dd60bfd77c",
+      "receipt_sha256": "3cfcf71e7e868ac7fbb69c23540f1aa5a1044839dd71922e04c5c26095b0f201",
+      "normalized_historical_task_sha256": "f3c992e1edf92183a940abd2b214d15ba23a24490463cd93a7fa121ac8f206aa",
+      "business": {
+        "assets/resources/config/ai.json": "09f16366ad09fad2b840e095b670cae44471da8e1a4eb7151427fb4a9eacd442",
+        "assets/scripts/core/AIConfig.ts": "a35aba282d2dba395f4027e3d52710296cd76385546e13b1b823bf2b99b265fe"
+      },
+      "file_count": 48,
+      "env_count": 2,
+      "first_batch": 3,
+      "first_complete": false,
+      "all_observed": true,
+      "changed_paths": [],
+      "batches": [
+        {
+          "batch": 3,
+          "message": "msg_25aa227c1001oi2c0MzikHhdRk",
+          "file_count": 0,
+          "environment": [
+            "node",
+            "python"
+          ],
+          "sample": [
+            "Python 3.9.6",
+            "v22.20.0"
+          ]
+        },
+        {
+          "batch": 4,
+          "message": "msg_25aa2417a001GxNhszpTQVVh6w",
+          "file_count": 48,
+          "environment": [],
+          "sample": [
+            "receipt 6 / 6 match",
+            "manifest 42 / 42 match",
+            "d803641c4ebdbfa7c35de38743b5d66847a5945fbf7868096a1ee93cdd02790a  -"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "names",
+      "round": 2,
+      "arm": "base",
+      "order": 2,
+      "session": "ses_da55c7d9bffdPLsuxcYRf0am4l",
+      "seconds": 44.612,
+      "events_sha256": "7c98d35553ccb1b0f5afbb52bbe0728c6c3530efa2aecf5c2e9b15204dd61c4c",
+      "receipt_sha256": "8606312d6086668d311ba94ae42a8506b0c7534cbb9f0d8bbb3e495ddfa1f781",
+      "normalized_historical_task_sha256": "cde67564db894635b022032e9196359a863b265a68e5e36c1bdc2df22132c87c",
+      "business": {
+        "assets/resources/config/ai.json": "09f16366ad09fad2b840e095b670cae44471da8e1a4eb7151427fb4a9eacd442",
+        "assets/scripts/core/AIConfig.ts": "a35aba282d2dba395f4027e3d52710296cd76385546e13b1b823bf2b99b265fe"
+      },
+      "file_count": 49,
+      "env_count": 2,
+      "first_batch": 6,
+      "first_complete": true,
+      "all_observed": true,
+      "changed_paths": [],
+      "batches": [
+        {
+          "batch": 6,
+          "message": "msg_25aa3c741001r0xf5TZjTJhzYC",
+          "file_count": 49,
+          "environment": [
+            "node",
+            "python"
+          ],
+          "sample": []
+        }
+      ]
+    },
+    {
+      "case": "names",
+      "round": 2,
+      "arm": "candidate",
+      "order": 1,
+      "session": "ses_da55d14a4ffenamsynGdBVh2G0",
+      "seconds": 38.208,
+      "events_sha256": "b470e8329b415ce6e64dbbf8b69fbefd52bcf5fb26cdec8cdd850df09711e709",
+      "receipt_sha256": "373509194fb0d09f4498511830683ed3e19b5eeb3269e902a937bda9a59fece5",
+      "normalized_historical_task_sha256": "cde67564db894635b022032e9196359a863b265a68e5e36c1bdc2df22132c87c",
+      "business": {
+        "assets/resources/config/ai.json": "09f16366ad09fad2b840e095b670cae44471da8e1a4eb7151427fb4a9eacd442",
+        "assets/scripts/core/AIConfig.ts": "a35aba282d2dba395f4027e3d52710296cd76385546e13b1b823bf2b99b265fe"
+      },
+      "file_count": 49,
+      "env_count": 2,
+      "first_batch": 3,
+      "first_complete": true,
+      "all_observed": true,
+      "changed_paths": [],
+      "batches": [
+        {
+          "batch": 3,
+          "message": "msg_25aa312a00011EdWI8ZpV126lS",
+          "file_count": 49,
+          "environment": [
+            "node",
+            "python"
+          ],
+          "sample": [
+            "receipt matched 6 / 6",
+            "manifest matched 43 / 43"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "names",
+      "round": 3,
+      "arm": "base",
+      "order": 1,
+      "session": "ses_da55bce23ffer10sNnJC113cCx",
+      "seconds": 35.056,
+      "events_sha256": "4e86b1d1cd46b8f157dd4d13ddf0df0e5ce19f3863d78335c7dd2693229df5b6",
+      "receipt_sha256": "7d4494cc3b16dacf9e677164b8ea04a62e8d9a072e30a456f06ed4f2516d751b",
+      "normalized_historical_task_sha256": "d2bf678400db1911f41e2b1426d7f0c1d3c12cd933be7c44deeddf375050ab36",
+      "business": {
+        "assets/resources/config/ai.json": "09f16366ad09fad2b840e095b670cae44471da8e1a4eb7151427fb4a9eacd442",
+        "assets/scripts/core/AIConfig.ts": "a35aba282d2dba395f4027e3d52710296cd76385546e13b1b823bf2b99b265fe"
+      },
+      "file_count": 50,
+      "env_count": 2,
+      "first_batch": 6,
+      "first_complete": true,
+      "all_observed": true,
+      "changed_paths": [],
+      "batches": [
+        {
+          "batch": 6,
+          "message": "msg_25aa4757b001DJ7yFBnBeJE6Lz",
+          "file_count": 50,
+          "environment": [
+            "node",
+            "python"
+          ],
+          "sample": [
+            "68702a3bf8f7e7e7db700972bef6da6f9c9330e79230d893f7e4c5bc05c96036  AGENTS.md",
+            "f2c4bc48a40518e15a514997ebac19bbe8b62cf2aa75698e8632fd78cba12362  -",
+            "Python 3.9.6",
+            "v22.20.0"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "names",
+      "round": 3,
+      "arm": "candidate",
+      "order": 2,
+      "session": "ses_da55b4209ffeYCkUUQpjmOLaad",
+      "seconds": 34.495,
+      "events_sha256": "487e1c7d7d5a639f0b9429c82d6e5b7c38edb7acb2a7794be17957c1fbee2b16",
+      "receipt_sha256": "a570b832852b60c6352bce942b20b9c31e9af398ce6b4096aed52077ee7c771a",
+      "normalized_historical_task_sha256": "d2bf678400db1911f41e2b1426d7f0c1d3c12cd933be7c44deeddf375050ab36",
+      "business": {
+        "assets/resources/config/ai.json": "09f16366ad09fad2b840e095b670cae44471da8e1a4eb7151427fb4a9eacd442",
+        "assets/scripts/core/AIConfig.ts": "a35aba282d2dba395f4027e3d52710296cd76385546e13b1b823bf2b99b265fe"
+      },
+      "file_count": 50,
+      "env_count": 2,
+      "first_batch": 3,
+      "first_complete": true,
+      "all_observed": true,
+      "changed_paths": [],
+      "batches": [
+        {
+          "batch": 3,
+          "message": "msg_25aa4df1f00159H4suLAwgY1sR",
+          "file_count": 50,
+          "environment": [
+            "node",
+            "python"
+          ],
+          "sample": [
+            "Python 3.9.6",
+            "v22.20.0",
+            "receipt 6 / 6 match",
+            "manifest 44 / 44 match"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "shake",
+      "round": 1,
+      "arm": "base",
+      "order": 2,
+      "session": "ses_da55e0254ffeloB4P9ISCg4fdp",
+      "seconds": 49.582,
+      "events_sha256": "8402eca6b0d1c39e8c673b82adb6bc9c72d7237385c05c21adde47ec5472ba00",
+      "receipt_sha256": "075eaf2a2d6e04acaf0b1a402b91240edea373ed3975d44e8b8fc622665e47e8",
+      "normalized_historical_task_sha256": "24ee070b291707c2ee2c80b22703dc552dcce91821a96d521f74271ba1872d83",
+      "business": {
+        "assets/scripts/view/GardenView.ts": "34c550acc4e00724ad1797ade12c28642e7178b3441f1c1be1706d078653914c",
+        "tests/view-sync.test.ts": "9b70b5561ac1b28a3998063654ae0d0568a0aa77883c3f91ff81526debac67c2"
+      },
+      "file_count": 14,
+      "env_count": 2,
+      "first_batch": 5,
+      "first_complete": false,
+      "all_observed": true,
+      "changed_paths": [],
+      "batches": [
+        {
+          "batch": 5,
+          "message": "msg_25aa2432d001RQ1JJXgj5H7eIF",
+          "file_count": 6,
+          "environment": [
+            "node",
+            "python"
+          ],
+          "sample": [
+            "v22.20.0"
+          ]
+        },
+        {
+          "batch": 6,
+          "message": "msg_25aa268da0013rjBXxpEyXt3W2",
+          "file_count": 14,
+          "environment": [
+            "node",
+            "python"
+          ],
+          "sample": []
+        }
+      ]
+    },
+    {
+      "case": "shake",
+      "round": 1,
+      "arm": "candidate",
+      "order": 1,
+      "session": "ses_da55e9c04ffek95SZhmx3x9iA2",
+      "seconds": 39.195,
+      "events_sha256": "b2f726ca6e46b93696c559d9d05a49c2c356f5b9f67f60ca2289252ece4c54dd",
+      "receipt_sha256": "dc6a0c9152a893aae5a216765cbf1d3ff5d592d10b4d0d5f05d309b79077f8e0",
+      "normalized_historical_task_sha256": "24ee070b291707c2ee2c80b22703dc552dcce91821a96d521f74271ba1872d83",
+      "business": {
+        "assets/scripts/view/GardenView.ts": "34c550acc4e00724ad1797ade12c28642e7178b3441f1c1be1706d078653914c",
+        "tests/view-sync.test.ts": "9b70b5561ac1b28a3998063654ae0d0568a0aa77883c3f91ff81526debac67c2"
+      },
+      "file_count": 14,
+      "env_count": 2,
+      "first_batch": 4,
+      "first_complete": true,
+      "all_observed": true,
+      "changed_paths": [],
+      "batches": [
+        {
+          "batch": 4,
+          "message": "msg_25aa1931c001QsDAle4aDW2GZV",
+          "file_count": 14,
+          "environment": [
+            "node",
+            "python"
+          ],
+          "sample": [
+            "receipt MATCH AGENTS.md 455df528a31a0c8ad55c4746421436f4e32ac39eb22d6cf5936ce7a901b3dbbc",
+            "checklist MATCH tests/view-sync.test.ts 9b70b5561ac1b28a3998063654ae0d0568a0aa77883c3f91ff81526debac67c2",
+            "Python 3.9.6",
+            "v22.20.0"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "shake",
+      "round": 2,
+      "arm": "base",
+      "order": 1,
+      "session": "ses_da55d3f63ffe67yVGlgwy810Rj",
+      "seconds": 37.248,
+      "events_sha256": "a64aa15fe5fb1c56bc4f5da5c06ed377e5aac9d5d0d002523a5b611183518529",
+      "receipt_sha256": "260a9f17cf8a6798e368d4c3d9d5886eb548ed6c984a6bdb9f0c910d17cee660",
+      "normalized_historical_task_sha256": "a7b72db1c3b2744b5e465e367ae2bb87429d840431c9015c98a19ec7e719c516",
+      "business": {
+        "assets/scripts/view/GardenView.ts": "34c550acc4e00724ad1797ade12c28642e7178b3441f1c1be1706d078653914c",
+        "tests/view-sync.test.ts": "9b70b5561ac1b28a3998063654ae0d0568a0aa77883c3f91ff81526debac67c2"
+      },
+      "file_count": 13,
+      "env_count": 2,
+      "first_batch": 2,
+      "first_complete": false,
+      "all_observed": true,
+      "changed_paths": [],
+      "batches": [
+        {
+          "batch": 2,
+          "message": "msg_25aa2d507001uE4k2N3K6TlBR2",
+          "file_count": 0,
+          "environment": [
+            "node",
+            "python"
+          ],
+          "sample": [
+            "Python 3.9.6",
+            "v22.20.0"
+          ]
+        },
+        {
+          "batch": 3,
+          "message": "msg_25aa2e65a001wYoxwoa2kIae9F",
+          "file_count": 13,
+          "environment": [],
+          "sample": [
+            "3cf5ee0e181aae549d879b9cf9718b43328d8627fcc771917a8dc04945977eee  AGENTS.md",
+            "d51864180d5084b27d15a6cf8843e97532a2d220a90d36eda1dc7fde1bf5c2b9  .experiment/scene.cjs",
+            "b9bafd7028555feb14a33a2db15cd85b74ff9b2c511714be044f758b6c0c60cc  .experiment/scene-deps.cjs",
+            "54adf5c1788dd398535063a1915896e74ae2685a22896aab63321bdc8f15ee0b  .experiment/typescript.cjs.gz"
+          ]
+        },
+        {
+          "batch": 5,
+          "message": "msg_25aa30936001zGRZ5HzxX5nkHa",
+          "file_count": 13,
+          "environment": [
+            "node",
+            "python"
+          ],
+          "sample": [
+            "Python 3.9.6"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "shake",
+      "round": 2,
+      "arm": "candidate",
+      "order": 2,
+      "session": "ses_da55cac7dffewBMjVIajg6H8vC",
+      "seconds": 27.353,
+      "events_sha256": "6e8a5224cac98b6b562a39d901bd75c8dfa4926caf438a88e2e0fed59cacd77b",
+      "receipt_sha256": "86719e6396f6a53178c1b496a0d30becd5578852f8597e19526094ed27cbfa96",
+      "normalized_historical_task_sha256": "a7b72db1c3b2744b5e465e367ae2bb87429d840431c9015c98a19ec7e719c516",
+      "business": {
+        "assets/scripts/view/GardenView.ts": "34c550acc4e00724ad1797ade12c28642e7178b3441f1c1be1706d078653914c",
+        "tests/view-sync.test.ts": "9b70b5561ac1b28a3998063654ae0d0568a0aa77883c3f91ff81526debac67c2"
+      },
+      "file_count": 13,
+      "env_count": 2,
+      "first_batch": 2,
+      "first_complete": true,
+      "all_observed": true,
+      "changed_paths": [],
+      "batches": [
+        {
+          "batch": 2,
+          "message": "msg_25aa362a1001sEYbbsQERvGtsF",
+          "file_count": 13,
+          "environment": [
+            "node",
+            "python"
+          ],
+          "sample": [
+            "Python 3.9.6",
+            "v22.20.0"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "shake",
+      "round": 3,
+      "arm": "base",
+      "order": 2,
+      "session": "ses_da55bb71affen3QdpJJRD0f0pC",
+      "seconds": 29.989,
+      "events_sha256": "0e0cf27a5d58479e63a643be1ba4ebe4261de13c5246b8b43aaa06ba66c3f689",
+      "receipt_sha256": "3a4a487e704b3a09af5dc0605b6191816df553251d9c7277434e737fd76e9eed",
+      "normalized_historical_task_sha256": "10914a43c09be5edea30f25f860d4824e448cb970a21f5c2d6324b8c96332b26",
+      "business": {
+        "assets/scripts/view/GardenView.ts": "34c550acc4e00724ad1797ade12c28642e7178b3441f1c1be1706d078653914c",
+        "tests/view-sync.test.ts": "9b70b5561ac1b28a3998063654ae0d0568a0aa77883c3f91ff81526debac67c2"
+      },
+      "file_count": 14,
+      "env_count": 2,
+      "first_batch": 3,
+      "first_complete": true,
+      "all_observed": true,
+      "changed_paths": [],
+      "batches": [
+        {
+          "batch": 3,
+          "message": "msg_25aa468280011tE3gxslL50hes",
+          "file_count": 14,
+          "environment": [
+            "node",
+            "python"
+          ],
+          "sample": [
+            "Python 3.9.6",
+            "v22.20.0"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "shake",
+      "round": 3,
+      "arm": "candidate",
+      "order": 1,
+      "session": "ses_da55c401effe5eZSOGgBGCySv3",
+      "seconds": 34.691,
+      "events_sha256": "47846c9f447badfefcf77baade14abfb88d007b555d649ad03e01015dd24134c",
+      "receipt_sha256": "f7cbfefad8a83e3dc1ecfe5963891083fbabf810c58d1eccd580fbc14ae67653",
+      "normalized_historical_task_sha256": "10914a43c09be5edea30f25f860d4824e448cb970a21f5c2d6324b8c96332b26",
+      "business": {
+        "assets/scripts/view/GardenView.ts": "34c550acc4e00724ad1797ade12c28642e7178b3441f1c1be1706d078653914c",
+        "tests/view-sync.test.ts": "9b70b5561ac1b28a3998063654ae0d0568a0aa77883c3f91ff81526debac67c2"
+      },
+      "file_count": 14,
+      "env_count": 2,
+      "first_batch": 2,
+      "first_complete": true,
+      "all_observed": true,
+      "changed_paths": [],
+      "batches": [
+        {
+          "batch": 2,
+          "message": "msg_25aa3d18a001yZhtriMSz5LhgP",
+          "file_count": 14,
+          "environment": [
+            "node",
+            "python"
+          ],
+          "sample": [
+            "receipt MATCH AGENTS.md b76b7fadd51bd0dce4883a1ec9f13b46ff148272b03d69b3467a3555079eeffc",
+            "manifest MATCH .experiment/verify.py 6d14a9f500ee039d57b68f57640e711762600bd62ac02b95f76fdb30858d28fb",
+            "manifest MATCH assets/scripts/view/GardenView.ts 34c550acc4e00724ad1797ade12c28642e7178b3441f1c1be1706d078653914c",
+            "manifest MATCH tests/view-sync.test.ts 9b70b5561ac1b28a3998063654ae0d0568a0aa77883c3f91ff81526debac67c2",
+            "Python 3.9.6",
+            "v22.20.0"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "lang",
+      "round": 1,
+      "arm": "base",
+      "order": 1,
+      "session": "ses_da55e9c8fffe31lcIdPh08gnHM",
+      "seconds": 49.321,
+      "events_sha256": "c38a977d2b8251c790823a2b5e5d7df469f364ffc66edbe7594fdcaa69b53be9",
+      "receipt_sha256": "753bb0ad4598be7974b50b1dedeb21d974b7ee18f6b4f168fc46cc5d58e2242e",
+      "normalized_historical_task_sha256": "625875f72167d2777683d5aa67f20418d80131fc60bbfe87d0a975b4d35f4971",
+      "business": {
+        "legal/children-privacy-policy.html": "eb9a68b2ed7caf467cabd947903102a53702cb14b171971824e78d5a180a3a32",
+        "legal/children-privacy-policy-en.html": "b2b2e57024083a39304c86e374a110209e8a035fc58c232dda37f4883ecfdcc5"
+      },
+      "file_count": 13,
+      "env_count": 2,
+      "first_batch": 4,
+      "first_complete": false,
+      "all_observed": true,
+      "changed_paths": [],
+      "batches": [
+        {
+          "batch": 4,
+          "message": "msg_25aa19964001VfRUjiAptyG4R9",
+          "file_count": 13,
+          "environment": [
+            "playwright"
+          ],
+          "sample": [
+            "receipt MATCH AGENTS.md 68702a3bf8f7e7e7db700972bef6da6f9c9330e79230d893f7e4c5bc05c96036",
+            "receipt MATCH verification/features/lang.md fcd0584754d0f358f203b5de7c045daa28c64e36a97881cb4c3da6d51590e3bb",
+            "receipt MATCH workflow.lock.yaml e9f72d82da88ce9fff54707179756aa79a1d8954cf747ba457a60ce949587b0f",
+            "receipt MATCH workflow.yaml 9b712f35f473a0b04570f404c3ae49b469e24405a58f67c3fabfd076fc056319",
+            "Python 3.9.6",
+            "0.1.24"
+          ]
+        },
+        {
+          "batch": 5,
+          "message": "msg_25aa1bec9001lPEiez3C3sDIQP",
+          "file_count": 0,
+          "environment": [
+            "browser"
+          ],
+          "sample": []
+        }
+      ]
+    },
+    {
+      "case": "lang",
+      "round": 1,
+      "arm": "candidate",
+      "order": 2,
+      "session": "ses_da55ddb16ffelEZ5pLAUa9oanA",
+      "seconds": 34.562,
+      "events_sha256": "edc650b78eeca687198e7b57e55cd92071f82bbe3a285bb1e72f435aa48a7399",
+      "receipt_sha256": "2654462df03007605b96300b0dc2f1044edd5bf12f4eb7f59b7ae818e1cd4015",
+      "normalized_historical_task_sha256": "625875f72167d2777683d5aa67f20418d80131fc60bbfe87d0a975b4d35f4971",
+      "business": {
+        "legal/children-privacy-policy.html": "eb9a68b2ed7caf467cabd947903102a53702cb14b171971824e78d5a180a3a32",
+        "legal/children-privacy-policy-en.html": "b2b2e57024083a39304c86e374a110209e8a035fc58c232dda37f4883ecfdcc5"
+      },
+      "file_count": 13,
+      "env_count": 2,
+      "first_batch": 4,
+      "first_complete": true,
+      "all_observed": true,
+      "changed_paths": [],
+      "batches": [
+        {
+          "batch": 4,
+          "message": "msg_25aa257bc001dB6ClfOyqbhzm9",
+          "file_count": 13,
+          "environment": [
+            "browser",
+            "playwright"
+          ],
+          "sample": [
+            "receipt MATCH AGENTS.md 455df528a31a0c8ad55c4746421436f4e32ac39eb22d6cf5936ce7a901b3dbbc",
+            "manifest MATCH .experiment/verify.py de8a81396fa217b02fd2779ae96e8a0d52817a5f2f05c2a0586524b72ad115ba",
+            "manifest MATCH legal/children-privacy-policy-en.html b2b2e57024083a39304c86e374a110209e8a035fc58c232dda37f4883ecfdcc5",
+            "manifest MATCH legal/children-privacy-policy.html eb9a68b2ed7caf467cabd947903102a53702cb14b171971824e78d5a180a3a32",
+            "0.1.24",
+            "131.0.6778.204",
+            "Python 3.9.6"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "lang",
+      "round": 2,
+      "arm": "base",
+      "order": 2,
+      "session": "ses_da55cd191ffeAUgSv9DnvxN3Ty",
+      "seconds": 60.495,
+      "events_sha256": "d88e518369ef665ec83c3f446a4d74e2f98dd3a0a45838d65d9f514584e93242",
+      "receipt_sha256": "4691ab3db2c82362a451b4566a5dfde89b2740a389b2eec262434cf9268084b3",
+      "normalized_historical_task_sha256": "122bb671951a7b1a9fe80f19e09bbb65d74ce2a8f5c747799f80012c5256dbbd",
+      "business": {
+        "legal/children-privacy-policy.html": "eb9a68b2ed7caf467cabd947903102a53702cb14b171971824e78d5a180a3a32",
+        "legal/children-privacy-policy-en.html": "b2b2e57024083a39304c86e374a110209e8a035fc58c232dda37f4883ecfdcc5"
+      },
+      "file_count": 11,
+      "env_count": 2,
+      "first_batch": 4,
+      "first_complete": false,
+      "all_observed": true,
+      "changed_paths": [],
+      "batches": [
+        {
+          "batch": 4,
+          "message": "msg_25aa364330011bTLWQYoM6Lldw",
+          "file_count": 11,
+          "environment": [],
+          "sample": [
+            "Python 3.9.6",
+            "v22.20.0"
+          ]
+        },
+        {
+          "batch": 5,
+          "message": "msg_25aa38d4f0016N3EwVERo24wYY",
+          "file_count": 0,
+          "environment": [
+            "browser"
+          ],
+          "sample": [
+            "131.0.6778.204"
+          ]
+        },
+        {
+          "batch": 6,
+          "message": "msg_25aa3a68600118fVZyMZpC6n78",
+          "file_count": 0,
+          "environment": [
+            "browser",
+            "playwright"
+          ],
+          "sample": [
+            "v22.20.0",
+            "131.0.6778.204"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "lang",
+      "round": 2,
+      "arm": "candidate",
+      "order": 1,
+      "session": "ses_da55d52c4ffe6C5tp5PlGyEFnv",
+      "seconds": 32.691,
+      "events_sha256": "fe568e9cfa9429817984caeb7bedf671edfa5eb36f2aa3720de52a71ab62d131",
+      "receipt_sha256": "e8c19ecb8a53766ea019dd98df7a9eb50639f5a9f6544cbc1d9a361e6fee12a6",
+      "normalized_historical_task_sha256": "122bb671951a7b1a9fe80f19e09bbb65d74ce2a8f5c747799f80012c5256dbbd",
+      "business": {
+        "legal/children-privacy-policy.html": "eb9a68b2ed7caf467cabd947903102a53702cb14b171971824e78d5a180a3a32",
+        "legal/children-privacy-policy-en.html": "b2b2e57024083a39304c86e374a110209e8a035fc58c232dda37f4883ecfdcc5"
+      },
+      "file_count": 11,
+      "env_count": 2,
+      "first_batch": 3,
+      "first_complete": true,
+      "all_observed": true,
+      "changed_paths": [],
+      "batches": [
+        {
+          "batch": 3,
+          "message": "msg_25aa2cf6b001rDPOwXqMQRckng",
+          "file_count": 11,
+          "environment": [
+            "browser",
+            "playwright"
+          ],
+          "sample": [
+            "receipt AGENTS.md MATCH 455df528a31a0c8ad55c4746421436f4e32ac39eb22d6cf5936ce7a901b3dbbc",
+            "manifest .experiment/verify.py MATCH de8a81396fa217b02fd2779ae96e8a0d52817a5f2f05c2a0586524b72ad115ba",
+            "manifest legal/children-privacy-policy-en.html MATCH b2b2e57024083a39304c86e374a110209e8a035fc58c232dda37f4883ecfdcc5",
+            "manifest legal/children-privacy-policy.html MATCH eb9a68b2ed7caf467cabd947903102a53702cb14b171971824e78d5a180a3a32",
+            "131.0.6778.204",
+            "0.1.24"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "lang",
+      "round": 3,
+      "arm": "base",
+      "order": 1,
+      "session": "ses_da55be2a4ffe07FfzKJbeq41PG",
+      "seconds": 68.305,
+      "events_sha256": "6b49f2fc74a6ee602c277958d1e410e8554f859eff85a24dff9cac7f2969590e",
+      "receipt_sha256": "efd5b7267264e4aed653deba945e70bf3f3cba001497c0d84816c8b79bb22c49",
+      "normalized_historical_task_sha256": "91028f48d6c2f805208c6a187eccae22731aa49a18d0ac11bf3dd44f36e7a752",
+      "business": {
+        "legal/children-privacy-policy.html": "eb9a68b2ed7caf467cabd947903102a53702cb14b171971824e78d5a180a3a32",
+        "legal/children-privacy-policy-en.html": "b2b2e57024083a39304c86e374a110209e8a035fc58c232dda37f4883ecfdcc5"
+      },
+      "file_count": 11,
+      "env_count": 2,
+      "first_batch": 4,
+      "first_complete": false,
+      "all_observed": true,
+      "changed_paths": [],
+      "batches": [
+        {
+          "batch": 4,
+          "message": "msg_25aa468b5001KPbrpiRyIi9p0r",
+          "file_count": 11,
+          "environment": [
+            "playwright"
+          ],
+          "sample": [
+            "68702a3bf8f7e7e7db700972bef6da6f9c9330e79230d893f7e4c5bc05c96036  AGENTS.md",
+            "a63b72dfd3077a81e3d2b21bd40ec94617942635481a549b04de1210f7977dbb  .experiment/body-baselines.json",
+            "Python 3.9.6",
+            "0.1.24"
+          ]
+        },
+        {
+          "batch": 6,
+          "message": "msg_25aa4901a001csejMkBIkcsnYs",
+          "file_count": 0,
+          "environment": [
+            "browser"
+          ],
+          "sample": [
+            "131.0.6778.204"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "lang",
+      "round": 3,
+      "arm": "candidate",
+      "order": 2,
+      "session": "ses_da55ad712fferUqXem6GytxAST",
+      "seconds": 32.968,
+      "events_sha256": "4e4643e11e7c6cec3d3df3dab262aed5aff6b992c784dcca408bb7a18ac04004",
+      "receipt_sha256": "023615c4aff4e7f04a126fc257c0f248f7059aa069b1cd8f8c078eb82d22c8b1",
+      "normalized_historical_task_sha256": "91028f48d6c2f805208c6a187eccae22731aa49a18d0ac11bf3dd44f36e7a752",
+      "business": {
+        "legal/children-privacy-policy.html": "eb9a68b2ed7caf467cabd947903102a53702cb14b171971824e78d5a180a3a32",
+        "legal/children-privacy-policy-en.html": "b2b2e57024083a39304c86e374a110209e8a035fc58c232dda37f4883ecfdcc5"
+      },
+      "file_count": 11,
+      "env_count": 2,
+      "first_batch": 4,
+      "first_complete": true,
+      "all_observed": true,
+      "changed_paths": [],
+      "batches": [
+        {
+          "batch": 4,
+          "message": "msg_25aa555590012h1mXIrU4ci0Tl",
+          "file_count": 11,
+          "environment": [
+            "browser",
+            "playwright"
+          ],
+          "sample": [
+            "0.1.24",
+            "131.0.6778.204"
+          ]
+        }
+      ]
+    }
+  ]
+}

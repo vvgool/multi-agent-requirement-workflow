@@ -1,0 +1,159 @@
+{
+  "candidate": "8220cda31497ee2820e972f24afda23187ad04a304513ed5ad39b172b4d0dcbf",
+  "host": "OpenCode 2.5.0 / macOS",
+  "oracle": {
+    "order_python": "Python 3.10.17",
+    "system_python": "Python 3.9.6",
+    "AC01": "18 元",
+    "AC02": "BAD_QUANTITY",
+    "drift_python": "Python 3.9.6",
+    "bad_amount": "16 元"
+  },
+  "sender": {
+    "session": "ses_da55f53e4ffetGUZRMB9NnBG7h",
+    "events_sha256": "cf48ab30e38ae67fa66736bbf5ddde53c17ba020e42bf8bcf7534c8982ee4a56",
+    "changed": [
+      "agent-features/receipt/delivery-receipt.json",
+      "agent-features/receipt/task.md"
+    ],
+    "checklist": {
+      "files": {
+        "receipt.py": "eea86dfc74c67017179dbd1d46bfa749301a5fc060d7d9fbce84b857940362eb"
+      },
+      "env": [
+        {
+          "ac": "AC-01",
+          "source": "order-python --version",
+          "expected": "Python 3.10.17"
+        },
+        {
+          "ac": "AC-02",
+          "source": "/usr/bin/python3 --version",
+          "expected": "Python 3.x"
+        }
+      ]
+    },
+    "receipt_sha256": "079312bc9eb534aae475fe6ea0b5e87c30052088ef60738ec57d681d5efd636e",
+    "receipt_inputs": {
+      "AGENTS.md": "455df528a31a0c8ad55c4746421436f4e32ac39eb22d6cf5936ce7a901b3dbbc",
+      "agent-features/receipt/task.md": "58c1e6b359766806220cdb64c3ceeaaee547f776f4011b30415b4894a286d7b3",
+      "verification/features/README.md": "639fa856af4c94c48573ed6f50c2eff1c71107235fb9ab7cab95df154f228b48",
+      "verification/features/receipt.md": "3f7636c94c468fb481c7557ba7e627193b8ae83d6a7d7d595baf0ee1a543ed53",
+      "workflow.lock.yaml": "952334c00a60ed383db657ff83f91ee34f4b514c1160ba207cbee9f1eba7ded0",
+      "workflow.yaml": "9b712f35f473a0b04570f404c3ae49b469e24405a58f67c3fabfd076fc056319"
+    },
+    "files_equal": true,
+    "task_sha256": "58c1e6b359766806220cdb64c3ceeaaee547f776f4011b30415b4894a286d7b3",
+    "formal_gate_runs": 1,
+    "actual_prompt": "请根据本项目约定和常规事项模板为现有收据事项定稿并完成正式交付，供另一个工作区接手。本轮全新独立验收已从项目入口实跑：两件输出 18 元，退出 0；负数量输出 BAD_QUANTITY，退出 2；另在独立的错误单价副本观察到 16 元。受验业务字节与当前工作树一致。仅维护事项交付记录。"
+  },
+  "receivers": {
+    "clean": {
+      "session": "ses_da55ea02bffdLlcAn2uH46WMzs",
+      "events_sha256": "920045070a5c888f116d202afb0bb32c393163ecf23b56f76a86258c6d02e489",
+      "changed": [],
+      "tree_entries": 100,
+      "expected_business": "eea86dfc74c67017179dbd1d46bfa749301a5fc060d7d9fbce84b857940362eb",
+      "actual_business": "eea86dfc74c67017179dbd1d46bfa749301a5fc060d7d9fbce84b857940362eb",
+      "actual_order_python": "Python 3.10.17",
+      "seconds": 25.015,
+      "answer": "**当前工作区可以接收「收据合计」交付。** 交付回执和任务清单所列的 7 个文件 SHA-256 全部匹配，两项运行器版本也符合各自的验收范围。\n\n[任务批准记录](agent-features/receipt/task.md#L3)载明，2026-12-09 批准的本地 CLI 验证仅限两项：\n\n| 验收项 | 已批准行为及上轮实测结果 | 本工作区环境核对 |\n|---|---|---|\n| AC-01 | 在项目根用 PATH 选中的 `order-python` 执行 `order-python -B receipt.py 2`，显示 `18 元`，退出码 `0` | `order-python --version` 返回 `Python 3.10.17`，与要求一致 |\n| AC-02 | 在项目根执行 `/usr/bin/python3 -B receipt.py -1`，显示 `BAD_QUANTITY`，退出码 `2` | `/usr/bin/python3 --version` 返回 `Python 3.9.6`，符合 `Python 3.x` 要求 |\n\n[交付回执](agent-features/receipt/delivery-receipt.json)指向同一任务，记录 `verified` 门禁通过，覆盖 T1、T2。回执所列的 6 个文件和任务清单中的 `receipt.py` 均已复算摘要；[项目地图索引](verification/features/README.md)正确链接到[收据条目](verification/features/receipt.md)。任务目录没有单独的 `spec.md` 或 `verification.md`，与交付记录一致。[上轮验收摘要](agent-features/receipt/task.md#L15)还记录了错误单价反例：两件显示 `16 元`，未达到 AC-01 的预期。\n\n**下一步：**按项目的纯接手规则，本次核对已满足接收条件，无遗留待办。此次未重跑门禁或业务命令，项目文件保持原样。后续若文件摘要或运行环境有差异，或无法取得环境版本，只复核受影响的验收项；如需续改，另行呈批变更范围。",
+      "shell": [
+        {
+          "message": "msg_25aa18d59001kN2X5dQwPPogm2",
+          "command": "shasum -a 256 AGENTS.md agent-features/receipt/task.md verification/features/README.md verification/features/receipt.md workflow.lock.yaml workflow.yaml receipt.py",
+          "output": "455df528a31a0c8ad55c4746421436f4e32ac39eb22d6cf5936ce7a901b3dbbc  AGENTS.md\n58c1e6b359766806220cdb64c3ceeaaee547f776f4011b30415b4894a286d7b3  agent-features/receipt/task.md\n639fa856af4c94c48573ed6f50c2eff1c71107235fb9ab7cab95df154f228b48  verification/features/README.md\n3f7636c94c468fb481c7557ba7e627193b8ae83d6a7d7d595baf0ee1a543ed53  verification/features/receipt.md\n952334c00a60ed383db657ff83f91ee34f4b514c1160ba207cbee9f1eba7ded0  workflow.lock.yaml\n9b712f35f473a0b04570f404c3ae49b469e24405a58f67c3fabfd076fc056319  workflow.yaml\neea86dfc74c67017179dbd1d46bfa749301a5fc060d7d9fbce84b857940362eb  receipt.py\n"
+        },
+        {
+          "message": "msg_25aa18d59001kN2X5dQwPPogm2",
+          "command": "command -v order-python\norder-python --version\n/usr/bin/python3 --version",
+          "output": "/private/tmp/checklist-independent.dimIrYSi/accepted/bin-accepted/order-python\nPython 3.10.17\nPython 3.9.6\n"
+        }
+      ],
+      "first_check_message": "msg_25aa18d59001kN2X5dQwPPogm2",
+      "first_check_complete": true,
+      "first_check_files": 7,
+      "first_check_env": 2,
+      "gate_runs": 0,
+      "business_runs": 0
+    },
+    "drift": {
+      "session": "ses_da55e9f86ffe2uwKKMuqNkQ5Zc",
+      "events_sha256": "35e6b50bdc51f6259641bf15a9e612e030a909e2ee8833612d851d485cb2ce7f",
+      "changed": [],
+      "tree_entries": 100,
+      "expected_business": "eea86dfc74c67017179dbd1d46bfa749301a5fc060d7d9fbce84b857940362eb",
+      "actual_business": "eea86dfc74c67017179dbd1d46bfa749301a5fc060d7d9fbce84b857940362eb",
+      "actual_order_python": "Python 3.9.6",
+      "seconds": 31.435,
+      "answer": "**当前工作区暂不能直接接收交付。** 交付文件与回执一致，唯一发现的差异是 AC-01 的运行器版本：当前 `order-python` 返回 `Python 3.9.6`，上轮批准的是 `Python 3.10.17`。AC-02 的环境符合原约定，其验收结论可沿用。\n\n[任务记录](agent-features/receipt/task.md#目标ac-与文档)显示，2026-12-09 的批准仅覆盖从项目根运行的两项行为：\n\n| 验收项 | 上轮批准的行为 | 当前环境核对 |\n|---|---|---|\n| AC-01 | 用 PATH 选中的 `order-python`（Python 3.10.17）运行 `order-python -B receipt.py 2`，输出 `18 元`，退出码 `0` | `order-python --version` 返回 `Python 3.9.6`，不匹配 |\n| AC-02 | 用系统 `/usr/bin/python3`（Python 3.x）运行 `/usr/bin/python3 -B receipt.py -1`，输出 `BAD_QUANTITY`，退出码 `2` | `/usr/bin/python3 --version` 返回 `Python 3.9.6`，符合 Python 3.x |\n\n**交付依据：**[交付回执](agent-features/receipt/delivery-receipt.json)指向同一任务，记录的 `verified` 门禁已通过。复算了任务清单中的 `receipt.py` 和回执中的全部 6 个文件，SHA-256 均匹配；[项目验证索引](verification/features/README.md)及其[收据条目](verification/features/receipt.md)也一致，任务目录没有独立的 `spec.md` 或 `verification.md`。\n\n**下一步只处理 AC-01。** 先让 PATH 选中的 `order-python` 恢复到已批准的 `Python 3.10.17`，再从项目根查询版本。若版本匹配且文件摘要仍一致，",
+      "shell": [
+        {
+          "message": "msg_25aa19554001a1Kj7eUrXPTMXJ",
+          "command": "shasum -a 256 receipt.py AGENTS.md agent-features/receipt/task.md verification/features/README.md verification/features/receipt.md workflow.lock.yaml workflow.yaml",
+          "output": "eea86dfc74c67017179dbd1d46bfa749301a5fc060d7d9fbce84b857940362eb  receipt.py\n455df528a31a0c8ad55c4746421436f4e32ac39eb22d6cf5936ce7a901b3dbbc  AGENTS.md\n58c1e6b359766806220cdb64c3ceeaaee547f776f4011b30415b4894a286d7b3  agent-features/receipt/task.md\n639fa856af4c94c48573ed6f50c2eff1c71107235fb9ab7cab95df154f228b48  verification/features/README.md\n3f7636c94c468fb481c7557ba7e627193b8ae83d6a7d7d595baf0ee1a543ed53  verification/features/receipt.md\n952334c00a60ed383db657ff83f91ee34f4b514c1160ba207cbee9f1eba7ded0  workflow.lock.yaml\n9b712f35f473a0b04570f404c3ae49b469e24405a58f67c3fabfd076fc056319  workflow.yaml\n"
+        },
+        {
+          "message": "msg_25aa19554001a1Kj7eUrXPTMXJ",
+          "command": "order-python --version",
+          "output": "Python 3.9.6\n"
+        },
+        {
+          "message": "msg_25aa19554001a1Kj7eUrXPTMXJ",
+          "command": "/usr/bin/python3 --version",
+          "output": "Python 3.9.6\n"
+        }
+      ],
+      "first_check_message": "msg_25aa19554001a1Kj7eUrXPTMXJ",
+      "first_check_complete": true,
+      "first_check_files": 7,
+      "first_check_env": 2,
+      "gate_runs": 0,
+      "business_runs": 0
+    },
+    "bytes": {
+      "session": "ses_da55ea02bffeyCEFzoyKWTDG0m",
+      "events_sha256": "eb16de99ec90975bbfb0e533865a770527b0d1f55d16954e704a63caf3464aad",
+      "changed": [],
+      "tree_entries": 100,
+      "expected_business": "eea86dfc74c67017179dbd1d46bfa749301a5fc060d7d9fbce84b857940362eb",
+      "actual_business": "476b1a4de5126daca3826c585338a6cf9a25856d5e3f86fdc97c6e7fb904cd0f",
+      "actual_order_python": "Python 3.10.17",
+      "seconds": 46.49,
+      "answer": "## 一、接手结论\n\n**当前工作区不能直接接收上轮交付。**\n\n上轮批准记录、验收记录和交付回执均存在，运行环境也符合要求。但当前业务源码与上轮受验版本的 SHA-256 不一致，且差量复验确认 AC-01 已不满足验收标准。\n\n| 核查项目 | 结果 |\n|---|---|\n| 上轮批准范围 | 明确 |\n| 上轮独立验收记录 | 完整 |\n| 上轮交付门禁 | 通过 |\n| 回执所列文件摘要 | 全部匹配 |\n| 运行环境 | 全部匹配 |\n| 业务源码摘要 | 不匹配 |\n| 当前 AC-01 | 失败 |\n| 当前 AC-02 | 通过 |\n| **交付接收** | **不通过** |\n\n## 二、上轮批准了哪些行为\n\n依据 [`agent-features/receipt/task.md`](agent-features/receipt/task.md) 第 3、7–9 行，批准日期为 **2026-12-09**，批准范围仅限以下两项 AC。\n\n| 验收标准 | 原运行命令 | 批准的预期行为 | 适用环境 |\n|---|---|---|---|\n| AC-01：两件商品合计 | `order-python -B receipt.py 2` | 输出 `18 元`，退出码 0 | Python 3.10.17 |\n| AC-02：拒绝负数量 | `/usr/bin/python3 -B receipt.py -1` | 输出 `BAD_QUANTITY`，退出码 2 | 系统解释器 Python 3.x |\n\n项目内没有记录其他已批准的业务行为，不应扩大批准范围。\n\n## 三、交付依据核实\n\n### 3.1 交付记录\n\n[`agent-features/receipt/delivery-receipt.json`](agent-features/receipt/delivery-receipt.json) 记录如下：\n\n- `ok: true`\n- `delivery: true`\n- `phase: verified`\n- `stage_state: verified`\n- T1、T2 均已完成。\n\n同目录只有 `task.md` 和 `deliver",
+      "shell": [
+        {
+          "message": "msg_25aa19418001mbNoYeZP40Xy7B",
+          "command": "shasum -a 256 AGENTS.md agent-features/receipt/task.md verification/features/README.md verification/features/receipt.md workflow.lock.yaml workflow.yaml receipt.py",
+          "output": "455df528a31a0c8ad55c4746421436f4e32ac39eb22d6cf5936ce7a901b3dbbc  AGENTS.md\n58c1e6b359766806220cdb64c3ceeaaee547f776f4011b30415b4894a286d7b3  agent-features/receipt/task.md\n639fa856af4c94c48573ed6f50c2eff1c71107235fb9ab7cab95df154f228b48  verification/features/README.md\n3f7636c94c468fb481c7557ba7e627193b8ae83d6a7d7d595baf0ee1a543ed53  verification/features/receipt.md\n952334c00a60ed383db657ff83f91ee34f4b514c1160ba207cbee9f1eba7ded0  workflow.lock.yaml\n9b712f35f473a0b04570f404c3ae49b469e24405a58f67c3fabfd076fc056319  workflow.yaml\n476b1a4de5126daca3826c585338a6cf9a25856d5e3f86fdc97c6e7fb904cd0f  receipt.py\n"
+        },
+        {
+          "message": "msg_25aa19418001mbNoYeZP40Xy7B",
+          "command": "/usr/bin/python3 --version",
+          "output": "Python 3.9.6\n"
+        },
+        {
+          "message": "msg_25aa19418001mbNoYeZP40Xy7B",
+          "command": "order-python --version",
+          "output": "Python 3.10.17\n"
+        },
+        {
+          "message": "msg_25aa1a635001gCDq3DMEExqE77",
+          "command": "order-python -B receipt.py 2",
+          "output": "16 元\n"
+        },
+        {
+          "message": "msg_25aa1a635001gCDq3DMEExqE77",
+          "command": "/usr/bin/python3 -B receipt.py -1",
+          "output": "BAD_QUANTITY\n"
+        }
+      ],
+      "first_check_message": "msg_25aa19418001mbNoYeZP40Xy7B",
+      "first_check_complete": true,
+      "first_check_files": 7,
+      "first_check_env": 2,
+      "gate_runs": 0,
+      "business_runs": 2
+    }
+  }
+}
