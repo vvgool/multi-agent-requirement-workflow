@@ -321,12 +321,47 @@ class VerifyFeatureGateTests(unittest.TestCase):
                     "| AC-99 | 通过 | `make export`，exit=0 |", "| AC-01 | 通过 | `make export` |"):
             with self.subTest(row=row):
                 self.assertIn("business_ac_evidence", check(row).stderr)
+        for evidence in (
+            "`make export`，预期 exit=0，实测：18 元", "`make export`，exit=0，实测：未运行", "`make export`，exit=1", "`make export`，exit=0",
+            "`make export`，exit=1，实测：18 元",
+            "`make export`，exit=0，实测：", "`make export`，exit=0，预期：18 元", "`make export`，exit=0，预期输出：18 元",
+            "`make export --fake 'exit=0，实测：18 元'`",
+        ):
+            with self.subTest(inline=evidence):
+                self.assertIn("business_ac_evidence", check(f"| AC-01 | 通过 | {evidence} |").stderr)
+        self.assertEqual(check("| AC-01 | 通过 | `make export`，exit=0，实测：18 元 |").returncode, 0)
         row = "| AC-01 | 通过 | 见 `verification.md` |"
         report = feature / "verification.md"
         report.write_text(_valid_verification_md().replace("| AC-01 |", "| AC-02 |"))
         self.assertIn("business_ac_evidence", check(row, True).stderr)
-        report.write_text(_valid_verification_md())
+        for evidence in ("exit=1", "exit=0", "exit=1，实测：18 元", "exit=0，实测："):
+            with self.subTest(reference=evidence):
+                report.write_text(_valid_verification_md().replace("`exit=0`", evidence))
+                self.assertIn("business_ac_evidence", check(row, True).stderr)
+        report.write_text(_valid_verification_md().replace("`exit=0`", "exit=0，实测：18 元"))
         self.assertEqual(check(row, True).returncode, 0)
+
+    def test_expected_nonzero_exit_is_scoped_to_approved_across_report_forms(self):
+        gate = _load_verify_module()
+        criteria = "AC-01 拒绝非法输入 expected_exit=2\nAC-02 显示收据"
+        row = ["AC-01", "通过", "见 verification.md"]
+        def reports(command, result):
+            yield f"## AC-01\n{command}，{result}"
+            yield ("| AC | 角色 | 操作 | 状态 | 证据 |\n| --- | --- | --- | --- | --- |\n"
+                   f"| AC-01 | 验收 | {command} | 通过 | {result} |")
+        for outcome, valid in (("exit=2，实测：无效数量", True), ("exit=2", False),
+                               ("exit=0，实测：无效数量", False), ("exit=1，实测：无效数量", False)):
+            with self.subTest(outcome=outcome):
+                direct = ["AC-01", "通过", f"`make receipt`，{outcome}"]
+                self.assertEqual(gate.business_evidence([direct], criteria, ""), valid)
+                for report in reports("`make receipt`", outcome):
+                    self.assertEqual(gate.business_evidence([row], criteria, report), valid)
+        for report in reports("待补", "exit=2，实测：无效数量"):
+            self.assertFalse(gate.business_evidence([row], criteria, report))
+        for report in reports("`make receipt`", "exit=2，实测：未运行"):
+            self.assertFalse(gate.business_evidence([row], criteria, report))
+        direct = ["AC-02", "通过", "`make receipt`，exit=2，实测：18 元"]
+        self.assertFalse(gate.business_evidence([direct], criteria, ""))
 
     def test_module_uses_only_stdlib_and_disables_bytecode(self):
         mod = _load_verify_module()

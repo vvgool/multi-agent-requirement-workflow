@@ -11,12 +11,10 @@
 按需扩展态：pending_req_approval（超大模糊范围先锁 F/AC）｜ blocked（命中真阻塞白名单）
 ```
 
-1. **穿透 XY 表象与合并澄清**：动笔前先读代码、配置与测试，追问根本矛盾与硬约束；可逆细节给推荐值，**影响范围或验收的必答分叉一次性合并提出**。
-2. **后台前置审查、`--phase spec-gate` 与单次 `Spec Gate`**：
-   - 意图明确时后台完成规格设计（先删减简化、再将机械约束下沉至代码/脚本）、异体四项对齐审查，并跑通 [verify_feature.py](../skills/acceptance-testing/scripts/verify_feature.py) `--feature-dir <目录> --phase spec-gate` 后，发起 **1 次 `Spec Gate`（`pending_approval → ready_to_implement`）** 结束本轮；未获批严禁改正式源码。
-   - **受控 `Spike`**：UI 体感或高不确定技术探索确需先看原型定 `AC` 时，限显式隔离路径且禁触支付、权限、删数据或非幂等外部写，收敛后转 `Spec Gate` 补正式契约；禁拆多轮微审批，禁标纯原型为 `verified`。
-3. **真实批准判定**：优先调用宿主原生问答组件（确认项具明确授权语义）；仅答澄清参数或异步受理回执（`accepted:true`）绝不算批准；AI 审查不代人审，批准不覆盖越界写入。
-4. **局部重确认与高危护栏**：实质改 `AC` 或核心契约时仅重确认受影响部分。**付款、权限、删数据或大范围共享逻辑变更**须先确认范围并另由独立角色验证；**未知外部操作**先查原调用，幂等未明前保持 `blocked` 禁重放。
+1. 先读代码、配置与测试，确认目标及硬约束。可逆细节给推荐值，影响范围或验收的分叉一次合并澄清。
+2. 后台简化规格，将确定性约束落到脚本，经独立四项审查后跑 [verify_feature.py](../skills/acceptance-testing/scripts/verify_feature.py) `--feature-dir <目录> --phase spec-gate`。再发起一次 `Spec Gate`，本轮止于待批。获批后转 ready_to_implement。
+3. 需原型确定 AC 时可做隔离 `Spike`，禁止支付、权限、删数据及非幂等外部写。原型不得标 verified，收敛后用同一 Spec Gate 确认正式契约。
+4. 优先使用宿主原生问答取得明确授权。参数澄清、AI 审查及受理回执 `accepted:true` 均不足以批准实施。实质改动仅重确认受影响 AC 或契约。付款、权限、删数据或大范围共享逻辑须先确认范围，并安排独立验证。未知外部写先查原调用，幂等未明时保持 blocked。
 
 ## 静音连续巡航与抗偏航
 
@@ -29,18 +27,16 @@
 3. **外部凭据缺失**：缺仅用户可提供的密钥或远端环境（先跑完其余独立单元后集中反馈）。
 
 ### 长跑抗偏航与机械门禁
-1. **锚点回读 + 差量单写锁**：每单元完成后**只读回读** `task.md` 与 `AC` 原文防缩水越界；多单元派发前后可用 `verify_feature.py --write-snapshot <snap.json> --repo-root . [--feature-dir <目录>]` 与 `--check-writes --repo-root . --since <snap.json> --allow <写集...>` 拦截越界改动与控制面篡改。
-2. **子上下文隔离**：正交写集派发干净子上下文，主会话唯一单写 `task.md`。
-3. **2～3 次盲修熔断**：同一故障连续 2～3 次修复无新根因证据立即停手，重核调用链与契约。
-4. **`--phase verified` 收口锁**：全新独立 `testing` 会话跑通 `AC` 与反例后，主会话回写 `task.md` 为 `verified` **必须跑通 `verify_feature.py --feature-dir <目录> --phase verified`（`exit 0`）方可交付**。
+
+每个单元结束时回读 task.md 和 AC，核对写集。多单元派发前后可用 `verify_feature.py --write-snapshot <snap.json> --repo-root .` 与 `--check-writes --repo-root . --since <snap.json> --allow <写集...>` 比对差量，可附 `--feature-dir <目录>`。正交写集派发干净子上下文，主会话单写 task.md。同一故障连续 2～3 次盲修仍无新证据时停止，重核调用链与契约。
 
 ## 实施与完成门槛
 
-| 检查点 | 准入/完成条件 |
+| 检查点 | 通过条件 |
 | --- | --- |
-| **Spec Gate** | 根本矛盾、`AC`、删减取舍、唯一写入者、契约签名与 `T1..Tn` 明确；异体四项审查通过；`--phase spec-gate` 通过；用户已批（`ready_to_implement`） |
-| **单元完成** | 行为/结构检查通过，已只读回读 `AC` 且写集无越界 |
-| **整体完成** | 主链路与最高风险反例经全新独立会话实跑通过，主会话回写 `verified` 后跑通 `--phase verified` |
+| Spec Gate | 范围、AC、契约、单元及其写入者明确；四项审查与 spec-gate 通过，用户已批 |
+| 单元 | 行为或结构验证通过，写集符合已批 AC |
+| 整体 | 全新独立会话实跑主路径和最高风险反例；主会话回写 verified 后执行 `verify_feature.py --feature-dir <目录> --phase verified`，退出 0 |
 
 ## 契约先行与分层验证
 

@@ -375,33 +375,58 @@ def project_root(feature: Path, phase: str) -> Path:
 
 
 AC_ID = re.compile(r"(?<![A-Za-z0-9_-])AC-?\d+(?![A-Za-z0-9_-])")
-EXIT_CODE = re.compile(r"(?:\bexit(?:[ _-]?code)?|退出(?:码)?)\s*(?:[:：=]|均?为)?\s*-?\d+", re.I)
+COMMAND = re.compile(r"`(?:[A-Za-z./][\w./=-]* [^`\n]+|\./[\w./-]+|pytest|make)`|\b(?:python3?|node|make|npm|pytest|curl|GET|POST) [\w./-]+")
+EXIT_CODE = re.compile(r"(?:^|[，,；;。`])\s*(?:exit(?:[ _-]?code)?|退出(?:码)?)\s*(?:[:：=]|均?为)?\s*(-?\d+)(?![\w.])", re.I)
+OBSERVED = re.compile(r"(?:^|[\s`，,；;。])(?:实测|观测(?:结果)?|实际(?:输出)?|输出|observed|stdout)\s*[:：=]?\s*([^，,；;。\n]+)", re.I)
+
+
+def concrete(value):
+  value = value.strip(" \t`，,；;。：:=")
+  return bool(re.search(r"\w", value)) and not re.fullmatch(
+    r"待(?:补充?|验证|执行|运行)|未(?:执行|验证|运行|观测|实测)|TBD|TODO|N/A|not run", value, re.I)
+
+
+def run_observed(record, expected):
+  codes = EXIT_CODE.findall(record)
+  if len(codes) != 1 or codes[0] not in expected:
+    return False
+  observation = OBSERVED.search(EXIT_CODE.sub("", record))
+  return bool(observation and concrete(observation[1]))
 
 
 def business_evidence(rows, criteria, report):
   approved = set(AC_ID.findall(criteria))
-  # Keep the command and outcome tied to the same AC. Report rows follow the verification template.
-  def executed(evidence):
-    # A report path or an exit code alone does not describe an invocation.
-    command = re.search(r"`(?:[A-Za-z./][\w./=-]* [^`\n]+|\./[\w./-]+|pytest|make)`|\b(?:python3?|node|make|npm|pytest|curl|GET|POST) [\w./-]+", evidence)
-    return command and EXIT_CODE.search(evidence)
+  expected_codes = {}
+  for line in criteria.splitlines():
+    ids = set(AC_ID.findall(line))
+    declared = re.search(r"\bexpected_exit=(-?\d+)\b", line)
+    if len(ids) == 1 and declared:
+      expected_codes[ids.pop()] = declared[1]
   for scope, status, evidence, *_ in rows:
     ids = approved.intersection(AC_ID.findall(scope))
     if _unq(status) != "通过" or not ids:
       continue
-    if executed(evidence):
+    expected = {expected_codes.get(ac, "0") for ac in ids}
+    if len(expected) != 1:
+      continue
+
+    def inline(record):
+      command = COMMAND.search(record)
+      return command and run_observed(record[:command.start()] + record[command.end():], expected)
+
+    if inline(evidence):
       return True
-    if "verification.md" in evidence:
-      for section in re.split(r"(?=^#{1,6} )", report, flags=re.M):
-        heading, _, prose = section.partition("\n")
-        if ids.intersection(AC_ID.findall(heading)) and executed(" ".join(
-            line for line in prose.splitlines() if not line.lstrip().startswith("|"))):
-          return True
+    if "verification.md" in evidence and not EXIT_CODE.search(evidence):
       for _, checks in _tables(report):
         for check in checks:
           if (len(check) == 5 and _unq(check[3]) == "通过" and ids.intersection(AC_ID.findall(check[0]))
-              and check[2].strip() and EXIT_CODE.search(check[4])):
+              and concrete(check[2]) and run_observed(check[4], expected)):
             return True
+      for section in re.split(r"(?=^#{1,6} )", report, flags=re.M):
+        heading, _, prose = section.partition("\n")
+        if ids.intersection(AC_ID.findall(heading)) and any(
+            inline(line) for line in prose.splitlines() if not line.lstrip().startswith("|")):
+          return True
   return False
 
 

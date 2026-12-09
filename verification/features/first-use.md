@@ -14,3 +14,5 @@ WORKFLOW_HOST=opencode python3 -B tests/live/test_first_use.py -v
 ## 旧地图与正式收口
 
 从仓根运行 `python3 -B -m unittest discover -s tests -p test_verify_feature.py`。预期旧验证 Skill 能在同一行引用功能索引、环境文档和命令。引用式和嵌套列表的真实链接通过，只有代码示例的索引退出 2。在途事项沿旧目录通过 verified，错误归属或缺少已批业务 AC 实跑证据时退出 2。
+
+3.3.0 的正式收口可用同一测试命令复验。对收据 AC 记录 `python receipt.py 2`、exit=0、实测 18 元可通过。删除观测或改为非预期 exit=1，直接记录和引用验收报告均须退出 2。负向用例在自身 AC 预先声明所需退出码。
