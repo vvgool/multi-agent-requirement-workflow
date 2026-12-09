@@ -249,6 +249,19 @@ def links_to(raw, base, target):
              for _, _, links in map_lines(raw) for _, link in links.values())
 
 
+def declares_companion(task):
+  names = {"spec.md", "verification.md"}
+  for original, _, links in map_lines(task):
+    if any(str(Path(dest)) in names for _, dest in links.values()):
+      return True
+    field = re.match(r"\s*(?:\*\*)?文档(?:\*\*)?\s*[:：](?:\*\*)?\s*(?:见\s*)?(.*)", original)
+    if field:
+      paths = re.split(r"[|｜、,，]", field[1])
+      if any(str(Path(_unq(p).partition("#")[0])) in names for p in paths):
+        return True
+  return False
+
+
 def map_pointer(root: Path, guide: Path) -> Path | None:
   if not guide.exists():
     return None
@@ -515,7 +528,7 @@ def verify_feature_dir(feature_dir: Path, phase: str, *, archive: bool = False) 
   _req((len(blk) == 1 and _unq(blk[0]) == "无") if phase == "verified" else (bool(blk) and bool(_unq(blk[0]))), "active_blocker_remaining" if phase == "verified" else "missing_blocker_field")
 
   sp = feature_dir / "spec.md"
-  cpx = sp.exists() or bool(re.search(r"(?<![A-Za-z0-9_./-])(?:\./)?(?:spec|verification)\.md(?![A-Za-z0-9_.-])", clean))
+  cpx = sp.exists() or (feature_dir / "verification.md").exists() or declares_companion(raw)
   vc = ""
   if not cpx:
     nc = re.sub(r"^[ \t]*#{1,6}[ \t]+本次请确认(?:\s.*)?$(?:\n(?!^[ \t]*#{1,2}[ \t]+).*)*", "", clean, flags=re.M)

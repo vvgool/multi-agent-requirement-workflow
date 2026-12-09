@@ -465,14 +465,29 @@ class VerifyFeatureGateTests(unittest.TestCase):
                     tasks="- [ ] T1 修改" if phase == "spec-gate" else "- [x] T1 修改",
                     table_rows="| AC-01 | 通过 | 文件已核对 |",
                 )
-                task.write_text(draft)
-                result = _run_cli("--feature-dir", str(feature), "--phase", phase)
-                self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertFalse(json.loads(result.stdout)["complex"])
-                task.write_text(draft + "\n- **文档**：`./spec.md`\n")
-                result = _run_cli("--feature-dir", str(feature), "--phase", phase)
-                self.assertEqual(result.returncode, 2)
-                self.assertEqual(json.loads(result.stderr)["error"], "missing_spec_md")
+                for note in (
+                    "本次只维护任务文件，无需另建 spec.md 或 verification.md。",
+                    "本次只维护 `task.md`，无需另建 `spec.md` 或 `verification.md`。",
+                    "- **文档**：`task.md`\n示例写法 `[规格](spec.md)`。",
+                    "见[业务说明](docs/spec.md)。",
+                ):
+                    with self.subTest(note=note):
+                        task.write_text(draft + "\n" + note)
+                        result = _run_cli("--feature-dir", str(feature), "--phase", phase)
+                        self.assertEqual(result.returncode, 0, result.stderr)
+                        self.assertFalse(json.loads(result.stdout)["complex"])
+                for declaration in (
+                    "- **文档**：`./spec.md`",
+                    "- **文档：** 见 `spec.md#目标`",
+                    "- **文档**：task.md ｜ verification.md",
+                    "见[验收报告](./verification.md#结果)。",
+                    "见[规格][s]。\n\n[s]: spec.md",
+                ):
+                    with self.subTest(declaration=declaration):
+                        task.write_text(draft + "\n" + declaration)
+                        result = _run_cli("--feature-dir", str(feature), "--phase", phase)
+                        self.assertEqual(result.returncode, 2)
+                        self.assertEqual(json.loads(result.stderr)["error"], "missing_spec_md")
 
     def test_complex_feature_spec_gate_delta_ranges_and_pending_req_approval(self):
         fdir = self.base / "complex-feature"
