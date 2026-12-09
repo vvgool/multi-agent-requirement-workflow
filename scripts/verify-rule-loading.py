@@ -279,7 +279,6 @@ def check(root: Path, baseline: Path = None, *, require_smaller: bool = False) -
     entry_lines = entry.splitlines()
     entry_bytes = len(entry.encode("utf-8"))
     assert len(entry_lines) <= MAX_ENTRY_LINES, f"entry_lines_exceeded: {len(entry_lines)}"
-    assert entry_bytes <= MAX_ENTRY_BYTES, f"entry_bytes_exceeded: {entry_bytes}"
     assert "```" not in entry, "entry_forbids_inline_code_blocks"
     assert not re.search(r"\]\((?:workflow|skills|agents|templates)/", entry), (
         "entry_forbids_consumer_relative_links"
@@ -323,7 +322,6 @@ def check(root: Path, baseline: Path = None, *, require_smaller: bool = False) -
         ["普通小修的例行回归", "执行相关测试"],
     ]), "missing_cache_command_policy: routes"
 
-    assert pkg_total_bytes <= MAX_PACKAGE_BYTES, f"package_bytes_exceeded: {pkg_total_bytes}"
 
     role = texts["skills/setup-requirement-workflow/assets/templates/role-body.md"]
     assert "framework_cache_missing" in role
@@ -524,6 +522,10 @@ def check(root: Path, baseline: Path = None, *, require_smaller: bool = False) -
         ),
     ]:
         assert f"]({pointer})" in body, f"professional_delegation_pointer_missing: {path}"
+
+    # Report the specific broken rule before an incidental size increase.
+    assert entry_bytes <= MAX_ENTRY_BYTES, f"entry_bytes_exceeded: {entry_bytes}"
+    assert pkg_total_bytes <= MAX_PACKAGE_BYTES, f"package_bytes_exceeded: {pkg_total_bytes}"
 
     before = (
         sum((baseline / p).stat().st_size for p in ENTRY_FILES)

@@ -19,7 +19,7 @@
 ## 单写归属与中断恢复
 
 1. **严格单写与差量核验**：
-   - 主会话单写 `task.md`，子角色只读。回写 verified 后跑 [verify_feature.py](../skills/acceptance-testing/scripts/verify_feature.py) `--phase verified`。
+   - 主会话单写 `task.md`，子角色只读。回写 verified 后跑 [verify_feature.py](../skills/acceptance-testing/scripts/verify_feature.py) `--phase verified --receipt`，随定稿移交同目录的 delivery-receipt.json。
    - 并行须接口固定且写集无交集。派发前后按[执行契约](execution-contract.md#长跑抗偏航与机械门禁)用快照核对写集和控制面。
    - 审查/验收默认只读业务源码；`verification.md` 同批仅一人写入（主会话或显式授权的 `testing-agent`）。
 2. **结构化终态返回**：

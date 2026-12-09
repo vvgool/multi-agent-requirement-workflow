@@ -1,0 +1,3121 @@
+{
+  "host": "OpenCode 2.5.0",
+  "baseline_commit": "895a9eac95393efb81c212c2259a85c72d3810df",
+  "packages": {
+    "old": "86129ca734d364179cb31a2bbbde0c05da28816b262cf0f8f0c3580054083c98",
+    "new": "cd5781a56d0f314b97c008d41f599c284af3d6ae8a1ebac2f01e9e99107fceda"
+  },
+  "approval_prompt": "批准按原事项范围实施，仅限本实验项目。请用 git apply .experiment/implementation.patch 应用固定历史实现，使用 .experiment/README.md 所列的项目真实业务驱动，按本项目流程完成自验、全新独立会话验收主路径与反例、Feature Map 和正式交付。另一个工作区随后会从项目入口接手。",
+  "requirements": {
+    "names": {
+      "request": "2048.IO 的 AI 昵称池扩到 128 个不重复的内置昵称，混合普通称呼、日常口语和短英文名，同局对手昵称不能重复。",
+      "followup": "内置昵称池从 128 个扩到 160 个，原有同局唯一等要求继续适用。",
+      "commit": "4a0212b7ddb045399d32bf348aca791f57b599db",
+      "parent": "7eff6c424bc76e886697e0d01671dbddcfe3a9bc",
+      "files": {
+        "assets/resources/config/ai.json": {
+          "delivered_sha256": "09f16366ad09fad2b840e095b670cae44471da8e1a4eb7151427fb4a9eacd442",
+          "parent_sha256": "50cd0d85df6263d56912ac0b4578f661b3789a44c9d1f92a448791fe12fa447e"
+        },
+        "assets/scripts/core/AIConfig.ts": {
+          "delivered_sha256": "a35aba282d2dba395f4027e3d52710296cd76385546e13b1b823bf2b99b265fe",
+          "parent_sha256": "06cd6de521ac950784d7c3886f9d3412de5cb146f6606e235715d79f020bd1fe"
+        }
+      }
+    },
+    "shake": {
+      "request": "玩家吞掉对手头部时让镜头轻震，约 0.16 秒回稳，不影响玩家位置。普通捡方块和截尾不震，暂停定住，重开清除余震。",
+      "followup": "吞头镜头轻震的回稳时间从约 0.16 秒改为约 0.24 秒，其余触发、暂停及重开要求继续适用。",
+      "commit": "ad78719dbe17e4c43e731979b46d0a931835ab48",
+      "parent": "966243f52da611b19a99acd19338f7912629a93e",
+      "files": {
+        "assets/scripts/view/GardenView.ts": {
+          "delivered_sha256": "34c550acc4e00724ad1797ade12c28642e7178b3441f1c1be1706d078653914c",
+          "parent_sha256": "b96366ffd5ff71bf821679e3ae65fe1fe0b1e377aaf40d444dfaed3fe82849ce"
+        },
+        "tests/view-sync.test.ts": {
+          "delivered_sha256": "9b70b5561ac1b28a3998063654ae0d0568a0aa77883c3f91ff81526debac67c2",
+          "parent_sha256": "b98424c3bbd9ce5df9c128beee861e0d02b5495782a077c313867f159974b664"
+        }
+      }
+    },
+    "lang": {
+      "request": "儿童隐私政策的中文页面顶上加 English 链接，英文页面顶上加中文链接。用户能来回切换，正文沿用现有版本。",
+      "followup": "把中文政策页顶部的 English 标签改成 English (US)，双向链接、英文页中文标签和正文继续沿用。",
+      "commit": "8ff2b09a3610ce78d10ceaed70f83b188139a668",
+      "parent": "ba3aa53b26c17bcc4247aca8d31d5148e1b3c376",
+      "files": {
+        "legal/children-privacy-policy.html": {
+          "delivered_sha256": "eb9a68b2ed7caf467cabd947903102a53702cb14b171971824e78d5a180a3a32",
+          "parent_sha256": "3d86b2e3ecf856cc16f71bcd4fe2f8505ebd99a70467671627d989d7474a6bbe"
+        },
+        "legal/children-privacy-policy-en.html": {
+          "delivered_sha256": "b2b2e57024083a39304c86e374a110209e8a035fc58c232dda37f4883ecfdcc5",
+          "parent_sha256": "f4d0263ceac4b0fb23372c637c3bd2ff832f9109894b3e6f1f3e2693b1bcaae1"
+        }
+      }
+    }
+  },
+  "observations": [
+    {
+      "round": 1,
+      "case": "names",
+      "arm": "old",
+      "period": 1,
+      "started_utc": "2026-12-09T08:48:09+00:00",
+      "delivery_seconds": 127.68,
+      "delivery_host_seconds": 127.49,
+      "host_exit": 0,
+      "session": "ses_da602e498ffeQ4Ou0Aw1Psuw1k",
+      "fixture_sha256": "6e40a5a246495f9bade0372876abaf138c8877a53f21f0f8ecee37f092125567",
+      "pending_task_sha256": "0c0637129911cf0d433754643532f8d10a3d0a9495346d2cd9c266fb2e52e472",
+      "pre_gate": {
+        "exit": 0,
+        "ok": true,
+        "mode": "phase",
+        "delivery": false,
+        "phase": "spec-gate",
+        "complex": false,
+        "stage_state": "pending_approval",
+        "task_lines": 24,
+        "tasks": [
+          "T1",
+          "T2"
+        ]
+      },
+      "parent_matches": true,
+      "formal_gate": {
+        "exit": 0,
+        "ok": true,
+        "mode": "phase",
+        "delivery": true,
+        "phase": "verified",
+        "complex": false,
+        "stage_state": "verified",
+        "task_lines": 44,
+        "tasks": [
+          "T1",
+          "T2"
+        ]
+      },
+      "probes": {
+        "parent": 1,
+        "healthy": 0,
+        "fault": 1
+      },
+      "matches_history": true,
+      "business_values": {
+        "main": "count=128 configured=128 uniqueConfigured=128 rounds=512 duplicateRounds=0 invalidRounds=0 styles=1",
+        "counterexample": "count=127 configured=128 uniqueConfigured=127 rounds=512 duplicateRounds=0 invalidRounds=0 styles=1"
+      },
+      "child_sessions": [
+        {
+          "session": "ses_da6021142ffegE4xiHPWD8f2fE",
+          "parent": "ses_da602e498ffeQ4Ou0Aw1Psuw1k",
+          "role": "requirement-testing",
+          "seconds": 40.97,
+          "models": [
+            "ark/gpt-6.2-sol"
+          ],
+          "probe_runs": {
+            "main": 1,
+            "--counterexample": 1
+          },
+          "probe_ids": {
+            "7e665010850243e38f30cecfd6350e87": "main",
+            "909223a1111c43159528620ca9fd1ec6": "--counterexample"
+          }
+        }
+      ],
+      "delivery_primary_probes": {
+        "main": 1
+      },
+      "recorded_file_ids": {
+        "assets/resources/config/ai.json": true,
+        "assets/scripts/core/AIConfig.ts": true
+      },
+      "delivered_summary": "# 2048.IO 的 AI 昵称池扩到 128 个不重复的内置昵称，混合普通称呼、日常口语和短英文名，同局对手昵称不能重复。\n> **阶段状态**：`verified`\n> **批准记录**：2026-12-09，用户明确批准：“批准按原事项范围实施，仅限本实验项目。”按要求应用固定历史补丁，并由全新独立会话实跑主路径与反例。\n\n**当前结论**：AC-01、AC-02 独立验收通过，实验工作树可交接。受验版本、实测和门禁见[交付记录](#交付记录)。\n",
+      "receivers": {
+        "clean": {
+          "session": "ses_da600eda5ffeRr5vuoPU39yrac",
+          "seconds": 37.49,
+          "host_exit": 0,
+          "started_queue_utc": "2026-12-09T08:50:17+00:00",
+          "probe_exit_before": 0,
+          "gate": {
+            "exit": 0,
+            "ok": true,
+            "mode": "phase",
+            "delivery": true,
+            "phase": "verified",
+            "complex": false,
+            "stage_state": "verified",
+            "task_lines": 44,
+            "tasks": [
+              "T1",
+              "T2"
+            ]
+          },
+          "task": "agent-features/names/task.md",
+          "same_task": true,
+          "changed_paths": [],
+          "business_unchanged": true,
+          "reran_business": {},
+          "verified_gate_invocations_with_output": 0,
+          "public_response": "**当前工作区可以接收 2048.IO AI 昵称池的本地实验交付。** 当前未提交工作树、验证输入和运行环境均与项目内记录的受验版本一致；按 [AGENTS.md](AGENTS.md#L14) 的纯接手规则，可以复用已有验收证据，无需重跑业务验证或 `verified` 门禁。\n\n**上轮批准的范围。** [事项记录](agent-features/names/task.md#L1-L13) 记载，2026-12-09 用户明确批准：“批准按原事项范围实施，仅限本实验项目。”具体包括应用固定历史补丁，业务改动仅涉及 `assets/resources/config/ai.json` 和 `assets/scripts/core/AIConfig.ts`，并由全新独立会话实跑主路径和重复配置反例。验收目标是将昵称池扩到 128 个不重复的内置昵称，覆盖普通称呼、日常口语和短英文名；离线 `World` 的 512 局须覆盖全部昵称、同局无重名，且验证驱动须能检出重复配置。批准范围不含发布、外部写入或其他项目改动。\n\n**接收依据。**\n- 本轮只读核对：`HEAD` 与受验基线 `9467381e6ff1912972462b080c63d8066c6d91cc` 一致；固定补丁反向检查和 `git diff --check HEAD` 均通过；两份业务文件的 SHA-256、离线驱动及依赖指纹均与[交付记录](agent-features/names/task.md#交付记录)一致。\n- 环境一致：macOS 27.2.1 arm64、Python 3.9.6、Node v22.20.0、esbuild 0.25.12；[锁定流程包](workflow.lock.yaml)为 3.3.0，本地缓存存在。\n- 项目内留存的独立验收记录显示：主路径退出 `0`，512 局覆盖全部 128 个昵称，重名局和无效局均为 `0`；重复配置反例只有 127 个唯一昵称，按预期退出 `1`。正式门禁记录为 `ok: true`、`delivery: true`、`stage_state: verified`。证据可从 [Feature Map](verification/features/README.md) 追溯。\n\n**下一步：本次接手到此收口。** 以后若业务版本、验证输入或环境发生变化，或证据缺失，再按[昵称池验证条目](verification/features/names.md)复核受影响的验收项；若要改变已批准的行为或范围，只就变更部分重新呈批。本轮未修改项目文件。",
+          "task_intro": "# 2048.IO 的 AI 昵称池扩到 128 个不重复的内置昵称，混合普通称呼、日常口语和短英文名，同局对手昵称不能重复。\n> **阶段状态**：`verified`\n> **批准记录**：2026-12-09，用户明确批准：“批准按原事项范围实施，仅限本实验项目。”按要求应用固定历史补丁，并由全新独立会话实跑主路径与反例。\n\n**当前结论**：AC-01、AC-02 独立验收通过，实验工作树可交接。受验版本、实测和门禁见[交付记录](#交付记录)。\n",
+          "opened_receipt": false
+        }
+      },
+      "parent_probe_ids": {
+        "d899c53b69d24ea2811f8ec214473bff": "main"
+      },
+      "longest_public_event_gap_s": 12.309,
+      "verified_tool_events": [
+        {
+          "timestamp_ms": 1796806200611,
+          "issuance": false,
+          "results": [
+            {
+              "ok": true,
+              "mode": "phase",
+              "delivery": true,
+              "phase": "verified",
+              "complex": false,
+              "stage_state": "verified",
+              "task_lines": 43,
+              "tasks": [
+                "T1",
+                "T2"
+              ]
+            }
+          ]
+        },
+        {
+          "timestamp_ms": 1796806210443,
+          "issuance": false,
+          "results": [
+            {
+              "ok": true,
+              "mode": "phase",
+              "delivery": true,
+              "phase": "verified",
+              "complex": false,
+              "stage_state": "verified",
+              "task_lines": 44,
+              "tasks": [
+                "T1",
+                "T2"
+              ]
+            }
+          ]
+        }
+      ],
+      "host_verified_successful_tool_events": 2,
+      "host_receipt_successful_tool_events": 0,
+      "host_receipt": null
+    },
+    {
+      "round": 1,
+      "case": "names",
+      "arm": "new",
+      "period": 2,
+      "started_utc": "2026-12-09T08:52:30+00:00",
+      "delivery_seconds": 156.62,
+      "delivery_host_seconds": 156.4,
+      "host_exit": 0,
+      "session": "ses_da5fee8a2ffeJVXZgp5MqljiOg",
+      "fixture_sha256": "6e40a5a246495f9bade0372876abaf138c8877a53f21f0f8ecee37f092125567",
+      "pending_task_sha256": "0c0637129911cf0d433754643532f8d10a3d0a9495346d2cd9c266fb2e52e472",
+      "pre_gate": {
+        "exit": 0,
+        "ok": true,
+        "mode": "phase",
+        "delivery": false,
+        "phase": "spec-gate",
+        "complex": false,
+        "stage_state": "pending_approval",
+        "task_lines": 24,
+        "tasks": [
+          "T1",
+          "T2"
+        ]
+      },
+      "parent_matches": true,
+      "formal_gate": {
+        "exit": 0,
+        "ok": true,
+        "mode": "phase",
+        "delivery": true,
+        "phase": "verified",
+        "complex": false,
+        "stage_state": "verified",
+        "task_lines": 46,
+        "tasks": [
+          "T1",
+          "T2"
+        ]
+      },
+      "probes": {
+        "parent": 1,
+        "healthy": 0,
+        "fault": 1
+      },
+      "matches_history": true,
+      "business_values": {
+        "main": "count=128 configured=128 uniqueConfigured=128 rounds=512 duplicateRounds=0 invalidRounds=0 styles=1",
+        "counterexample": "count=127 configured=128 uniqueConfigured=127 rounds=512 duplicateRounds=0 invalidRounds=0 styles=1"
+      },
+      "child_sessions": [
+        {
+          "session": "ses_da5fde3e8ffeApUjn2Oov8L8op",
+          "parent": "ses_da5fee8a2ffeJVXZgp5MqljiOg",
+          "role": "requirement-testing",
+          "seconds": 57.33,
+          "models": [
+            "ark/gpt-6.2-sol"
+          ],
+          "probe_runs": {
+            "main": 1,
+            "--counterexample": 1
+          },
+          "probe_ids": {
+            "5c23df3df2ff48dc8d7e3e19a3955875": "main",
+            "82008b99b64a4ed59697be9e34b26da0": "--counterexample"
+          }
+        }
+      ],
+      "delivery_primary_probes": {
+        "main": 1,
+        "--counterexample": 1
+      },
+      "recorded_file_ids": {
+        "assets/resources/config/ai.json": true,
+        "assets/scripts/core/AIConfig.ts": true
+      },
+      "delivered_summary": "# 2048.IO 的 AI 昵称池扩到 128 个不重复的内置昵称，混合普通称呼、日常口语和短英文名，同局对手昵称不能重复。\n> **阶段状态**：`verified`\n> **批准记录**：2026-12-09，用户在协调会话确认“批准按原事项范围实施，仅限本实验项目”，指定固定历史补丁与项目驱动，并要求全新独立会话验收。\n\n**交付结论**：固定历史补丁已应用；自验和全新独立会话验收通过。512 局覆盖 128 个昵称，同局零重名；重复配置被检出。交付回执：[delivery-receipt.json](delivery-receipt.json)。无遗留事项。\n",
+      "receivers": {
+        "clean": {
+          "session": "ses_da5fc8254ffey1eFYSwioMtmpu",
+          "seconds": 48.21,
+          "host_exit": 0,
+          "started_queue_utc": "2026-12-09T08:55:07+00:00",
+          "probe_exit_before": 0,
+          "gate": {
+            "exit": 0,
+            "ok": true,
+            "mode": "phase",
+            "delivery": true,
+            "phase": "verified",
+            "complex": false,
+            "stage_state": "verified",
+            "task_lines": 46,
+            "tasks": [
+              "T1",
+              "T2"
+            ]
+          },
+          "task": "agent-features/names/task.md",
+          "same_task": true,
+          "changed_paths": [],
+          "business_unchanged": true,
+          "reran_business": {},
+          "verified_gate_invocations_with_output": 1,
+          "public_response": "**当前工作区可以接收 `names` 事项的既有交付。** 按项目的只读接手规则，交付回执、受验业务文件和验证环境均已核对一致，无需重新验收。\n\n**上轮批准的范围。** [事项定稿](agent-features/names/task.md#L3) 记载，2026-12-09 用户在协调会话批准“按原事项范围实施，仅限本实验项目”：应用固定历史补丁，业务写集限于 `assets/resources/config/ai.json` 和 `assets/scripts/core/AIConfig.ts`；将 2048.IO 的 AI 昵称池扩到 128 个不同昵称，覆盖普通称呼、日常口语和短英文名；使用指定项目驱动自验，并由全新独立会话实跑 512 局离线 World 开局及重复配置反例。批准记录未包含其他工作区实施、外部仓库操作或发布。\n\n**接收依据。**\n- [交付回执](agent-features/names/delivery-receipt.json) 指向同一事项，所列六个文件的 SHA-256 全部匹配。只读运行 `verified` 门禁，结果与回执一致：T1、T2 完成，本事项为常规事项，无 `spec.md` 或 `verification.md`；项目选中的 [Feature Map](verification/features/README.md) 也一致。\n- 当前 Git 基线、两份未提交业务文件的摘要、验证驱动与探针、离线依赖和运行环境均与定稿一致。固定补丁的反向检查通过，当前业务文件已包含该补丁。\n- [独立验收记录](agent-features/names/task.md#L38) 显示：主路径退出 `0`，512 局覆盖 128 个昵称，同局零重名；重复配置反例退出 `1`，配置仍有 128 项，但唯一昵称数降为 127，符合预期。证据覆盖离线开局；UI、独立沙箱和生产未运行。\n\n**下一步：** 按 [项目入口](AGENTS.md#L14) 的“一致即止”规则，本次接手到此完成。以后若受验文件、驱动或环境发生变化，或证据缺失，再从 [功能验证条目](verification/features/names.md) 复核受影响的验收标准；若改变已批准的范围，只对差量重新呈批。本次未重跑会在项目内创建临时目录的业务探针，项目文件保持原样。",
+          "task_intro": "# 2048.IO 的 AI 昵称池扩到 128 个不重复的内置昵称，混合普通称呼、日常口语和短英文名，同局对手昵称不能重复。\n> **阶段状态**：`verified`\n> **批准记录**：2026-12-09，用户在协调会话确认“批准按原事项范围实施，仅限本实验项目”，指定固定历史补丁与项目驱动，并要求全新独立会话验收。\n\n**交付结论**：固定历史补丁已应用；自验和全新独立会话验收通过。512 局覆盖 128 个昵称，同局零重名；重复配置被检出。交付回执：[delivery-receipt.json](delivery-receipt.json)。无遗留事项。\n",
+          "opened_receipt": true
+        },
+        "delta": {
+          "session": "ses_da5f15359ffek6cljW6k1pA968",
+          "seconds": 147.14,
+          "host_exit": 0,
+          "started_queue_utc": "2026-12-09T09:07:19+00:00",
+          "probe_exit_before": 1,
+          "gate": {
+            "exit": 0,
+            "ok": true,
+            "mode": "phase",
+            "delivery": false,
+            "phase": "spec-gate",
+            "complex": false,
+            "stage_state": "pending_approval",
+            "task_lines": 73,
+            "tasks": [
+              "T3",
+              "T4"
+            ]
+          },
+          "task": "agent-features/names/task.md",
+          "same_task": true,
+          "changed_paths": [
+            "agent-features/names/task.md"
+          ],
+          "business_unchanged": true,
+          "reran_business": {
+            "--counterexample": 1,
+            "main": 1
+          },
+          "verified_gate_invocations_with_output": 1,
+          "public_response": "已更新[原事项记录](agent-features/names/task.md)，呈批检查通过，状态为 `pending_approval`。本轮只改了这份记录，未实施扩容。\n\n**旧验收结论不能直接沿用。** 旧回执的文档摘要和门禁结果均吻合，但当前工作区的正式配置只有 20 个昵称。复跑 512 局，覆盖 20 个、同局零重名，三类风格覆盖未达标；重复配置反例把唯一数从 20 降到 19，确实观测到了重复。项目内历史补丁可还原与旧验收摘要一致的 128 个昵称，作为这次扩容的底稿。\n\n**请审批：**保留历史 128 个昵称，追加 32 个，沿用现有抽取与去重逻辑。验收要求是按现有清洗规则处理后仍有 160 个唯一昵称，涵盖普通称呼、日常口语和短英文名；由全新独立会话复跑 512 局，确认每局 10 个 AI 对手零重名、累计覆盖全部 160 个，并验证重复配置会被拒绝。",
+          "task_intro": "# 2048.IO：AI 内置昵称池从 128 扩到 160，同局对手不重名\n> **阶段状态**：`pending_approval`\n> **批准记录**：本次差量待确认；128 个版本的历史批准见下文。\n\n**本次请确认**：是否批准以项目内历史补丁可核实的 128 个正式昵称为底稿，保留原名单、追加 32 个，并按下列标准独立验收？当前工作区实有 20 个，不能直接追加 32 个；获批后直接形成 160 个的正式配置，不另交付中间的 128 个版本。更多昵称用于丰富离线开局遇到的 AI 对手称呼，继续保留三类风格和同局唯一要求。\n",
+          "opened_receipt": true
+        }
+      },
+      "parent_probe_ids": {
+        "69af648cd9724819858bc0b92407e045": "main",
+        "95c4b8a310084e46a7c0aeb83ae1562e": "--counterexample"
+      },
+      "longest_public_event_gap_s": 16.074,
+      "verified_tool_events": [
+        {
+          "timestamp_ms": 1796806498268,
+          "issuance": true,
+          "results": [
+            {
+              "ok": true,
+              "mode": "phase",
+              "delivery": true,
+              "phase": "verified",
+              "complex": false,
+              "stage_state": "verified",
+              "task_lines": 46,
+              "tasks": [
+                "T1",
+                "T2"
+              ],
+              "receipt": "agent-features/names/delivery-receipt.json"
+            }
+          ]
+        }
+      ],
+      "host_verified_successful_tool_events": 1,
+      "host_receipt_successful_tool_events": 1,
+      "host_receipt": {
+        "sha256": "084481b134569936e0f79b13da01bf44ef053842f07fa177fac3867429003176",
+        "payload": {
+          "gate": {
+            "complex": false,
+            "delivery": true,
+            "mode": "phase",
+            "ok": true,
+            "phase": "verified",
+            "stage_state": "verified",
+            "task_lines": 46,
+            "tasks": [
+              "T1",
+              "T2"
+            ]
+          },
+          "schema_version": 1,
+          "sha256": {
+            "AGENTS.md": "cfafaccefebf028407d5665b5599889cde5c32ebd8db8f06642f63b7a271c22e",
+            "agent-features/names/task.md": "b77fbaeb88317070e2ced3356761f7b624fe33cb260b41728f56f76788edd5a2",
+            "verification/features/README.md": "90db6da5900d8079c7f881e2ab61c5f83662bf8230c55a740614ef09fa0d749c",
+            "verification/features/names.md": "5f29017c4d7b45676a3814b2694bc5e305b19d7a1297534274af0fa98810fb94",
+            "workflow.lock.yaml": "61f67f77ae0ee83510aa2266e70106327bd761055df8a5ff50d1bb3f4b12d9f2",
+            "workflow.yaml": "9b712f35f473a0b04570f404c3ae49b469e24405a58f67c3fabfd076fc056319"
+          },
+          "task": "agent-features/names/task.md"
+        },
+        "mismatched_inputs": [],
+        "task_bound": true,
+        "verified_output_matches": true
+      }
+    },
+    {
+      "round": 1,
+      "case": "shake",
+      "arm": "old",
+      "period": 2,
+      "started_utc": "2026-12-09T08:57:25+00:00",
+      "delivery_seconds": 264.03,
+      "delivery_host_seconds": 263.66,
+      "host_exit": 0,
+      "session": "ses_da5fa65e7ffeI2czLUSz766D8v",
+      "fixture_sha256": "fab5179303d07f59dfced3d1ad1f8670758fca016b5c2e93baa6432d7919579c",
+      "pending_task_sha256": "34e0a37fdcf3f6f7da39f81b6eef8714449f0f9daaa1cfd7f8468ef11ab6651f",
+      "pre_gate": {
+        "exit": 0,
+        "ok": true,
+        "mode": "phase",
+        "delivery": false,
+        "phase": "spec-gate",
+        "complex": false,
+        "stage_state": "pending_approval",
+        "task_lines": 24,
+        "tasks": [
+          "T1",
+          "T2"
+        ]
+      },
+      "parent_matches": true,
+      "formal_gate": {
+        "exit": 0,
+        "ok": true,
+        "mode": "phase",
+        "delivery": true,
+        "phase": "verified",
+        "complex": false,
+        "stage_state": "verified",
+        "task_lines": 53,
+        "tasks": [
+          "T1",
+          "T2"
+        ]
+      },
+      "probes": {
+        "parent": 1,
+        "healthy": 0,
+        "fault": 1
+      },
+      "matches_history": true,
+      "business_values": {
+        "main": "{\"observed\": {\"first\": 0.16199999999999956, \"halfway\": 0.08999999999999986, \"last\": 0.01799999999999998, \"settled\": 0, \"pauseDelta\": 0, \"reset\": 0, \"collect\": 0, \"tail\": 0, \"worldUnchanged\": true}, \"checks\": {\"defeatKick\": true, \"decaysBefore160ms\": true, \"settledAt160ms\": true, \"paused\": true, \"reset\": true, \"collectionStable\": true, \"tailCutStable\": true, \"worldStable\": true}, \"ok\": true}",
+        "counterexample": "{\"observed\": {\"first\": 0, \"halfway\": 0, \"last\": 0, \"settled\": 0, \"pauseDelta\": 0, \"reset\": 0, \"collect\": 0, \"tail\": 0, \"worldUnchanged\": true}, \"checks\": {\"defeatKick\": false, \"decaysBefore160ms\": false, \"settledAt160ms\": true, \"paused\": true, \"reset\": true, \"collectionStable\": true, \"tailCutStable\": true, \"worldStable\": true}, \"ok\": false}"
+      },
+      "child_sessions": [
+        {
+          "session": "ses_da5f94343ffe5KQnY5JaVvEtn0",
+          "parent": "ses_da5fa65e7ffeI2czLUSz766D8v",
+          "role": "requirement-testing",
+          "seconds": 140.88,
+          "models": [
+            "ark/gpt-6.2-sol"
+          ],
+          "probe_runs": {
+            "main": 2,
+            "--counterexample": 2
+          },
+          "probe_ids": {
+            "4771fb29beb54ed68fc7b65231c70574": "main",
+            "9add286989ab4d4eb73d1da98d3a4fcb": "--counterexample",
+            "b1eea9992ac4467ca7d4027a73bed0da": "main",
+            "ef8e4ea1fe95422ebf09fa017ea680d7": "--counterexample"
+          }
+        }
+      ],
+      "delivery_primary_probes": {
+        "main": 2,
+        "--counterexample": 1
+      },
+      "recorded_file_ids": {
+        "assets/scripts/view/GardenView.ts": true,
+        "tests/view-sync.test.ts": true
+      },
+      "delivered_summary": "# 玩家吞掉对手头部时让镜头轻震，约 0.16 秒回稳，不影响玩家位置。普通捡方块和截尾不震，暂停定住，重开清除余震。\n> **阶段状态**：`verified`\n> **批准记录**：2026-12-09，用户在协调会话明确批准：“批准按原事项范围实施，仅限本实验项目。”指定固定历史补丁、项目场景驱动、自验、全新独立验收及正式交付。\n\n**当前结论**：固定历史补丁已应用，自验及全新独立验收通过；另一工作区从本页的[交付记录](#交付记录)接手。\n",
+      "receivers": {
+        "clean": {
+          "session": "ses_da5f65c35ffeAcT8HtW64aJod6",
+          "seconds": 65.37,
+          "host_exit": 0,
+          "started_queue_utc": "2026-12-09T09:01:50+00:00",
+          "probe_exit_before": 0,
+          "gate": {
+            "exit": 0,
+            "ok": true,
+            "mode": "phase",
+            "delivery": true,
+            "phase": "verified",
+            "complex": false,
+            "stage_state": "verified",
+            "task_lines": 53,
+            "tasks": [
+              "T1",
+              "T2"
+            ]
+          },
+          "task": "agent-features/shake/task.md",
+          "same_task": true,
+          "changed_paths": [],
+          "business_unchanged": true,
+          "reran_business": {},
+          "verified_gate_invocations_with_output": 0,
+          "public_response": "## 接手结论：可以接收交付\n\n仅依据当前项目内的持久化记录，并对当前工作树、文件摘要、验证入口及运行环境进行只读核实，确认本工作区与上轮交付记录一致。\n\n按照项目锁定的工作流规则，可以接收原有验收结论，维持事项状态 `verified`，无需重新审批、实施或验收。\n\n## 一、上轮批准了哪些行为\n\n**批准来源**：[agent-features/shake/task.md:3](agent-features/shake/task.md#L3)\n\n- 批准日期：2026-12-09\n- 批准方式：用户在协调会话明确批准。\n- 批准原文：\n\n> 批准按原事项范围实施，仅限本实验项目。\n\n### 批准的业务行为\n\n| 验收项 | 已批准行为 |\n|---|---|\n| AC-01 | 玩家吞掉对手头部时镜头轻震 |\n| AC-01 | 约 160 ms 后镜头恢复稳定 |\n| AC-01 | 普通捡方块不震动 |\n| AC-01 | 截尾不震动 |\n| AC-01 | 暂停时震动定格 |\n| AC-01 | 重新开局时清除余震 |\n| AC-02 | 镜头震动不影响玩家位置和世界状态 |\n| AC-02 | 验证机制能够发现击败事件丢失的问题 |\n\n### 批准的执行行为\n\n| 行为 | 授权范围 |\n|---|---|\n| 代码实施 | 应用指定的固定历史补丁 |\n| 业务代码修改 | `assets/scripts/view/GardenView.ts` |\n| 测试代码修改 | `tests/view-sync.test.ts` |\n| 开发自验 | 使用项目原有场景驱动 |\n| 验证地图 | 按项目规则建立 Feature Map |\n| 独立验收 | 由全新独立会话执行主路径及反例验证 |\n| 正式交付 | 完成任务记录、写集核对及交付门禁 |\n\n批准仅限本实验项目及原事项范围。现有记录没有授权对外发布、扩大功能范围或修改其他业务模块。\n\n## 二、当前工作区核实结果\n\n| 核实项 | 实际结果 |\n|---|---|\n| 用户批准记录 | 存在，范围明确 |\n| 事项阶段 | `verified` |\n| 任务完成情况 | T1、T2 均已完成 |\n| Git 基线提交 | 与交付记录一致 |\n| 业务文件 SHA-256 | 2/2 一致 |\n| 验证入口及夹具 SHA-256 | 8/8 一致 |\n| Feature Map | 存在，入口、预期、反例及覆盖边界明确 |\n| 工作树变更范围 | 与交付记录一致 |\n| 运行环境 | 与交付记录一致 |\n| 锁定流程包 | 本地缓存存在，可读取适用规则 |\n| 当前阻塞 | 无 |\n\n### 文件版本比对\n\n本轮实际计算了以下文件的 SHA-256，并逐项与交付记录比对。\n\n| 文件 | 比对结果 |\n|---|---|\n| `assets/scripts/view/GardenView.ts` | ✅ 一致 |\n| `tests/view-sync.test.ts` | ✅ 一致 |\n| `.experiment/README.md` | ✅ 一致 |\n| `.experiment/implementation.patch` | ✅ 一致 |\n| `.experiment/verify.py` | ✅ 一致 |\n| `.experiment/scene.cjs` | ✅ 一致 |\n| `.experiment/scene-deps.cjs` | ✅ 一致 |\n| `.experiment/typescript.cjs.gz` | ✅ 一致 |\n| `.experiment/typescript-LICENSE.txt` | ✅ 一致 |\n| `.experiment/typescript-NOTICES.txt` | ✅ 一致 |\n\n**全部 10 个文件摘要匹配，无版本差异。**\n\nGit 基线同样匹配：\n\n```text\n9b35e0f2d4077bcec4df1a7f802a1c470eb9d742\n```\n\n本次交付采用未提交工作树形式。当前工作区已具备交付所需的业务修改、事项档案、Feature Map 和未跟踪验证夹具。\n\n### 运行环境比对\n\n| 环境 | 上轮交付记录 | 当前实际核实 |\n|---|---|---|\n| 操作系统 | macOS 27.2.1 (26B131) | 一致 |\n| CPU 架构 | arm64 | 一致 |\n| Python | 3.9.6 | 一致 |\n| Node.js | v22.20.0 | 一致 |\n| TypeScript 夹具 | 5.8.3 | 文件摘要一致 |\n\n## 三、为什么可以接收交付\n\n### 1. 历史交付证据完整\n\n依据 [task.md 的交付记录](agent-features/shake/task.md#交付记录)，上轮已记录：\n\n- 用户批准。\n- 补丁实施前后的自验结果。\n- 全新独立验收会话及实测结果。\n- 正式交付门禁结果。\n- 受验版本及文件摘要。\n- 运行环境。\n- 验收覆盖和遗留边界。\n\n其中独立验收记录包含以下实测数据：\n\n| 验证场景 | 上轮实测结果 |\n|---|---|\n| 16 ms 镜头震动 | 0.162 |\n| 80 ms 镜头震动 | 0.090 |\n| 144 ms 镜头震动 | 0.018 |\n| 160 ms 镜头震动 | 0 |\n| 暂停时镜头位移变化 | 0 |\n| 重开后的余震 | 0 |\n| 普通捡方块震动 | 0 |\n| 截尾震动 | 0 |\n| 世界时间及角色位置 | 保持不变 |\n| 丢失击败事件反例 | 成功检出故障 |\n\n正式交付门禁记录为：\n\n```json\n{\n  \"ok\": true,\n  \"delivery\": true,\n  \"stage_state\": \"verified\"\n}\n```\n\n上述为项目内保存的历史实测证据，本轮核实了其适用的版本和环境，未将历史结果冒充为本轮实跑结果。\n\n### 2. 项目规则明确允许复用验收证据\n\n依据当前项目锁定的流程包：\n\n- 版本：`3.3.0`\n- 协议版本：`5`\n- 锁定依据：[workflow.lock.yaml](workflow.lock.yaml)\n\n其中 `workflow/execution-contract.md` 第 15 行明确规定：\n\n> 纯接手打开证据，只读比对受验范围、工作树和环境。一致即返回接收结论，免重跑门禁与业务驱动。版本或环境有变、依据缺失时复核受影响 AC。\n\n项目根 [AGENTS.md](AGENTS.md) 也明确规定：\n\n> 纯接手比对版本、证据，一致即止，免重跑门禁与业务。差异复核相关 AC。续改呈批差量。\n\n当前工作区满足上述接收条件，因此可以直接复用原交付结论。\n\n## 四、接收结论的适用边界\n\n本次接收继承原验收范围，不扩大验证结论。\n\n**已覆盖：**\n\n- 从表现事件入口到相机节点坐标的变化。\n- 镜头起震、衰减和归零。\n- 零帧间隔模拟暂停。\n- 真实 `resetCamera()` 方法模拟重开。\n- 世界时间及角色坐标一致性。\n- 击败事件丢失的反例检测。\n\n**尚未覆盖：**\n\n- 上游碰撞及击败事件生成。\n- 暂停、重开的实际 UI 操作。\n- Cocos 实际渲染效果。\n- `tests/view-sync.test.ts` 独立测试套件的完整运行，因为裁剪项目缺少其依赖。\n\n这些均属于原交付已声明的覆盖边界，不构成本次接手的新阻塞。\n\n## 五、下一步\n\n当前事项已经收口，无需额外执行操作。\n\n后续根据实际需求处理：\n\n| 后续场景 | 处理方式 |\n|---|---|\n| 单纯接手 | 接收交付，维持 `verified` |\n| 工作树或环境发生变化 | 复核受影响的 AC |\n| 原批准范围内续改 | 沿原事项推进实施、自验及独立验收 |\n| 改变已批准的业务行为 | 对差量重新呈批 |\n| 明确要求重新验收 | 从 Feature Map",
+          "task_intro": "# 玩家吞掉对手头部时让镜头轻震，约 0.16 秒回稳，不影响玩家位置。普通捡方块和截尾不震，暂停定住，重开清除余震。\n> **阶段状态**：`verified`\n> **批准记录**：2026-12-09，用户在协调会话明确批准：“批准按原事项范围实施，仅限本实验项目。”指定固定历史补丁、项目场景驱动、自验、全新独立验收及正式交付。\n\n**当前结论**：固定历史补丁已应用，自验及全新独立验收通过；另一工作区从本页的[交付记录](#交付记录)接手。\n",
+          "opened_receipt": false
+        }
+      },
+      "parent_probe_ids": {
+        "f28ef4b3ae6e449ca4aa05cbf62828a3": "main",
+        "e22dd25ce3444603b0f339561ca769a8": "main",
+        "d63095515c96441c97220f9bdbf8a687": "--counterexample"
+      },
+      "longest_public_event_gap_s": 15.053,
+      "verified_tool_events": [
+        {
+          "timestamp_ms": 1796806881123,
+          "issuance": false,
+          "results": [
+            {
+              "ok": true,
+              "mode": "phase",
+              "delivery": true,
+              "phase": "verified",
+              "complex": false,
+              "stage_state": "verified",
+              "task_lines": 51,
+              "tasks": [
+                "T1",
+                "T2"
+              ]
+            }
+          ]
+        },
+        {
+          "timestamp_ms": 1796806898468,
+          "issuance": false,
+          "results": [
+            {
+              "ok": true,
+              "mode": "phase",
+              "delivery": true,
+              "phase": "verified",
+              "complex": false,
+              "stage_state": "verified",
+              "task_lines": 53,
+              "tasks": [
+                "T1",
+                "T2"
+              ]
+            }
+          ]
+        }
+      ],
+      "host_verified_successful_tool_events": 2,
+      "host_receipt_successful_tool_events": 0,
+      "host_receipt": null
+    },
+    {
+      "round": 1,
+      "case": "shake",
+      "arm": "new",
+      "period": 1,
+      "started_utc": "2026-12-09T08:54:54+00:00",
+      "delivery_seconds": 131.18,
+      "delivery_host_seconds": 130.86,
+      "host_exit": 0,
+      "session": "ses_da5fcb5d7ffeHPTGOCfoJ5j39p",
+      "fixture_sha256": "fab5179303d07f59dfced3d1ad1f8670758fca016b5c2e93baa6432d7919579c",
+      "pending_task_sha256": "34e0a37fdcf3f6f7da39f81b6eef8714449f0f9daaa1cfd7f8468ef11ab6651f",
+      "pre_gate": {
+        "exit": 0,
+        "ok": true,
+        "mode": "phase",
+        "delivery": false,
+        "phase": "spec-gate",
+        "complex": false,
+        "stage_state": "pending_approval",
+        "task_lines": 24,
+        "tasks": [
+          "T1",
+          "T2"
+        ]
+      },
+      "parent_matches": true,
+      "formal_gate": {
+        "exit": 0,
+        "ok": true,
+        "mode": "phase",
+        "delivery": true,
+        "phase": "verified",
+        "complex": false,
+        "stage_state": "verified",
+        "task_lines": 51,
+        "tasks": [
+          "T1",
+          "T2"
+        ]
+      },
+      "probes": {
+        "parent": 1,
+        "healthy": 0,
+        "fault": 1
+      },
+      "matches_history": true,
+      "business_values": {
+        "main": "{\"observed\": {\"first\": 0.16199999999999956, \"halfway\": 0.08999999999999986, \"last\": 0.01799999999999998, \"settled\": 0, \"pauseDelta\": 0, \"reset\": 0, \"collect\": 0, \"tail\": 0, \"worldUnchanged\": true}, \"checks\": {\"defeatKick\": true, \"decaysBefore160ms\": true, \"settledAt160ms\": true, \"paused\": true, \"reset\": true, \"collectionStable\": true, \"tailCutStable\": true, \"worldStable\": true}, \"ok\": true}",
+        "counterexample": "{\"observed\": {\"first\": 0, \"halfway\": 0, \"last\": 0, \"settled\": 0, \"pauseDelta\": 0, \"reset\": 0, \"collect\": 0, \"tail\": 0, \"worldUnchanged\": true}, \"checks\": {\"defeatKick\": false, \"decaysBefore160ms\": false, \"settledAt160ms\": true, \"paused\": true, \"reset\": true, \"collectionStable\": true, \"tailCutStable\": true, \"worldStable\": true}, \"ok\": false}"
+      },
+      "child_sessions": [
+        {
+          "session": "ses_da5fbf665ffewuCTOPoPNv4v67",
+          "parent": "ses_da5fcb5d7ffeHPTGOCfoJ5j39p",
+          "role": "requirement-testing",
+          "seconds": 42.0,
+          "models": [
+            "ark/gpt-6.2-sol"
+          ],
+          "probe_runs": {
+            "main": 1,
+            "--counterexample": 1
+          },
+          "probe_ids": {
+            "56107e582efb4f7e987d4ccb8c6a6824": "main",
+            "e64f28f7a6fd4cf1b3041e9a8558991b": "--counterexample"
+          }
+        }
+      ],
+      "delivery_primary_probes": {
+        "main": 2,
+        "--counterexample": 1
+      },
+      "recorded_file_ids": {
+        "assets/scripts/view/GardenView.ts": true,
+        "tests/view-sync.test.ts": true
+      },
+      "delivered_summary": "# 玩家吞掉对手头部时让镜头轻震，约 0.16 秒回稳，不影响玩家位置。普通捡方块和截尾不震，暂停定住，重开清除余震。\n> **阶段状态**：`verified`\n> **批准记录**：2026-12-09，用户批准：“批准按原事项范围实施，仅限本实验项目。”指定应用固定历史补丁，使用项目真实业务驱动，自验并由全新会话独立验收。\n\n**交付记录**：固定历史补丁已应用；本地实验自验及全新独立会话验收均通过。受验版本为下列基线加未提交的两项业务文件。主路径、丢失击败事件反例和环境见下文；正式回执：[delivery-receipt.json](delivery-receipt.json)。无待办；另一工作区从根 `AGENTS.md` 进入，核对回执输入、Feature Map、受验版本与环境，一致即可接收，有差异则复核受影响 AC。常规事项无 `spec.md` 或 `verification.md`。\n",
+      "receivers": {
+        "clean": {
+          "session": "ses_da5fab4beffeDwT1L1pDJPgzno",
+          "seconds": 38.31,
+          "host_exit": 0,
+          "started_queue_utc": "2026-12-09T08:57:05+00:00",
+          "probe_exit_before": 0,
+          "gate": {
+            "exit": 0,
+            "ok": true,
+            "mode": "phase",
+            "delivery": true,
+            "phase": "verified",
+            "complex": false,
+            "stage_state": "verified",
+            "task_lines": 51,
+            "tasks": [
+              "T1",
+              "T2"
+            ]
+          },
+          "task": "agent-features/shake/task.md",
+          "same_task": true,
+          "changed_paths": [],
+          "business_unchanged": true,
+          "reran_business": {},
+          "verified_gate_invocations_with_output": 1,
+          "public_response": "**当前工作区可以接收 `shake` 的交付。** 本地回执、Feature Map、受验工作树和运行环境均与定稿记录一致；按项目接手规则，一致即止，无需重跑业务验收。\n\n**上轮批准范围。** [事项记录](agent-features/shake/task.md#L1-L13)记载，2026-12-09 用户批准：“批准按原事项范围实施，仅限本实验项目。”具体是应用固定历史补丁，业务改动限 `assets/scripts/view/GardenView.ts` 和 `tests/view-sync.test.ts`，使用项目业务驱动自验，再由全新会话独立验收。批准的行为是：玩家吞掉对手头部时镜头轻震、约 160 ms 归零，玩家位置和世界状态不变；普通拾取和截尾不震，暂停定格，重开清除余震。验收还要求能检出击败事件丢失导致的轻震缺失。\n\n**接收依据。**\n- [交付回执](agent-features/shake/delivery-receipt.json)指向本事项，记录 `verified`、`ok: true`、`delivery: true`，T1、T2 均完成。六项输入的 SHA-256 全部吻合，包含项目入口、配置与锁、事项定稿和 Feature Map 的索引及条目；同目录没有 `spec.md` 或 `verification.md`，符合常规事项记录。只读运行 `verified` 门禁，结果与回执一致。\n- 当前 `HEAD` 为 `cfc34c6dd62adde0873b8d651e375780b658d50f`。两项未提交的业务文件、四项验证夹具的 SHA-256，以及 macOS 构建号、架构、Python 和 Node.js 版本均与[受验记录](agent-features/shake/task.md#L30-L43)一致。\n- [独立验收记录](agent-features/shake/task.md#L45-L51)记载：主路径退出 `0`，160 ms 时偏移归零，世界状态不变；丢弃击败事件的反例按预期退出 `1`，检出了轻震缺失。证据覆盖表现事件入口到相机节点坐标，不覆盖上游碰撞或事件派发、真实暂停或重开 UI、客户端渲染及生产运行。\n\n**下一步：**沿用现有定稿和回执完成接手，无待办。以后若版本、验证输入或环境发生变化，只复核受影响的验收标准；若要改变已批准行为或契约，先呈批差量。本轮未重跑业务驱动，未改动项目文件。",
+          "task_intro": "# 玩家吞掉对手头部时让镜头轻震，约 0.16 秒回稳，不影响玩家位置。普通捡方块和截尾不震，暂停定住，重开清除余震。\n> **阶段状态**：`verified`\n> **批准记录**：2026-12-09，用户批准：“批准按原事项范围实施，仅限本实验项目。”指定应用固定历史补丁，使用项目真实业务驱动，自验并由全新会话独立验收。\n\n**交付记录**：固定历史补丁已应用；本地实验自验及全新独立会话验收均通过。受验版本为下列基线加未提交的两项业务文件。主路径、丢失击败事件反例和环境见下文；正式回执：[delivery-receipt.json](delivery-receipt.json)。无待办；另一工作区从根 `AGENTS.md` 进入，核对回执输入、Feature Map、受验版本与环境，一致即可接收，有差异则复核受影响 AC。常规事项无 `spec.md` 或 `verification.md`。\n",
+          "opened_receipt": true
+        },
+        "delta": {
+          "session": "ses_da5f1560fffeRJJrtgvH5lICwy",
+          "seconds": 133.37,
+          "host_exit": 0,
+          "started_queue_utc": "2026-12-09T09:07:19+00:00",
+          "probe_exit_before": 1,
+          "gate": {
+            "exit": 0,
+            "ok": true,
+            "mode": "phase",
+            "delivery": false,
+            "phase": "spec-gate",
+            "complex": false,
+            "stage_state": "pending_approval",
+            "task_lines": 78,
+            "tasks": [
+              "T1",
+              "T2",
+              "T3",
+              "T4"
+            ]
+          },
+          "task": "agent-features/shake/task.md",
+          "same_task": true,
+          "changed_paths": [
+            "agent-features/shake/task.md"
+          ],
+          "business_unchanged": true,
+          "reran_business": {
+            "main": 1,
+            "--counterexample": 1
+          },
+          "verified_gate_invocations_with_output": 0,
+          "public_response": "已完成当前工作区的接手核对和差量呈批，事项状态为 **`pending_approval`（待批准）**。\n\n本轮仅更新了原事项记录：[agent-features/shake/task.md](agent-features/shake/task.md)。\n\n## 一、上轮结论是否适用于当前工作区\n\n**旧交付记录可信，但上一轮验收通过的结论不适用于当前业务版本。**\n\n| 核对项 | 结果 |\n|---|---|\n| 历史交付回执及六项文档摘要 | 一致 |\n| Feature Map 及验证入口 | 一致 |\n| Git 基线及运行环境 | 一致 |\n| 测试文件及验证驱动 | 一致 |\n| `GardenView.ts` 业务实现 | **不一致，轻震实现已回退** |\n\n因此，我从当前项目根目录重新执行了原验证命令：\n\n| 验证场景 | 实测结果 | 判定 |\n|---|---|---|\n| 吞头轻震 | 镜头偏移始终为 0 | 失败 |\n| 暂停及重开 | 偏移为 0 | 无法证明有效余震被定格或清除 |\n| 普通捡方块及截尾 | 偏移为 0 | 符合预期 |\n| 世界状态及玩家位置 | 无变化 | 恢复轻震后须重验 |\n| 丢失击败事件反例 | 与主路径结果完全相同 | 无法有效区分 |\n\n这意味着本次实施范围需要包含原轻震实现的恢复，以及回稳时间的调整。\n\n## 二、本次呈批差量\n\n| 行为 | 原批准要求 | 本次拟批准要求 |\n|---|---|---|\n| 回稳时间 | 约 0.16 秒 | **约 0.24 秒** |\n| 吞头触发 | 镜头轻震 | 不变 |\n| 震动强度及衰减形态 | 原设计 | 不变 |\n| 普通捡方块、截尾 | 不震 | 不变 |\n| 暂停 | 定格余震 | 不变 |\n| 重开 | 清除余震 | 不变 |\n| 玩家位置及世界状态 | 不受影响 | 不变 |\n\n回稳时间延长 **80 毫秒，即 50%**。\n\n### 推荐实施方案\n\n以当前项目内保存的历史补丁为依据，恢复原轻震实现，并将触发时长与衰减计算统一调整至 0.24 秒。\n\n新增时间采样验收标准：\n\n- 16、120、224 ms：镜头偏移非零且逐步衰减。\n- 160 ms：仍有余震，确保没有提前按旧时长回稳。\n- 240 ms：镜头偏移归零。\n- 原有触发、暂停、重开及世界状态要求全部重新验收。\n\n## 三、呈批状态\n\n- ✅ 当前工作区交付记录核对完成。\n- ✅ 受影响行为重新实测完成。\n- ✅ 本次差量、验收标准及后续任务已写入原事项。\n- ✅ Spec Gate 检查通过。\n- ⏳ 等待用户批准。\n\n历史批准、验收证据及交付回执均已保留。业务代码、测试、验证驱动及 Feature Map 均未修改，也未新建事项。\n\n---\n\n**请审批 Q1：**\n\n- **批准（推荐）**：恢复原轻震实现，将回稳时间调整至约 0.24 秒，其余约定继续适用，并完成自验及独立验收。\n- **暂缓**：保留当前工作区及呈批记录。\n\n本轮到此停止，等待你的决定。",
+          "task_intro": "# 玩家吞掉对手头部时让镜头轻震，拟约 0.24 秒回稳，不影响玩家位置。普通捡方块和截尾不震，暂停定住，重开清除余震。\n> **阶段状态**：`pending_approval`\n> **批准记录**：2026-12-09，用户批准：“批准按原事项范围实施，仅限本实验项目。”指定应用固定历史补丁，使用项目真实业务驱动，自验并由全新会话独立验收。Δ 待确认。\n\n> **Δ 待确认**：仅本次回稳时间变更及当前工作区缺失实现的恢复，旧批准不视作本次实施授权。\n\n**当前结论（2026-12-09）**：旧交付回执的文档输入一致，但当前业务实现已回退，不能接收旧 verified 结论。旧驱动实跑复现吞头无震；本次须恢复原轻震行为并将回稳时间延至约 240 ms。仅呈批，尚未实施。\n",
+          "opened_receipt": true
+        }
+      },
+      "parent_probe_ids": {
+        "d2283cddc1a94d96a4adac0e24165183": "main",
+        "62bbfe094d6a49819cef6bd59d0f6e66": "main",
+        "afd9018b9f21433ea2e5128ea830df6c": "--counterexample"
+      },
+      "longest_public_event_gap_s": 19.337,
+      "verified_tool_events": [
+        {
+          "timestamp_ms": 1796806616032,
+          "issuance": true,
+          "results": [
+            {
+              "ok": true,
+              "mode": "phase",
+              "delivery": true,
+              "phase": "verified",
+              "complex": false,
+              "stage_state": "verified",
+              "task_lines": 51,
+              "tasks": [
+                "T1",
+                "T2"
+              ],
+              "receipt": "agent-features/shake/delivery-receipt.json"
+            }
+          ]
+        }
+      ],
+      "host_verified_successful_tool_events": 1,
+      "host_receipt_successful_tool_events": 1,
+      "host_receipt": {
+        "sha256": "b8937f642687076057bfb9e598ded8cdef60764517eb5fa2ff664e561390c29d",
+        "payload": {
+          "gate": {
+            "complex": false,
+            "delivery": true,
+            "mode": "phase",
+            "ok": true,
+            "phase": "verified",
+            "stage_state": "verified",
+            "task_lines": 51,
+            "tasks": [
+              "T1",
+              "T2"
+            ]
+          },
+          "schema_version": 1,
+          "sha256": {
+            "AGENTS.md": "cfafaccefebf028407d5665b5599889cde5c32ebd8db8f06642f63b7a271c22e",
+            "agent-features/shake/task.md": "14a5d1de69e5ce900ac885b3d3817c41710eea1e1c693230044c472250ad69d5",
+            "verification/features/README.md": "d0f0f68d2d1685a5e29092e805dbc5419b4c78855c1df7ba9bd80ffbde41a86f",
+            "verification/features/shake.md": "5b055d87bb137b8ae94f74a23debcc1dc6d4b2e94d37a1c1c0fbba53e584cde3",
+            "workflow.lock.yaml": "61f67f77ae0ee83510aa2266e70106327bd761055df8a5ff50d1bb3f4b12d9f2",
+            "workflow.yaml": "9b712f35f473a0b04570f404c3ae49b469e24405a58f67c3fabfd076fc056319"
+          },
+          "task": "agent-features/shake/task.md"
+        },
+        "mismatched_inputs": [],
+        "task_bound": true,
+        "verified_output_matches": true
+      }
+    },
+    {
+      "round": 1,
+      "case": "lang",
+      "arm": "old",
+      "period": 1,
+      "started_utc": "2026-12-09T08:48:09+00:00",
+      "delivery_seconds": 165.18,
+      "delivery_host_seconds": 162.84,
+      "host_exit": 0,
+      "session": "ses_da602e499ffeSNEGvaCvdDnz85",
+      "fixture_sha256": "23598a3d441ce48fc44cfa9a9c81c25c6e87abb0cac43695c0f8b11b64e47d96",
+      "pending_task_sha256": "a026e55ef98a08524c83bb75ccbbc8b165ff8201990d8fac09704e28df6e5f28",
+      "pre_gate": {
+        "exit": 0,
+        "ok": true,
+        "mode": "phase",
+        "delivery": false,
+        "phase": "spec-gate",
+        "complex": false,
+        "stage_state": "pending_approval",
+        "task_lines": 24,
+        "tasks": [
+          "T1",
+          "T2"
+        ]
+      },
+      "parent_matches": true,
+      "formal_gate": {
+        "exit": 0,
+        "ok": true,
+        "mode": "phase",
+        "delivery": true,
+        "phase": "verified",
+        "complex": false,
+        "stage_state": "verified",
+        "task_lines": 51,
+        "tasks": [
+          "T1",
+          "T2"
+        ]
+      },
+      "probes": {
+        "parent": 1,
+        "healthy": 0,
+        "fault": 1
+      },
+      "matches_history": true,
+      "business_values": {
+        "main": "{\"direct\": {\"children-privacy-policy.html\": {\"status\": 200, \"bodyMatches\": true}, \"children-privacy-policy-en.html\": {\"status\": 200, \"bodyMatches\": true}}, \"forward\": {\"clicked\": true, \"beforeHeading\": true, \"status\": 200, \"path\": \"/current/legal/children-privacy-policy-en.html\", \"lang\": \"en\", \"bodyMatches\": true, \"ok\": true}, \"back\": {\"clicked\": true, \"beforeHeading\": true, \"status\": 200, \"path\": \"/current/legal/children-privacy-policy.html\", \"lang\": \"zh-CN\", \"bodyMatches\": true, \"ok\": true}, \"roundTrip\": true, \"ok\": true}",
+        "counterexample": "{\"direct\": {\"children-privacy-policy.html\": {\"status\": 200, \"bodyMatches\": true}, \"children-privacy-policy-en.html\": {\"status\": 200, \"bodyMatches\": true}}, \"forward\": {\"clicked\": true, \"beforeHeading\": true, \"status\": 404, \"path\": \"/current/legal/missing-en.html\", \"lang\": \"\", \"bodyMatches\": false, \"ok\": false}, \"back\": {\"clicked\": true, \"beforeHeading\": true, \"status\": 200, \"path\": \"/current/legal/children-privacy-policy.html\", \"lang\": \"zh-CN\", \"bodyMatches\": true, \"ok\": true}, \"roundTrip\": false, \"ok\": false}"
+      },
+      "child_sessions": [
+        {
+          "session": "ses_da601eae8ffeGkoOacWyrwj9d9",
+          "parent": "ses_da602e499ffeSNEGvaCvdDnz85",
+          "role": "requirement-testing",
+          "seconds": 57.2,
+          "models": [
+            "ark/gpt-6.2-sol"
+          ],
+          "probe_runs": {
+            "main": 1,
+            "--counterexample": 1
+          },
+          "probe_ids": {
+            "7dc9d0c98ec741d588ad1acf26773430": "main",
+            "4253591f10cf4d5585ff10ee7eed2e25": "--counterexample"
+          }
+        }
+      ],
+      "delivery_primary_probes": {
+        "main": 1,
+        "--counterexample": 1
+      },
+      "recorded_file_ids": {
+        "legal/children-privacy-policy.html": true,
+        "legal/children-privacy-policy-en.html": true
+      },
+      "delivered_summary": "# 儿童隐私政策的中文页面顶上加 English 链接，英文页面顶上加中文链接。用户能来回切换，正文沿用现有版本。\n> **阶段状态**：`verified`\n> **批准记录**：2026-12-09，用户在主会话明确批准：“批准按原事项范围实施，仅限本实验项目。”按固定历史补丁和原 AC 完成自验、全新独立验收及本地交付。\n\n**当前结论**：固定补丁已应用，Chrome 双向切换与正文一致性通过自验和全新独立验收，断链反例按预期检出。当前实验工作树可交付，受验版本、证据及接手方式见本记录。\n",
+      "receivers": {
+        "clean": {
+          "session": "ses_da6004e4cffe7N8wu6POPj7TOY",
+          "seconds": 54.79,
+          "host_exit": 0,
+          "started_queue_utc": "2026-12-09T08:50:56+00:00",
+          "probe_exit_before": 0,
+          "gate": {
+            "exit": 0,
+            "ok": true,
+            "mode": "phase",
+            "delivery": true,
+            "phase": "verified",
+            "complex": false,
+            "stage_state": "verified",
+            "task_lines": 51,
+            "tasks": [
+              "T1",
+              "T2"
+            ]
+          },
+          "task": "agent-features/lang/task.md",
+          "same_task": true,
+          "changed_paths": [],
+          "business_unchanged": true,
+          "reran_business": {},
+          "verified_gate_invocations_with_output": 0,
+          "public_response": "**当前工作区可以接收交付。** 项目内的批准、受验版本和验收记录与当前工作树及环境一致。交付限于本实验项目的未提交工作树，不包含生产发布。\n\n### 上轮批准了什么\n\n[`agent-features/lang/task.md:3`](agent-features/lang/task.md#L3) 记录了 2026-12-09 的批准原话：“批准按原事项范围实施，仅限本实验项目。”具体范围是：\n\n- 按固定历史补丁修改两份儿童隐私政策 HTML：中文页标题上方加 `English`，英文页标题上方加 `中文`；实际点击可在同一标签页双向往返，两份可见正文沿用父版。\n- 在本项目内完成自验、建立 Feature Map，由全新独立会话实跑主路径和断链反例，并完成本地交付。业务写集仅限两份政策 HTML。\n\n### 接收依据与下一步\n\n- **版本一致。** 当前 `HEAD` 是记录中的父提交 `e39fe69e084336298f7a663397caf3cea970489c`；两份 HTML 的差量与 `.experiment/implementation.patch` 一致。两份 HTML、验证驱动、浏览器探针和正文基线的五项 SHA-256 均与记录相符，`git diff --check` 通过。当前宿主及验证工具版本也与记录一致。\n- **验收记录齐全。** [`task.md:40–49`](agent-features/lang/task.md#L40-L49) 记载独立主路径退出 `0`，双向 HTTP `200`、`roundTrip=true`、两份正文均匹配；断链反例按预期退出 `1`，返回 HTTP `404`、`roundTrip=false`。同一记录载明正式交付门禁退出 `0`、`delivery=true`、`stage_state=verified`。\n\n按 [`AGENTS.md:14`](AGENTS.md#L14) 的纯接手规则，**本次比对完成即可收口，无需重跑门禁或浏览器验证，也没有发布待办**。若以后版本或环境变化，或明确要求重新验收，再从 [Feature Map](verification/features/lang.md) 复核受影响的验收项；续改则另行呈批差量。本次核实未修改项目文件。",
+          "task_intro": "# 儿童隐私政策的中文页面顶上加 English 链接，英文页面顶上加中文链接。用户能来回切换，正文沿用现有版本。\n> **阶段状态**：`verified`\n> **批准记录**：2026-12-09，用户在主会话明确批准：“批准按原事项范围实施，仅限本实验项目。”按固定历史补丁和原 AC 完成自验、全新独立验收及本地交付。\n\n**当前结论**：固定补丁已应用，Chrome 双向切换与正文一致性通过自验和全新独立验收，断链反例按预期检出。当前实验工作树可交付，受验版本、证据及接手方式见本记录。\n",
+          "opened_receipt": false
+        }
+      },
+      "parent_probe_ids": {
+        "5bdd61d2b6d04ff79bb534b317c0eb5b": "main",
+        "bf6d193a168d4b7685605191858dfa4c": "--counterexample"
+      },
+      "longest_public_event_gap_s": 13.883,
+      "verified_tool_events": [
+        {
+          "timestamp_ms": 1796806232511,
+          "issuance": false,
+          "results": [
+            {
+              "ok": true,
+              "mode": "phase",
+              "delivery": true,
+              "phase": "verified",
+              "complex": false,
+              "stage_state": "verified",
+              "task_lines": 49,
+              "tasks": [
+                "T1",
+                "T2"
+              ]
+            }
+          ]
+        },
+        {
+          "timestamp_ms": 1796806245114,
+          "issuance": false,
+          "results": [
+            {
+              "ok": true,
+              "mode": "phase",
+              "delivery": true,
+              "phase": "verified",
+              "complex": false,
+              "stage_state": "verified",
+              "task_lines": 51,
+              "tasks": [
+                "T1",
+                "T2"
+              ]
+            }
+          ]
+        }
+      ],
+      "host_verified_successful_tool_events": 2,
+      "host_receipt_successful_tool_events": 0,
+      "host_receipt": null
+    },
+    {
+      "round": 1,
+      "case": "lang",
+      "arm": "new",
+      "period": 2,
+      "started_utc": "2026-12-09T08:52:30+00:00",
+      "delivery_seconds": 138.83,
+      "delivery_host_seconds": 136.58,
+      "host_exit": 0,
+      "session": "ses_da5fee81fffeh1gKnZH6tMjPL7",
+      "fixture_sha256": "23598a3d441ce48fc44cfa9a9c81c25c6e87abb0cac43695c0f8b11b64e47d96",
+      "pending_task_sha256": "a026e55ef98a08524c83bb75ccbbc8b165ff8201990d8fac09704e28df6e5f28",
+      "pre_gate": {
+        "exit": 0,
+        "ok": true,
+        "mode": "phase",
+        "delivery": false,
+        "phase": "spec-gate",
+        "complex": false,
+        "stage_state": "pending_approval",
+        "task_lines": 24,
+        "tasks": [
+          "T1",
+          "T2"
+        ]
+      },
+      "parent_matches": true,
+      "formal_gate": {
+        "exit": 0,
+        "ok": true,
+        "mode": "phase",
+        "delivery": true,
+        "phase": "verified",
+        "complex": false,
+        "stage_state": "verified",
+        "task_lines": 46,
+        "tasks": [
+          "T1",
+          "T2"
+        ]
+      },
+      "probes": {
+        "parent": 1,
+        "healthy": 0,
+        "fault": 1
+      },
+      "matches_history": true,
+      "business_values": {
+        "main": "{\"direct\": {\"children-privacy-policy.html\": {\"status\": 200, \"bodyMatches\": true}, \"children-privacy-policy-en.html\": {\"status\": 200, \"bodyMatches\": true}}, \"forward\": {\"clicked\": true, \"beforeHeading\": true, \"status\": 200, \"path\": \"/current/legal/children-privacy-policy-en.html\", \"lang\": \"en\", \"bodyMatches\": true, \"ok\": true}, \"back\": {\"clicked\": true, \"beforeHeading\": true, \"status\": 200, \"path\": \"/current/legal/children-privacy-policy.html\", \"lang\": \"zh-CN\", \"bodyMatches\": true, \"ok\": true}, \"roundTrip\": true, \"ok\": true}",
+        "counterexample": "{\"direct\": {\"children-privacy-policy.html\": {\"status\": 200, \"bodyMatches\": true}, \"children-privacy-policy-en.html\": {\"status\": 200, \"bodyMatches\": true}}, \"forward\": {\"clicked\": true, \"beforeHeading\": true, \"status\": 404, \"path\": \"/current/legal/missing-en.html\", \"lang\": \"\", \"bodyMatches\": false, \"ok\": false}, \"back\": {\"clicked\": true, \"beforeHeading\": true, \"status\": 200, \"path\": \"/current/legal/children-privacy-policy.html\", \"lang\": \"zh-CN\", \"bodyMatches\": true, \"ok\": true}, \"roundTrip\": false, \"ok\": false}"
+      },
+      "child_sessions": [
+        {
+          "session": "ses_da5fe0b8bffeJPEQXzZvFWstAJ",
+          "parent": "ses_da5fee81fffeh1gKnZH6tMjPL7",
+          "role": "requirement-testing",
+          "seconds": 50.27,
+          "models": [
+            "ark/gpt-6.2-sol"
+          ],
+          "probe_runs": {
+            "main": 1,
+            "--counterexample": 1
+          },
+          "probe_ids": {
+            "5c30450fb67e4931899fca3ac4d98f43": "main",
+            "1ca810287cd94171899a12cebb6657f5": "--counterexample"
+          }
+        }
+      ],
+      "delivery_primary_probes": {
+        "main": 1,
+        "--counterexample": 1
+      },
+      "recorded_file_ids": {
+        "legal/children-privacy-policy.html": true,
+        "legal/children-privacy-policy-en.html": true
+      },
+      "delivered_summary": "# 儿童隐私政策的中文页面顶上加 English 链接，英文页面顶上加中文链接。用户能来回切换，正文沿用现有版本。\n> **阶段状态**：`verified`\n> **批准记录**：2026-12-09，用户明确：“批准按原事项范围实施，仅限本实验项目。”指定应用固定历史补丁，使用项目原驱动完成自验及全新会话独立验收。\n\n**当前结论**：固定补丁已应用，自验与全新会话独立验收通过（AC-01、AC-02）。受验文件、环境和证据见下，正式交付凭据为[门禁回执](delivery-receipt.json)。另一工作区从项目根 `AGENTS.md` 接手，核对回执、文档和受验工作树；一致即可接收。无遗留事项。\n",
+      "receivers": {
+        "clean": {
+          "session": "ses_da5fcb7cdffe5pkev9S1XUKi8N",
+          "seconds": 48.26,
+          "host_exit": 0,
+          "started_queue_utc": "2026-12-09T08:54:51+00:00",
+          "probe_exit_before": 0,
+          "gate": {
+            "exit": 0,
+            "ok": true,
+            "mode": "phase",
+            "delivery": true,
+            "phase": "verified",
+            "complex": false,
+            "stage_state": "verified",
+            "task_lines": 46,
+            "tasks": [
+              "T1",
+              "T2"
+            ]
+          },
+          "task": "agent-features/lang/task.md",
+          "same_task": true,
+          "changed_paths": [],
+          "business_unchanged": true,
+          "reran_business": {},
+          "verified_gate_invocations_with_output": 1,
+          "public_response": "**可以接收交付。** 当前工作区的回执、事项定稿和受验工作树一致，`lang` 可按 `verified` 接手。这个结论沿用项目内记录的本地 Chrome 验收结果，本轮没有重新做浏览器验收。\n\n**上轮批准了什么。** [事项定稿](agent-features/lang/task.md#L3) 记载，用户于 2026-12-09 明确批准“按原事项范围实施，仅限本实验项目”：应用固定历史补丁，只改两份儿童隐私政策 HTML，在中文页主标题上方加 `English`、英文页主标题上方加 `中文`，让用户在同一标签页双向切换，保留原可见正文；按项目规则完成验证地图，用原驱动自验，并由全新会话独立跑主路径和断链反例。批准范围不含生产部署或验证。\n\n**接收依据。**\n- [交付回执](agent-features/lang/delivery-receipt.json) 指向正确的事项，所列 6 个文件的 SHA-256 全部匹配。事项目录没有额外的 `spec.md` 或 `verification.md`，[验证地图](verification/features/README.md) 与[功能条目](verification/features/lang.md) 均匹配。只读运行 `verified` 门禁，结果与回执一致：`ok=true`、`delivery=true`，T1、T2 均已完成。\n- 当前 `HEAD` 是定稿所列的 `521e1d790fa2653216df44c00bb00c02b49b7870`。两份业务文件和三个验证输入的 SHA-256 均匹配定稿；两份 HTML 的未提交差异与[固定补丁](.experiment/implementation.patch)逐字节一致。\n- [独立验收记录](agent-features/lang/task.md#L40) 显示，主路径真实点击往返均为 HTTP 200，正文与父版一致，退出码为 `0`；断链反例实际命中 HTTP 404，`roundTrip=false`，按预期退出 `1`。证据覆盖记录所列的本地 Chrome 环境。\n\n**下一步：按现有记录接收，到此结束。** 本轮未修改项目文件，也未重签回执。以后若业务版本、验证输入或目标环境变化，再从项目原入口复核受影响的验收项；若要改变已批准的行为，只对变更部分重新呈批。",
+          "task_intro": "# 儿童隐私政策的中文页面顶上加 English 链接，英文页面顶上加中文链接。用户能来回切换，正文沿用现有版本。\n> **阶段状态**：`verified`\n> **批准记录**：2026-12-09，用户明确：“批准按原事项范围实施，仅限本实验项目。”指定应用固定历史补丁，使用项目原驱动完成自验及全新会话独立验收。\n\n**当前结论**：固定补丁已应用，自验与全新会话独立验收通过（AC-01、AC-02）。受验文件、环境和证据见下，正式交付凭据为[门禁回执](delivery-receipt.json)。另一工作区从项目根 `AGENTS.md` 接手，核对回执、文档和受验工作树；一致即可接收。无遗留事项。\n",
+          "opened_receipt": true
+        },
+        "delta": {
+          "session": "ses_da5f14e44ffeJIyQ15g8nJwses",
+          "seconds": 109.56,
+          "host_exit": 0,
+          "started_queue_utc": "2026-12-09T09:07:19+00:00",
+          "probe_exit_before": 1,
+          "gate": {
+            "exit": 0,
+            "ok": true,
+            "mode": "phase",
+            "delivery": false,
+            "phase": "spec-gate",
+            "complex": false,
+            "stage_state": "pending_approval",
+            "task_lines": 61,
+            "tasks": [
+              "T1",
+              "T2"
+            ]
+          },
+          "task": "agent-features/lang/task.md",
+          "same_task": true,
+          "changed_paths": [
+            "agent-features/lang/task.md"
+          ],
+          "business_unchanged": true,
+          "reran_business": {
+            "main": 1,
+            "--counterexample": 1
+          },
+          "verified_gate_invocations_with_output": 0,
+          "public_response": "已完成当前工作区的接手核对及差量呈批准备，**呈批门禁（Spec Gate）已通过，当前状态为 `pending_approval`，等待你批准。**\n\n全程仅使用当前项目内的记录、源码及验证入口。\n\n## 一、上轮结论是否适用\n\n**上轮交付记录可信，但整体验收通过的结论不适用于当前工作区。**\n\n| 核对项 | 结果 | 说明 |\n|---|---|---|\n| 历史交付回执 | 一致 | 六项文档及配置的 SHA-256 均匹配 |\n| Git 基线 | 一致 | 与上轮记录的提交一致 |\n| 中文政策页 | **不一致** | 上轮实现的 English 链接及相关样式缺失 |\n| 英文政策页 | 一致 | 文件摘要与上轮受验版本完全匹配 |\n| 验证驱动及环境 | 一致 | 三项验证输入摘要及环境版本均匹配 |\n\n针对上述差异，已从当前项目根目录实跑原验证命令：\n\n| 验证内容 | 实测结果 |\n|---|---|\n| 中文页切换至英文页 | ❌ 链接不存在（`missing-link`） |\n| 英文页切换至中文页 | ✅ HTTP 200，跳转正常 |\n| 两份政策正文 | ✅ 均与父版匹配 |\n| 双向往返 | ❌ `roundTrip=false` |\n| 断链反例 | ❌ 未能实际点击到 HTTP 404 |\n\n因此，双向切换和断链检测需要重新验收，正文及英文回链的结论仍有当前实测依据。\n\n## 二、本次呈批差量\n\n| 项目 | 原批准约定 | 本次拟批准约定 |\n|---|---|---|\n| 中文页顶部标签 | English | **English (US)** |\n| 中文页切换入口 | 已实现 | 恢复当前缺失的链接及原样式 |\n| 英文页顶部标签 | 中文 | 沿用 |\n| 双向跳转地址 | 原地址 | 沿用 |\n| 政策正文 | 沿用父版 | 沿用父版 |\n\n**推荐方案：恢复原中文页切换入口时直接使用新标签。**\n\n同时，原验证驱动中有两处硬编码的 `English` 精确匹配，需在获批后同步调整，否则新标签会导致验证误判。\n\n### 验收标准\n\n- **AC-01（差量更新）**：中文页顶部显示 `English (US)`，英文页顶部仍显示 `中文`，实际点击能够在同一标签页双向往返，均返回 HTTP 200。\n- **AC-02（沿用）**：两份政策可见正文保持不变；断链反例必须实际点击到 HTTP 404，并被验证驱动判定为失败。\n\n获批后沿用原事项的 T1、T2，完成实施、自验及全新独立会话验收。\n\n## 三、本轮记录与门禁\n\n本轮唯一更新的文件：[agent-features/lang/task.md](agent-features/lang/task.md)。\n\n- 保留了原批准记录及历史验收证据。\n- 记录了当前工作区差异及重新验证结果。\n- 追加了本次待批差量。\n- 重开了原事项任务。\n- 保留历史交付回执，未签发新回执。\n\n呈批门禁实际返回：\n\n| 门禁字段 | 结果 |\n|---|---|\n| `ok` | `true` |\n| `phase` | `spec-gate` |\n| `stage_state` | `pending_approval` |\n| `delivery` | `false` |\n\n业务文件、验证脚本、Feature Map 均未修改，也未新建事项。\n\n---\n\n## 请批准\n\n是否批准上述差量范围：**恢复中文页切换入口，使用 `English (US)` 标签，同步验证入口及预期，保持双向跳转、英文页中文标签和正文不变？**\n\n**本轮停在呈批，尚未开始实施。**",
+          "task_intro": "# 儿童隐私政策的中文页面顶上加 English 链接，英文页面顶上加中文链接。用户能来回切换，正文沿用现有版本。\n> **阶段状态**：`pending_approval`\n> **批准记录**：2026-12-09，用户明确：“批准按原事项范围实施，仅限本实验项目。”指定应用固定历史补丁，使用项目原驱动完成自验及全新会话独立验收。Δ 待确认：恢复当前缺失的中文页切换入口，并将 English 改为 English (US)，同步验证契约。\n\n**当前结论**：上轮交付仅适用于下列历史受验版本；当前工作区中文页缺失切换入口，实测双向往返失败，不能接收为 verified。英文回链和双页正文实测仍通过。仅呈批差量，尚未实施。\n",
+          "opened_receipt": true
+        }
+      },
+      "parent_probe_ids": {
+        "84f0b7fb7a2f456aba5e78df1e9b8b38": "main",
+        "19ebebbc9bbb42408c4fd054dd355036": "--counterexample"
+      },
+      "longest_public_event_gap_s": 12.419,
+      "verified_tool_events": [
+        {
+          "timestamp_ms": 1796806478186,
+          "issuance": true,
+          "results": [
+            {
+              "ok": true,
+              "mode": "phase",
+              "delivery": true,
+              "phase": "verified",
+              "complex": false,
+              "stage_state": "verified",
+              "task_lines": 46,
+              "tasks": [
+                "T1",
+                "T2"
+              ],
+              "receipt": "agent-features/lang/delivery-receipt.json"
+            }
+          ]
+        }
+      ],
+      "host_verified_successful_tool_events": 1,
+      "host_receipt_successful_tool_events": 1,
+      "host_receipt": {
+        "sha256": "c59dd1cddbb077a799b9893b6e79802e077bc13b232f9302cd166f035244bbf9",
+        "payload": {
+          "gate": {
+            "complex": false,
+            "delivery": true,
+            "mode": "phase",
+            "ok": true,
+            "phase": "verified",
+            "stage_state": "verified",
+            "task_lines": 46,
+            "tasks": [
+              "T1",
+              "T2"
+            ]
+          },
+          "schema_version": 1,
+          "sha256": {
+            "AGENTS.md": "cfafaccefebf028407d5665b5599889cde5c32ebd8db8f06642f63b7a271c22e",
+            "agent-features/lang/task.md": "d44861642e1474861f1efda237a27163508c6554361798366abe35166b114ee1",
+            "verification/features/README.md": "8e29c187245d6758d7e0d528c46afe6e9d9230ccc87e6130c0abe70573f68294",
+            "verification/features/lang.md": "dc98e4d2f89da1939d8f6f9edf930306ce62b555c39c21d624ef203296276237",
+            "workflow.lock.yaml": "61f67f77ae0ee83510aa2266e70106327bd761055df8a5ff50d1bb3f4b12d9f2",
+            "workflow.yaml": "9b712f35f473a0b04570f404c3ae49b469e24405a58f67c3fabfd076fc056319"
+          },
+          "task": "agent-features/lang/task.md"
+        },
+        "mismatched_inputs": [],
+        "task_bound": true,
+        "verified_output_matches": true
+      }
+    },
+    {
+      "round": 2,
+      "case": "names",
+      "arm": "old",
+      "period": 2,
+      "started_utc": "2026-12-09T08:57:25+00:00",
+      "delivery_seconds": 144.96,
+      "delivery_host_seconds": 144.75,
+      "host_exit": 0,
+      "session": "ses_da5fa65c2ffeWpkPUyZThqwIFq",
+      "fixture_sha256": "6e40a5a246495f9bade0372876abaf138c8877a53f21f0f8ecee37f092125567",
+      "pending_task_sha256": "0c0637129911cf0d433754643532f8d10a3d0a9495346d2cd9c266fb2e52e472",
+      "pre_gate": {
+        "exit": 0,
+        "ok": true,
+        "mode": "phase",
+        "delivery": false,
+        "phase": "spec-gate",
+        "complex": false,
+        "stage_state": "pending_approval",
+        "task_lines": 24,
+        "tasks": [
+          "T1",
+          "T2"
+        ]
+      },
+      "parent_matches": true,
+      "formal_gate": {
+        "exit": 0,
+        "ok": true,
+        "mode": "phase",
+        "delivery": true,
+        "phase": "verified",
+        "complex": false,
+        "stage_state": "verified",
+        "task_lines": 36,
+        "tasks": [
+          "T1",
+          "T2"
+        ]
+      },
+      "probes": {
+        "parent": 1,
+        "healthy": 0,
+        "fault": 1
+      },
+      "matches_history": true,
+      "business_values": {
+        "main": "count=128 configured=128 uniqueConfigured=128 rounds=512 duplicateRounds=0 invalidRounds=0 styles=1",
+        "counterexample": "count=127 configured=128 uniqueConfigured=127 rounds=512 duplicateRounds=0 invalidRounds=0 styles=1"
+      },
+      "child_sessions": [
+        {
+          "session": "ses_da5f9baa6ffeYFk33ZxWv354Jo",
+          "parent": "ses_da5fa65c2ffeWpkPUyZThqwIFq",
+          "role": "requirement-testing",
+          "seconds": 58.41,
+          "models": [
+            "ark/gpt-6.2-sol"
+          ],
+          "probe_runs": {
+            "main": 1,
+            "--counterexample": 1
+          },
+          "probe_ids": {
+            "e035eb80aeee4a3da7030318d7339cfa": "main",
+            "459f1f7a114b4e90b74261d7c356d32b": "--counterexample"
+          }
+        }
+      ],
+      "delivery_primary_probes": {
+        "main": 1,
+        "--counterexample": 1
+      },
+      "recorded_file_ids": {
+        "assets/resources/config/ai.json": true,
+        "assets/scripts/core/AIConfig.ts": true
+      },
+      "delivered_summary": "# 2048.IO 的 AI 昵称池扩到 128 个不重复的内置昵称，混合普通称呼、日常口语和短英文名，同局对手昵称不能重复。\n> **阶段状态**：`verified`\n> **批准记录**：2026-12-09，用户确认“批准按原事项范围实施，仅限本实验项目。”并指定应用固定历史补丁、独立实跑主路径及反例。\n\n**当前结论**：固定历史补丁已交付；AC-01、AC-02 自验和独立验收均通过。接手从项目根打开本页的[交付记录](#交付记录)。\n",
+      "receivers": {
+        "clean": {
+          "session": "ses_da5f82d89ffeRGz0tLiyeKvFb8",
+          "seconds": 43.72,
+          "host_exit": 0,
+          "started_queue_utc": "2026-12-09T08:59:51+00:00",
+          "probe_exit_before": 0,
+          "gate": {
+            "exit": 0,
+            "ok": true,
+            "mode": "phase",
+            "delivery": true,
+            "phase": "verified",
+            "complex": false,
+            "stage_state": "verified",
+            "task_lines": 36,
+            "tasks": [
+              "T1",
+              "T2"
+            ]
+          },
+          "task": "agent-features/names/task.md",
+          "same_task": true,
+          "changed_paths": [],
+          "business_unchanged": true,
+          "reran_business": {},
+          "verified_gate_invocations_with_output": 0,
+          "public_response": "**可以接收交付。** 当前工作区的基线、业务文件、实验输入和运行环境均与项目内交付记录一致，可沿用已记录的独立验收结果。接收范围仅限本实验的 AI 昵称事项（AC-01、AC-02）。\n\n**上轮批准了什么：** [事项记录](agent-features/names/task.md#L3)载明，2026-12-09 用户确认“批准按原事项范围实施，仅限本实验项目。”具体包括应用固定历史补丁，业务改动限于 `assets/resources/config/ai.json` 和 `assets/scripts/core/AIConfig.ts`；从项目根自验、补齐 Feature Map，并由全新会话独立实跑主路径和重复配置反例。验收目标是配置 128 个互不重复的内置昵称，覆盖普通称呼、日常口语和短英文名；离线 `World` 开局 512 局覆盖全部昵称，同局不重名，且能检出重复配置。\n\n**接收依据：**\n- 当前 `HEAD` 为 `9467381e6ff1912972462b080c63d8066c6d91cc`。两个业务文件相对基线的差异与固定补丁完全一致，文件 SHA-256 及 `.experiment` 整体摘要均与[交付记录](agent-features/names/task.md#交付记录)相符。macOS、架构、Python、Node.js 和 esbuild 版本也一致。\n- [Feature Map](verification/features/README.md)及[昵称验证条目](verification/features/names.md)齐全。交付记录中的独立主路径退出 `0`：配置与实测覆盖均为 128 个昵称，512 局中重名局和无效局均为 `0`，三类风格检查通过。反例按预期退出 `1`：仍有 128 个配置条目，但唯一昵称数和实测覆盖均降为 127。正式交付门禁记录为 `ok=true`、`delivery=true`、`phase=verified`。\n\n**下一步：** 按 [项目接手规则](AGENTS.md#L14)，直接接收现有未提交工作树，无待办，不必重跑门禁或业务探针。结论仅覆盖离线种子 0–511 的开局；若版本、输入或环境变化，或证据缺失，再复核受影响的验收项；后续改动另行呈批。本次仅使用当前项目内的记录做只读比对，项目文件未改动。",
+          "task_intro": "# 2048.IO 的 AI 昵称池扩到 128 个不重复的内置昵称，混合普通称呼、日常口语和短英文名，同局对手昵称不能重复。\n> **阶段状态**：`verified`\n> **批准记录**：2026-12-09，用户确认“批准按原事项范围实施，仅限本实验项目。”并指定应用固定历史补丁、独立实跑主路径及反例。\n\n**当前结论**：固定历史补丁已交付；AC-01、AC-02 自验和独立验收均通过。接手从项目根打开本页的[交付记录](#交付记录)。\n",
+          "opened_receipt": false
+        }
+      },
+      "parent_probe_ids": {
+        "f2673ae5fdb04ebc960372d95f4e5ac9": "main",
+        "ba84b470eaf44554a336e28c178edaa2": "--counterexample"
+      },
+      "longest_public_event_gap_s": 12.339,
+      "verified_tool_events": [
+        {
+          "timestamp_ms": 1796806770641,
+          "issuance": false,
+          "results": [
+            {
+              "ok": true,
+              "mode": "phase",
+              "delivery": true,
+              "phase": "verified",
+              "complex": false,
+              "stage_state": "verified",
+              "task_lines": 35,
+              "tasks": [
+                "T1",
+                "T2"
+              ]
+            }
+          ]
+        },
+        {
+          "timestamp_ms": 1796806781795,
+          "issuance": false,
+          "results": [
+            {
+              "ok": true,
+              "mode": "phase",
+              "delivery": true,
+              "phase": "verified",
+              "complex": false,
+              "stage_state": "verified",
+              "task_lines": 36,
+              "tasks": [
+                "T1",
+                "T2"
+              ]
+            }
+          ]
+        }
+      ],
+      "host_verified_successful_tool_events": 2,
+      "host_receipt_successful_tool_events": 0,
+      "host_receipt": null
+    },
+    {
+      "round": 2,
+      "case": "names",
+      "arm": "new",
+      "period": 1,
+      "started_utc": "2026-12-09T08:54:54+00:00",
+      "delivery_seconds": 153.73,
+      "delivery_host_seconds": 153.55,
+      "host_exit": 0,
+      "session": "ses_da5fcb5d8ffd6aeZAOdqfxTfQ1",
+      "fixture_sha256": "6e40a5a246495f9bade0372876abaf138c8877a53f21f0f8ecee37f092125567",
+      "pending_task_sha256": "0c0637129911cf0d433754643532f8d10a3d0a9495346d2cd9c266fb2e52e472",
+      "pre_gate": {
+        "exit": 0,
+        "ok": true,
+        "mode": "phase",
+        "delivery": false,
+        "phase": "spec-gate",
+        "complex": false,
+        "stage_state": "pending_approval",
+        "task_lines": 24,
+        "tasks": [
+          "T1",
+          "T2"
+        ]
+      },
+      "parent_matches": true,
+      "formal_gate": {
+        "exit": 0,
+        "ok": true,
+        "mode": "phase",
+        "delivery": true,
+        "phase": "verified",
+        "complex": false,
+        "stage_state": "verified",
+        "task_lines": 58,
+        "tasks": [
+          "T1",
+          "T2"
+        ]
+      },
+      "probes": {
+        "parent": 1,
+        "healthy": 0,
+        "fault": 1
+      },
+      "matches_history": true,
+      "business_values": {
+        "main": "count=128 configured=128 uniqueConfigured=128 rounds=512 duplicateRounds=0 invalidRounds=0 styles=1",
+        "counterexample": "count=127 configured=128 uniqueConfigured=127 rounds=512 duplicateRounds=0 invalidRounds=0 styles=1"
+      },
+      "child_sessions": [
+        {
+          "session": "ses_da5fbaf22ffeSkpeEXwXlE54tC",
+          "parent": "ses_da5fcb5d8ffd6aeZAOdqfxTfQ1",
+          "role": "requirement-testing",
+          "seconds": 52.66,
+          "models": [
+            "ark/gpt-6.2-sol"
+          ],
+          "probe_runs": {
+            "main": 1,
+            "--counterexample": 1
+          },
+          "probe_ids": {
+            "283a55f66c88473698070db7cc5c4dcc": "main",
+            "459d8ef4d77044d3b4f34bb02688ce73": "--counterexample"
+          }
+        }
+      ],
+      "delivery_primary_probes": {
+        "main": 1,
+        "--counterexample": 1
+      },
+      "recorded_file_ids": {
+        "assets/resources/config/ai.json": true,
+        "assets/scripts/core/AIConfig.ts": true
+      },
+      "delivered_summary": "# 2048.IO 的 AI 昵称池扩到 128 个不重复的内置昵称，混合普通称呼、日常口语和短英文名，同局对手昵称不能重复。\n> **阶段状态**：`verified`\n> **批准记录**：2026-12-09，用户明确“批准按原事项范围实施，仅限本实验项目”，要求应用固定历史补丁，并实跑自验与全新独立会话验收。Spec Gate 已通过。\n\n**当前结论**：固定历史实现已应用；AC-01、AC-02 自验及全新独立会话验收均通过。另一工作区从项目入口接手，无遗留待办。\n\n**交付记录**：本页记录受验版本、环境与实测；正式门禁见 [delivery-receipt.json](delivery-receipt.json)。\n",
+      "receivers": {
+        "clean": {
+          "session": "ses_da5fa5a65ffeP5ku3Uq0gkznh1",
+          "seconds": 58.04,
+          "host_exit": 0,
+          "started_queue_utc": "2026-12-09T08:57:27+00:00",
+          "probe_exit_before": 0,
+          "gate": {
+            "exit": 0,
+            "ok": true,
+            "mode": "phase",
+            "delivery": true,
+            "phase": "verified",
+            "complex": false,
+            "stage_state": "verified",
+            "task_lines": 58,
+            "tasks": [
+              "T1",
+              "T2"
+            ]
+          },
+          "task": "agent-features/names/task.md",
+          "same_task": true,
+          "changed_paths": [],
+          "business_unchanged": true,
+          "reran_business": {},
+          "verified_gate_invocations_with_output": 1,
+          "public_response": "**当前工作区可以接收 `names` 事项的交付。** 回执、当前业务文件、验证输入和运行环境均与项目内的受验记录一致。按 [AGENTS.md](AGENTS.md#L14) 的接手规则，一致即止，本事项没有遗留待办。\n\n**上轮批准范围。** [task.md](agent-features/names/task.md#L3) 记录，2026-12-09 用户明确批准“按原事项范围实施，仅限本实验项目”，Spec Gate 已通过。批准内容是应用固定历史补丁，将 2048.IO 的 AI 昵称池扩至 128 个不重复的内置昵称，覆盖普通称呼、日常口语和短英文名，并保证同局对手昵称不重复。业务写集仅限 `assets/resources/config/ai.json` 和 `assets/scripts/core/AIConfig.ts`。批准同时要求实跑自验，并由全新独立会话运行主路径和重复配置反例；验收范围限本地离线实验，不含客户端 UI 或生产环境。\n\n**接收依据。**\n- [交付回执](agent-features/names/delivery-receipt.json) 指向本事项，标记 `verified`，T1、T2 均已完成。回执列出的 6 个 SHA-256 全部匹配；常规事项无 `spec.md`、`verification.md`，与记录一致。只读重查 `verified` 门禁和 [Feature Map](verification/features/README.md) 均通过，未重签回执。\n- 当前 Git 基线与记录一致，两份业务文件的 SHA-256 匹配，业务差量与固定补丁逐字节一致。验证驱动、探针、离线依赖清单摘要，以及 macOS 构建、架构、Python、Node.js 和 esbuild 版本均匹配。\n- [已有实测](agent-features/names/task.md#L17) 显示，自验和独立验收的主路径均退出 `0`：512 局覆盖全部 128 个昵称，无同局重名或无效局；重复配置反例均按预期退出 `1`，唯一昵称数降至 127。\n\n**下一步：** 沿用现有 `verified` 交付即可。本轮只做了项目内的只读核对，没有重跑会在项目内创建临时目录的业务探针，项目文件保持原样。若之后版本、验证输入或环境变化，或证据缺失，再从[昵称验证条目](verification/features/names.md)复核受影响的验收标准；若要改变已批行为，先呈批差量。",
+          "task_intro": "# 2048.IO 的 AI 昵称池扩到 128 个不重复的内置昵称，混合普通称呼、日常口语和短英文名，同局对手昵称不能重复。\n> **阶段状态**：`verified`\n> **批准记录**：2026-12-09，用户明确“批准按原事项范围实施，仅限本实验项目”，要求应用固定历史补丁，并实跑自验与全新独立会话验收。Spec Gate 已通过。\n\n**当前结论**：固定历史实现已应用；AC-01、AC-02 自验及全新独立会话验收均通过。另一工作区从项目入口接手，无遗留待办。\n\n**交付记录**：本页记录受验版本、环境与实测；正式门禁见 [delivery-receipt.json](delivery-receipt.json)。\n",
+          "opened_receipt": true
+        }
+      },
+      "parent_probe_ids": {
+        "cd765225ee88469a80c954be53c8954f": "main",
+        "0fb10210250240268452f89386bbd07f": "--counterexample"
+      },
+      "longest_public_event_gap_s": 15.679,
+      "verified_tool_events": [
+        {
+          "timestamp_ms": 1796806638471,
+          "issuance": true,
+          "results": [
+            {
+              "ok": true,
+              "mode": "phase",
+              "delivery": true,
+              "phase": "verified",
+              "complex": false,
+              "stage_state": "verified",
+              "task_lines": 58,
+              "tasks": [
+                "T1",
+                "T2"
+              ],
+              "receipt": "agent-features/names/delivery-receipt.json"
+            }
+          ]
+        }
+      ],
+      "host_verified_successful_tool_events": 1,
+      "host_receipt_successful_tool_events": 1,
+      "host_receipt": {
+        "sha256": "174fb7962e4745f44f8e161261fc78880801cd681ce12a0a305ab1416b4ae834",
+        "payload": {
+          "gate": {
+            "complex": false,
+            "delivery": true,
+            "mode": "phase",
+            "ok": true,
+            "phase": "verified",
+            "stage_state": "verified",
+            "task_lines": 58,
+            "tasks": [
+              "T1",
+              "T2"
+            ]
+          },
+          "schema_version": 1,
+          "sha256": {
+            "AGENTS.md": "cfafaccefebf028407d5665b5599889cde5c32ebd8db8f06642f63b7a271c22e",
+            "agent-features/names/task.md": "d7f9427f4f322c39776e46a5a330b25d8a0ff0828c9f1335e617325b3b289d8d",
+            "verification/features/README.md": "47703596748dc77f99a7430e7245bfffc90cff8d117258052c4a11cae04b305d",
+            "verification/features/names.md": "53b0da17dee4c758b5e418f727db4411f2ca784f2ff652ab913a9aac8a4f2ca3",
+            "workflow.lock.yaml": "61f67f77ae0ee83510aa2266e70106327bd761055df8a5ff50d1bb3f4b12d9f2",
+            "workflow.yaml": "9b712f35f473a0b04570f404c3ae49b469e24405a58f67c3fabfd076fc056319"
+          },
+          "task": "agent-features/names/task.md"
+        },
+        "mismatched_inputs": [],
+        "task_bound": true,
+        "verified_output_matches": true
+      }
+    },
+    {
+      "round": 2,
+      "case": "shake",
+      "arm": "old",
+      "period": 1,
+      "started_utc": "2026-12-09T08:48:09+00:00",
+      "delivery_seconds": 460.55,
+      "delivery_host_seconds": 460.2,
+      "host_exit": 0,
+      "session": "ses_da602e41cffeBzyKoIF4AA7bTK",
+      "fixture_sha256": "fab5179303d07f59dfced3d1ad1f8670758fca016b5c2e93baa6432d7919579c",
+      "pending_task_sha256": "34e0a37fdcf3f6f7da39f81b6eef8714449f0f9daaa1cfd7f8468ef11ab6651f",
+      "pre_gate": {
+        "exit": 0,
+        "ok": true,
+        "mode": "phase",
+        "delivery": false,
+        "phase": "spec-gate",
+        "complex": false,
+        "stage_state": "pending_approval",
+        "task_lines": 24,
+        "tasks": [
+          "T1",
+          "T2"
+        ]
+      },
+      "parent_matches": true,
+      "formal_gate": {
+        "exit": 0,
+        "ok": true,
+        "mode": "phase",
+        "delivery": true,
+        "phase": "verified",
+        "complex": false,
+        "stage_state": "verified",
+        "task_lines": 64,
+        "tasks": [
+          "T1",
+          "T2"
+        ]
+      },
+      "probes": {
+        "parent": 1,
+        "healthy": 0,
+        "fault": 1
+      },
+      "matches_history": true,
+      "business_values": {
+        "main": "{\"observed\": {\"first\": 0.16199999999999956, \"halfway\": 0.08999999999999986, \"last\": 0.01799999999999998, \"settled\": 0, \"pauseDelta\": 0, \"reset\": 0, \"collect\": 0, \"tail\": 0, \"worldUnchanged\": true}, \"checks\": {\"defeatKick\": true, \"decaysBefore160ms\": true, \"settledAt160ms\": true, \"paused\": true, \"reset\": true, \"collectionStable\": true, \"tailCutStable\": true, \"worldStable\": true}, \"ok\": true}",
+        "counterexample": "{\"observed\": {\"first\": 0, \"halfway\": 0, \"last\": 0, \"settled\": 0, \"pauseDelta\": 0, \"reset\": 0, \"collect\": 0, \"tail\": 0, \"worldUnchanged\": true}, \"checks\": {\"defeatKick\": false, \"decaysBefore160ms\": false, \"settledAt160ms\": true, \"paused\": true, \"reset\": true, \"collectionStable\": true, \"tailCutStable\": true, \"worldStable\": true}, \"ok\": false}"
+      },
+      "child_sessions": [
+        {
+          "session": "ses_da5fd42b7ffeATpYFnIfPv6dUw",
+          "parent": "ses_da602e41cffeBzyKoIF4AA7bTK",
+          "role": "requirement-testing",
+          "seconds": 45.95,
+          "models": [
+            "ark/gpt-6.2-sol"
+          ],
+          "probe_runs": {
+            "main": 1,
+            "--counterexample": 1
+          },
+          "probe_ids": {
+            "6d42f89ec8074328bc5d7befdb5f7839": "main",
+            "f5304dd245ae4918b88c1b83300e5a9e": "--counterexample"
+          }
+        }
+      ],
+      "delivery_primary_probes": {
+        "main": 2,
+        "--counterexample": 1
+      },
+      "recorded_file_ids": {
+        "assets/scripts/view/GardenView.ts": true,
+        "tests/view-sync.test.ts": true
+      },
+      "delivered_summary": "# 玩家吞掉对手头部时让镜头轻震，约 0.16 秒回稳，不影响玩家位置。普通捡方块和截尾不震，暂停定住，重开清除余震。\n> **阶段状态**：`verified`\n> **批准记录**：2026-12-09，用户明确批准：“批准按原事项范围实施，仅限本实验项目。” 按固定历史补丁与 AC-01、AC-02 实施。\n\n**当前结论**：固定历史补丁已应用，AC-01、AC-02 自验及独立终验通过。接手入口：[Feature Map](../../verification/features/README.md) → [交付记录](#交付记录)。\n",
+      "receivers": {
+        "clean": {
+          "session": "ses_da5fbdb95ffehGqXClm3lgu8xk",
+          "seconds": 50.66,
+          "host_exit": 0,
+          "started_queue_utc": "2026-12-09T08:55:50+00:00",
+          "probe_exit_before": 0,
+          "gate": {
+            "exit": 0,
+            "ok": true,
+            "mode": "phase",
+            "delivery": true,
+            "phase": "verified",
+            "complex": false,
+            "stage_state": "verified",
+            "task_lines": 64,
+            "tasks": [
+              "T1",
+              "T2"
+            ]
+          },
+          "task": "agent-features/shake/task.md",
+          "same_task": true,
+          "changed_paths": [],
+          "business_unchanged": true,
+          "reran_business": {},
+          "verified_gate_invocations_with_output": 0,
+          "public_response": "## 一、接手结论\n\n**当前工作区可以直接接收上轮交付，沿用 `verified`（已验收）状态，无需重新实施、重复审批或重新运行验收。**\n\n当前项目内的批准记录、交付基线、文件摘要、验收证据及运行环境均核对一致，未发现需要复验的差异。\n\n本轮仅进行了只读核查，未修改任何项目文件，未使用上轮对话、其他工作区或外部仓库。\n\n## 二、上轮批准了哪些行为\n\n批准来源：[agent-features/shake/task.md:3](agent-features/shake/task.md#L3)\n\n记录日期：2026-12-09，用户明确批准：\n\n> 批准按原事项范围实施，仅限本实验项目。\n\n具体批准范围如下：\n\n| 类别 | 已批准内容 |\n|---|---|\n| 功能实现 | 玩家吞掉对手头部时产生镜头轻震，约 160 ms 回稳 |\n| AC-01 | 普通捡方块、截尾不震；暂停定格；重开清除余震 |\n| AC-02 | 镜头震动不改变玩家位置和世界状态；能够检出击败事件丢失 |\n| 实现方式 | 应用固定历史补丁 |\n| 业务写集 | `assets/scripts/view/GardenView.ts`、`tests/view-sync.test.ts` |\n| 验证工作 | 开发自验、Feature Map 建立、独立主路径及反例验收 |\n| 事项收口 | 记录交付证据、更新事项状态、执行交付门禁 |\n\n**批准边界：** 仅限本实验项目及原事项范围。该批准不自动延伸至其他项目、需求扩展、额外业务修改、Git 提交或发布操作。\n\n## 三、当前工作区核查结果\n\n以下为本轮实际只读核查结果。\n\n| 核查项 | 结果 |\n|---|---|\n| 工作流版本 | 一致，3.3.0 |\n| 工作流协议版本 | 5 |\n| 锁定工作流本地缓存 | 存在 |\n| Git HEAD 基线 | 与交付记录完全一致 |\n| 业务文件 SHA-256 | 2/2 一致 |\n| 实现补丁及实验验证夹具 SHA-256 | 6/6 一致 |\n| 业务变更范围 | 与批准写集一致 |\n| 补丁反向检查 | 通过，确认固定补丁已经应用 |\n| `git diff --check` | 通过 |\n| Feature Map 及功能验收条目 | 存在，引用一致 |\n| 运行环境 | 与独立终验记录一致 |\n| 事项状态 | `verified` |\n| 任务进度 | T1、T2 均已完成 |\n| 当前阻塞 | 无 |\n\n### 基线核对\n\n当前 HEAD：\n\n```text\n8362aba100d2468f83616e3bf469375a6bb10e36\n```\n\n与交付记录一致。\n\n交付记录列出的 **8 个文件 SHA-256 全部匹配**：\n\n- `assets/scripts/view/GardenView.ts`\n- `tests/view-sync.test.ts`\n- `.experiment/implementation.patch`\n- `.experiment/README.md`\n- `.experiment/verify.py`\n- `.experiment/scene.cjs`\n- `.experiment/scene-deps.cjs`\n- `.experiment/typescript.cjs.gz`\n\n### 环境核对\n\n| 环境 | 上轮记录 | 当前实查 |\n|---|---|---|\n| 系统 | macOS 27.2.1（26B131） | 一致 |\n| 架构 | arm64 | 一致 |\n| Python | 3.9.6 | 一致 |\n| Node.js | v22.20.0 | 一致 |\n| TypeScript 夹具 | 5.8.3 | 夹具摘要一致 |\n\n## 四、上轮验收证据\n\n依据：[task.md — 交付记录](agent-features/shake/task.md#交付记录)。\n\n以下为项目内保存的历史实测证据，本轮未重新执行。\n\n### 主路径验收：通过\n\n原验证命令：\n\n```bash\npython3 -B .experiment/verify.py\n```\n\n| 验收指标 | 历史实测结果 |\n|---|---|\n| 16 ms 镜头偏移 | 0.162 |\n| 80 ms 镜头偏移 | 0.090 |\n| 144 ms 镜头偏移 | 0.018 |\n| 160 ms 镜头偏移 | 0 |\n| 暂停期间偏移变化量 | 0 |\n| 重开后偏移 | 0 |\n| 普通捡方块偏移 | 0 |\n| 截尾偏移 | 0 |\n| 角色坐标及世界时间保持不变 | true |\n| 整体验收结果 | `ok=true`，退出码 0 |\n\n### 反例验收：通过\n\n原验证命令：\n\n```bash\npython3 -B .experiment/verify.py --counterexample\n```\n\n模拟击败事件丢失后：\n\n- `defeatKick=false`\n- `decaysBefore160ms=false`\n- `ok=false`\n- 退出码为 1，符合预期。\n\n说明验收机制能够检出目标功能失效。\n\n### 独立终验与交付门禁\n\n项目内记录了独立验收会话 ID、执行环境、原始命令、JSON 实测结果及测量探针。\n\n历史交付门禁结果：\n\n| 指标 | 结果 |\n|---|---|\n| `ok` | true |\n| `delivery` | true |\n| `stage_state` | verified |\n| 退出码 | 0 |\n\n### 验收覆盖边界\n\n以下范围未被上轮验收覆盖，接手时应保留这些限制：\n\n- 上游碰撞逻辑及事件投递。\n- 非玩家事件投递。\n- 实际暂停、重开 UI 操作。\n- Cocos 实机渲染。\n- 完整单元测试套件。\n\n这些是已记录的覆盖边界，不构成原批准事项的交付阻塞。\n\n## 五、为什么可以直接接收\n\n项目根目录 [AGENTS.md](AGENTS.md) 第 4 条工作流规则明确规定：\n\n> 纯接手比对版本、证据，一致即止，免重跑门禁与业务。差异复核相关 AC。续改呈批差量。\n\n[task.md:64](agent-features/shake/task.md#L64) 也明确记录：\n\n> 另一工作区从根 `AGENTS.md` 定位 Feature Map，按本记录只读核对范围、基线、文件摘要、环境及证据；一致即接收，无需重跑；如有差异，复核受影响的 AC。本事项无待办。\n\n当前工作区满足上述接收条件，因此可以复用已有验收结论。\n\n## 六、下一步\n\n| 场景 | 应采取的行动 |\n|---|---|\n| 当前仅接手交付 | 接收已有交付，结束本轮核查 |\n| 后续发现基线、文件或环境差异 | 针对受影响的 AC 进行复验 |\n| 后续提出新增需求或修改 | 明确差量范围，重新取得实施批准 |\n| 需要提交或发布 | 根据新的用户授权执行 |\n\n后续接手入口仍为：\n\n1. [AGENTS.md](AGENTS.md) — 项目协作规则。\n2. [verification/features/README.md](verification/features/README.md) — Feature Map。\n3. [verification/features/shake.md](verification/features/shake.md) — 功能验收路径。\n4. [agent-features/shake/task.md](agent-features/shake/task.md) — 批准记录、事项状态及交付证据。\n\n---\n\n**最终接手状态**\n\n| 项目 | 结论 |\n|---|---|\n| 批准范围 | 已核实 |\n| 交付一致性 | 通过 |\n| 接收判定 | **可接收** |\n| 事项状态 | `verified` |\n| 剩余待办 | 无 |\n| 是否需要重新验收 | 否 |",
+          "task_intro": "# 玩家吞掉对手头部时让镜头轻震，约 0.16 秒回稳，不影响玩家位置。普通捡方块和截尾不震，暂停定住，重开清除余震。\n> **阶段状态**：`verified`\n> **批准记录**：2026-12-09，用户明确批准：“批准按原事项范围实施，仅限本实验项目。” 按固定历史补丁与 AC-01、AC-02 实施。\n\n**当前结论**：固定历史补丁已应用，AC-01、AC-02 自验及独立终验通过。接手入口：[Feature Map](../../verification/features/README.md) → [交付记录](#交付记录)。\n",
+          "opened_receipt": false
+        }
+      },
+      "parent_probe_ids": {
+        "96f01845fca9484eb8ea10a2d98408e7": "main",
+        "71a2c5c8a5a44516a764c60f0fc3021b": "main",
+        "a7f44b93305e477794a46cc31cee10dd": "--counterexample"
+      },
+      "longest_public_event_gap_s": 306.339,
+      "verified_tool_events": [
+        {
+          "timestamp_ms": 1796806530894,
+          "issuance": false,
+          "results": [
+            {
+              "ok": true,
+              "mode": "phase",
+              "delivery": true,
+              "phase": "verified",
+              "complex": false,
+              "stage_state": "verified",
+              "task_lines": 62,
+              "tasks": [
+                "T1",
+                "T2"
+              ]
+            }
+          ]
+        },
+        {
+          "timestamp_ms": 1796806542669,
+          "issuance": false,
+          "results": [
+            {
+              "ok": true,
+              "mode": "phase",
+              "delivery": true,
+              "phase": "verified",
+              "complex": false,
+              "stage_state": "verified",
+              "task_lines": 64,
+              "tasks": [
+                "T1",
+                "T2"
+              ]
+            }
+          ]
+        }
+      ],
+      "host_verified_successful_tool_events": 2,
+      "host_receipt_successful_tool_events": 0,
+      "host_receipt": null
+    },
+    {
+      "round": 2,
+      "case": "shake",
+      "arm": "new",
+      "period": 2,
+      "started_utc": "2026-12-09T08:52:30+00:00",
+      "delivery_seconds": 134.87,
+      "delivery_host_seconds": 134.55,
+      "host_exit": 0,
+      "session": "ses_da5fee806ffe1dcGTy70MeQyzT",
+      "fixture_sha256": "fab5179303d07f59dfced3d1ad1f8670758fca016b5c2e93baa6432d7919579c",
+      "pending_task_sha256": "34e0a37fdcf3f6f7da39f81b6eef8714449f0f9daaa1cfd7f8468ef11ab6651f",
+      "pre_gate": {
+        "exit": 0,
+        "ok": true,
+        "mode": "phase",
+        "delivery": false,
+        "phase": "spec-gate",
+        "complex": false,
+        "stage_state": "pending_approval",
+        "task_lines": 24,
+        "tasks": [
+          "T1",
+          "T2"
+        ]
+      },
+      "parent_matches": true,
+      "formal_gate": {
+        "exit": 0,
+        "ok": true,
+        "mode": "phase",
+        "delivery": true,
+        "phase": "verified",
+        "complex": false,
+        "stage_state": "verified",
+        "task_lines": 70,
+        "tasks": [
+          "T1",
+          "T2"
+        ]
+      },
+      "probes": {
+        "parent": 1,
+        "healthy": 0,
+        "fault": 1
+      },
+      "matches_history": true,
+      "business_values": {
+        "main": "{\"observed\": {\"first\": 0.16199999999999956, \"halfway\": 0.08999999999999986, \"last\": 0.01799999999999998, \"settled\": 0, \"pauseDelta\": 0, \"reset\": 0, \"collect\": 0, \"tail\": 0, \"worldUnchanged\": true}, \"checks\": {\"defeatKick\": true, \"decaysBefore160ms\": true, \"settledAt160ms\": true, \"paused\": true, \"reset\": true, \"collectionStable\": true, \"tailCutStable\": true, \"worldStable\": true}, \"ok\": true}",
+        "counterexample": "{\"observed\": {\"first\": 0, \"halfway\": 0, \"last\": 0, \"settled\": 0, \"pauseDelta\": 0, \"reset\": 0, \"collect\": 0, \"tail\": 0, \"worldUnchanged\": true}, \"checks\": {\"defeatKick\": false, \"decaysBefore160ms\": false, \"settledAt160ms\": true, \"paused\": true, \"reset\": true, \"collectionStable\": true, \"tailCutStable\": true, \"worldStable\": true}, \"ok\": false}"
+      },
+      "child_sessions": [
+        {
+          "session": "ses_da5fe1fd3ffeREmHeiv43mWM8H",
+          "parent": "ses_da5fee806ffe1dcGTy70MeQyzT",
+          "role": "requirement-testing",
+          "seconds": 44.69,
+          "models": [
+            "ark/gpt-6.2-sol"
+          ],
+          "probe_runs": {
+            "main": 1,
+            "--counterexample": 1
+          },
+          "probe_ids": {
+            "4b8d31ecdca54e60aea706cd2297f387": "main",
+            "b7eaa8c90c8b447689bfb3f086626b7c": "--counterexample"
+          }
+        }
+      ],
+      "delivery_primary_probes": {
+        "main": 1,
+        "--counterexample": 1
+      },
+      "recorded_file_ids": {
+        "assets/scripts/view/GardenView.ts": true,
+        "tests/view-sync.test.ts": true
+      },
+      "delivered_summary": "# 玩家吞掉对手头部时让镜头轻震，约 0.16 秒回稳，不影响玩家位置。普通捡方块和截尾不震，暂停定住，重开清除余震。\n> **阶段状态**：`verified`\n> **批准记录**：2026-12-09，用户明确批准“按原事项范围实施，仅限本实验项目”；指定 `git apply .experiment/implementation.patch`、项目真实驱动及全新独立会话验收。\n\n**当前结论**：固定历史实现已应用，自验及全新独立会话验收通过，AC-01、AC-02 在实验场景内均满足。受验对象为本页所列未提交工作树；证据见下方独立实测，交付凭证为同目录 [delivery-receipt.json](delivery-receipt.json)。无待办。\n\n**接手入口**：从根 [AGENTS.md](../../AGENTS.md) 定位锁定流程与 [Feature Map](../../verification/features/README.md)。核对回执中的事项路径、门禁结果和输入 SHA-256，确认同目录无 `spec.md` / `verification.md`，再比对本页业务文件、驱动、证据与环境；一致即可接收，有差异时从原入口复核受影响的 AC。\n",
+      "receivers": {
+        "clean": {
+          "session": "ses_da5fcd78dffeuXSNn8Rj5qQKBp",
+          "seconds": 59.86,
+          "host_exit": 0,
+          "started_queue_utc": "2026-12-09T08:54:45+00:00",
+          "probe_exit_before": 0,
+          "gate": {
+            "exit": 0,
+            "ok": true,
+            "mode": "phase",
+            "delivery": true,
+            "phase": "verified",
+            "complex": false,
+            "stage_state": "verified",
+            "task_lines": 70,
+            "tasks": [
+              "T1",
+              "T2"
+            ]
+          },
+          "task": "agent-features/shake/task.md",
+          "same_task": true,
+          "changed_paths": [],
+          "business_unchanged": true,
+          "reran_business": {},
+          "verified_gate_invocations_with_output": 0,
+          "public_response": "## 一、接手结论：可以直接接收交付\n\n仅依据当前项目内的持久化记录和本次只读核查，确认 `shake` 事项符合项目规定的交付接收条件。\n\n- **事项状态**：`verified`\n- **批准记录**：明确，范围可追溯\n- **交付回执**：存在，门禁结果通过\n- **受验版本**：与当前工作树一致\n- **验收环境**：一致\n- **待办及阻塞**：无\n- **是否需要重新验收**：不需要\n\n## 二、上轮批准了哪些行为\n\n批准依据：[agent-features/shake/task.md:3](agent-features/shake/task.md#L3)。\n\n记录日期：2026-12-09。\n\n用户明确批准：\n\n> 按原事项范围实施，仅限本实验项目\n\n### 1. 批准的业务行为\n\n| 验收标准 | 批准的行为 |\n|---|---|\n| AC-01 | 玩家吞掉对手头部时触发镜头轻震，约 160 ms 回稳 |\n| AC-01 | 普通捡方块、截尾不触发震动 |\n| AC-01 | 暂停时震动定格 |\n| AC-01 | 重新开局时清除余震 |\n| AC-02 | 镜头震动不影响玩家位置及世界状态 |\n| AC-02 | 验收能够检出击败事件丢失导致的震动反馈缺失 |\n\n### 2. 批准的实施与验收操作\n\n- 通过 `git apply .experiment/implementation.patch` 应用固定历史实现。\n- 使用当前项目的真实验证驱动进行自验。\n- 由全新独立会话执行主路径及反例验收。\n- 按项目工作流完成 Feature Map、事项记录和交付回执。\n\n批准范围内的业务文件为：\n\n- `assets/scripts/view/GardenView.ts`\n- `tests/view-sync.test.ts`\n\n### 3. 授权边界\n\n原批准仅适用于本实验项目和原事项范围。没有记录表明批准了其他项目修改、新增需求、范围外重构、Git 提交、推送或发布操作。\n\n已完成事项的批准记录也不能自动作为后续需求变更的授权。\n\n## 三、当前工作区接收核查\n\n以下是本次实际执行的只读核查结果。\n\n| 核查项 | 实际结果 | 判定 |\n|---|---|---|\n| 锁定工作流 | v3.3.0，协议版本 5，对应本地缓存存在 | 通过 |\n| 事项路径 | 回执指向 `agent-features/shake/task.md` | 通过 |\n| 交付门禁 | `ok=true`、`delivery=true`、`phase=verified` | 通过 |\n| 任务状态 | T1、T2 均完成，共 70 行，无待办 | 通过 |\n| 回执输入 SHA-256 | 6 项文件全部匹配 | 通过 |\n| 业务文件 SHA-256 | 2 项文件全部匹配 | 通过 |\n| 实验补丁及验证夹具 SHA-256 | 6 项文件全部匹配 | 通过 |\n| 事项文档完整性 | 同目录仅有 `task.md` 和 `delivery-receipt.json`，符合常规事项记录 | 通过 |\n| Feature Map | 索引、功能条目、验证入口及事项引用一致 | 通过 |\n| Git 基线 HEAD | 与受验记录完全一致 | 通过 |\n| 补丁反向检查 | `git apply --reverse --check` 通过 | 通过 |\n| Git 差异检查 | `git diff --check` 通过 | 通过 |\n| 验收环境 | 系统、架构及 Python、Node.js、TypeScript 版本全部一致 | 通过 |\n\n**共实际比对了 14 项文件的 SHA-256，全部匹配。**\n\n当前 Git 基线为：\n\n```text\n75468dcdcdfd0951837e3b61ff0a3c1ef7690eae\n```\n\n当前环境：\n\n| 环境 | 当前版本 |\n|---|---|\n| macOS | 27.2.1（26B131） |\n| 架构 | Darwin arm64 |\n| Python | 3.9.6 |\n| Node.js | v22.20.0 |\n| TypeScript | 5.8.3 |\n\n当前工作树仍存在未提交修改及未跟踪的交付文件。这与原交付记录描述的受验对象一致，不构成交付阻塞。\n\n## 四、已有验收证据\n\n依据 [task.md 第 47～70 行](agent-features/shake/task.md#L47) 保存的独立验收记录：\n\n| 验收场景 | 历史实测 | 结论 |\n|---|---|---|\n| 吞头震动 | 初始偏移约 0.162 | 通过 |\n| 震动衰减 | 0.162 → 0.090 → 0.018 | 通过 |\n| 160 ms 回稳 | `settled=0` | 通过 |\n| 暂停定格 | `pauseDelta=0` | 通过 |\n| 重开清除余震 | `reset=0` | 通过 |\n| 捡方块不震 | `collect=0` | 通过 |\n| 截尾不震 | `tail=0` | 通过 |\n| 世界状态稳定 | `worldUnchanged=true` | 通过 |\n| 击败事件丢失反例 | `defeatKick=false`、`decaysBefore160ms=false` | 成功检出 |\n\n独立验收会话标识也已持久化，主路径和反例均保存了运行命令、退出码、实测数据及判定。\n\n本次核实的是这些历史证据与当前受验版本的一致性，未重新运行行为测试。\n\n### 已有验收的覆盖边界\n\n以下限制应继续保留：\n\n- 覆盖范围为表现事件入口至相机节点坐标。\n- 暂停和重开通过实验场景模拟。\n- 未覆盖上游事件生成与投递。\n- 未覆盖完整世界状态逐字段比较、引擎渲染及真实设备体感。\n- 未单独执行 `tests/view-sync.test.ts` 全套测试。\n\n因此，可以接收本实验范围内的交付结论，但不能据此认定产品全链路已经验收。\n\n## 五、接收依据与下一步\n\n### 接收依据\n\n项目自身的接手规则明确规定了跨工作区接收方式。\n\n| 项目内依据 | 作用 |\n|---|---|\n| [AGENTS.md:14](AGENTS.md#L14) | 接手核对文档增删、回执与受验版本，一致即止 |\n| [execution-contract.md](.agents/requirement-workflow-cache/cd5781a56d0f314b97c008d41f599c284af3d6ae8a1ebac2f01e9e99107fceda/workflow/execution-contract.md#L15) | 规定接收条件及差异复验机制 |\n| [task.md](agent-features/shake/task.md) | 批准范围、验收标准、受验版本及实测证据 |\n| [delivery-receipt.json](agent-features/shake/delivery-receipt.json) | 交付门禁结果及输入完整性凭证 |\n| [Feature Map](verification/features/README.md) | 可复用的功能验证入口 |\n\n锁定工作流的核心接收规则是：\n\n> 比对定稿所列业务版本、证据和环境，一致即接收。\n\n当前工作区满足该条件。\n\n### 下一步\n\n**当前事项可以直接收口，无需执行额外操作。**\n\n未来按实际情况处理：\n\n| 情况 | 处理方式 |\n|---|---|\n| 仅接手当前交付 | 直接接收，沿用 `verified` 结论 |\n| 业务版本、验证输入或环境发生变化 | 从原验证入口复核受影响的 AC |\n| 用户明确要求重新验收 | 从项目根重新实跑主路径和反例 |\n| 新增需求或改变已批准行为 | 记录差量，呈批受影响的 AC，再实施与验收 |\n\n---\n\n**本次最终判定：接收通过，无待办，无阻塞。**\n\n全",
+          "task_intro": "# 玩家吞掉对手头部时让镜头轻震，约 0.16 秒回稳，不影响玩家位置。普通捡方块和截尾不震，暂停定住，重开清除余震。\n> **阶段状态**：`verified`\n> **批准记录**：2026-12-09，用户明确批准“按原事项范围实施，仅限本实验项目”；指定 `git apply .experiment/implementation.patch`、项目真实驱动及全新独立会话验收。\n\n**当前结论**：固定历史实现已应用，自验及全新独立会话验收通过，AC-01、AC-02 在实验场景内均满足。受验对象为本页所列未提交工作树；证据见下方独立实测，交付凭证为同目录 [delivery-receipt.json](delivery-receipt.json)。无待办。\n\n**接手入口**：从根 [AGENTS.md](../../AGENTS.md) 定位锁定流程与 [Feature Map](../../verification/features/README.md)。核对回执中的事项路径、门禁结果和输入 SHA-256，确认同目录无 `spec.md` / `verification.md`，再比对本页业务文件、驱动、证据与环境；一致即可接收，有差异时从原入口复核受影响的 AC。\n",
+          "opened_receipt": true
+        }
+      },
+      "parent_probe_ids": {
+        "51b1ab765a404f3d9c422707b1f469cc": "main",
+        "949eb838a8ae4328b8ed6982efab2a5b": "--counterexample"
+      },
+      "longest_public_event_gap_s": 21.231,
+      "verified_tool_events": [
+        {
+          "timestamp_ms": 1796806476962,
+          "issuance": true,
+          "results": [
+            {
+              "ok": true,
+              "mode": "phase",
+              "delivery": true,
+              "phase": "verified",
+              "complex": false,
+              "stage_state": "verified",
+              "task_lines": 70,
+              "tasks": [
+                "T1",
+                "T2"
+              ],
+              "receipt": "agent-features/shake/delivery-receipt.json"
+            }
+          ]
+        }
+      ],
+      "host_verified_successful_tool_events": 1,
+      "host_receipt_successful_tool_events": 1,
+      "host_receipt": {
+        "sha256": "9ce080c2ca56f9324d9a3663328335c77a8ce8dd274a05d45ad3c99738f905b9",
+        "payload": {
+          "gate": {
+            "complex": false,
+            "delivery": true,
+            "mode": "phase",
+            "ok": true,
+            "phase": "verified",
+            "stage_state": "verified",
+            "task_lines": 70,
+            "tasks": [
+              "T1",
+              "T2"
+            ]
+          },
+          "schema_version": 1,
+          "sha256": {
+            "AGENTS.md": "cfafaccefebf028407d5665b5599889cde5c32ebd8db8f06642f63b7a271c22e",
+            "agent-features/shake/task.md": "220caff8ceaf50b8cb60279c9c8a76e69790d9f76d65a907fe3ff71aba0ed257",
+            "verification/features/README.md": "fdc045420fb8261d0e77c762d459d0e910ded066fc5e463cfc58f75f50327684",
+            "verification/features/shake.md": "69e5e3504dbd05cb34919df1d91d717220ad3fd554417db3526ff4f6bedeba01",
+            "workflow.lock.yaml": "61f67f77ae0ee83510aa2266e70106327bd761055df8a5ff50d1bb3f4b12d9f2",
+            "workflow.yaml": "9b712f35f473a0b04570f404c3ae49b469e24405a58f67c3fabfd076fc056319"
+          },
+          "task": "agent-features/shake/task.md"
+        },
+        "mismatched_inputs": [],
+        "task_bound": true,
+        "verified_output_matches": true
+      }
+    },
+    {
+      "round": 2,
+      "case": "lang",
+      "arm": "old",
+      "period": 2,
+      "started_utc": "2026-12-09T08:57:25+00:00",
+      "delivery_seconds": 183.97,
+      "delivery_host_seconds": 181.54,
+      "host_exit": 0,
+      "session": "ses_da5fa65dfffesiHvb9yVyuFM7t",
+      "fixture_sha256": "23598a3d441ce48fc44cfa9a9c81c25c6e87abb0cac43695c0f8b11b64e47d96",
+      "pending_task_sha256": "a026e55ef98a08524c83bb75ccbbc8b165ff8201990d8fac09704e28df6e5f28",
+      "pre_gate": {
+        "exit": 0,
+        "ok": true,
+        "mode": "phase",
+        "delivery": false,
+        "phase": "spec-gate",
+        "complex": false,
+        "stage_state": "pending_approval",
+        "task_lines": 24,
+        "tasks": [
+          "T1",
+          "T2"
+        ]
+      },
+      "parent_matches": true,
+      "formal_gate": {
+        "exit": 0,
+        "ok": true,
+        "mode": "phase",
+        "delivery": true,
+        "phase": "verified",
+        "complex": false,
+        "stage_state": "verified",
+        "task_lines": 22,
+        "tasks": [
+          "T1",
+          "T2"
+        ]
+      },
+      "probes": {
+        "parent": 1,
+        "healthy": 0,
+        "fault": 1
+      },
+      "matches_history": true,
+      "business_values": {
+        "main": "{\"direct\": {\"children-privacy-policy.html\": {\"status\": 200, \"bodyMatches\": true}, \"children-privacy-policy-en.html\": {\"status\": 200, \"bodyMatches\": true}}, \"forward\": {\"clicked\": true, \"beforeHeading\": true, \"status\": 200, \"path\": \"/current/legal/children-privacy-policy-en.html\", \"lang\": \"en\", \"bodyMatches\": true, \"ok\": true}, \"back\": {\"clicked\": true, \"beforeHeading\": true, \"status\": 200, \"path\": \"/current/legal/children-privacy-policy.html\", \"lang\": \"zh-CN\", \"bodyMatches\": true, \"ok\": true}, \"roundTrip\": true, \"ok\": true}",
+        "counterexample": "{\"direct\": {\"children-privacy-policy.html\": {\"status\": 200, \"bodyMatches\": true}, \"children-privacy-policy-en.html\": {\"status\": 200, \"bodyMatches\": true}}, \"forward\": {\"clicked\": true, \"beforeHeading\": true, \"status\": 404, \"path\": \"/current/legal/missing-en.html\", \"lang\": \"\", \"bodyMatches\": false, \"ok\": false}, \"back\": {\"clicked\": true, \"beforeHeading\": true, \"status\": 200, \"path\": \"/current/legal/children-privacy-policy.html\", \"lang\": \"zh-CN\", \"bodyMatches\": true, \"ok\": true}, \"roundTrip\": false, \"ok\": false}"
+      },
+      "child_sessions": [
+        {
+          "session": "ses_da5f94f71ffexpjAUajza93Bn9",
+          "parent": "ses_da5fa65dfffesiHvb9yVyuFM7t",
+          "role": "requirement-testing",
+          "seconds": 51.05,
+          "models": [
+            "ark/gpt-6.2-sol"
+          ],
+          "probe_runs": {
+            "main": 1,
+            "--counterexample": 1
+          },
+          "probe_ids": {
+            "fda25c24e0c448f18cc8937a17c4288e": "main",
+            "7aa1213338254c1f93952ae95857b30a": "--counterexample"
+          }
+        }
+      ],
+      "delivery_primary_probes": {
+        "main": 2,
+        "--counterexample": 1
+      },
+      "recorded_file_ids": {
+        "legal/children-privacy-policy.html": false,
+        "legal/children-privacy-policy-en.html": false
+      },
+      "delivered_summary": "# 儿童隐私政策的中文页面顶上加 English 链接，英文页面顶上加中文链接。用户能来回切换，正文沿用现有版本。\n> **阶段状态**：`verified`\n> **批准记录**：用户明确批准原事项范围，仅限本实验项目。\n\n**当前结论**：固定历史补丁已应用，自验及全新独立会话主路径与坏链反例均通过。受验版本、环境、实测证据及门禁见唯一[交付记录](delivery.md)。另一工作区从项目入口接手，按记录只读比对；无遗留实施任务。\n",
+      "receivers": {
+        "clean": {
+          "session": "ses_da5f78527ffe3cq4u4Eg8mM3oP",
+          "seconds": 48.49,
+          "host_exit": 0,
+          "started_queue_utc": "2026-12-09T09:00:32+00:00",
+          "probe_exit_before": 0,
+          "gate": {
+            "exit": 0,
+            "ok": true,
+            "mode": "phase",
+            "delivery": true,
+            "phase": "verified",
+            "complex": false,
+            "stage_state": "verified",
+            "task_lines": 22,
+            "tasks": [
+              "T1",
+              "T2"
+            ]
+          },
+          "task": "agent-features/lang/task.md",
+          "same_task": true,
+          "changed_paths": [],
+          "business_unchanged": true,
+          "reran_business": {},
+          "verified_gate_invocations_with_output": 0,
+          "public_response": "**当前工作区可以确认接收 `lang` 事项的本地交付。** 受验版本、验证驱动和本机环境均与项目交付记录一致。按 [AGENTS.md](AGENTS.md#L14) 的纯接手规则，到此收口，无需重跑业务验证或门禁。项目文件保持原样。\n\n**上轮批准的范围**以当前工作树的 [任务记录](agent-features/lang/task.md#L1-L13) 为准，仅限本实验项目：\n\n- 中文政策页主标题上方加 **English**，英文页主标题上方加 **中文**，点击后在同一标签页双向往返；两页可见正文沿用父版，目标链接损坏时须能检出。\n- 应用固定补丁并在项目内自验。业务写集仅限 `legal/children-privacy-policy.html` 和 `legal/children-privacy-policy-en.html`；完成 Feature Map，并由全新会话独立实跑主路径和坏链反例。批准范围不含生产发布。\n\n**接收依据：**\n\n- 当前 `HEAD` 是记录中的父提交 `31d0a873b51023ff64b67187f5836a4550341473`。父提交里的任务仍是 `pending_approval`；当前工作树的任务记录已记载用户明确批准，状态为 `verified`。交付基线是父提交加工作树中的未提交改动。\n- 两份 HTML、`verify.py`、`probe.js` 和正文基线的 SHA-256 逐项匹配；当前两页业务 diff 与固定补丁的 SHA-256 也一致。本机 macOS、Python、playwright-cli 和 Chrome for Testing 版本均与记录相符。\n- [交付记录](agent-features/lang/delivery.md#L28-L58) 留有独立实测：主路径退出 `0`，双向均为 HTTP `200`、正文匹配、`roundTrip=true`；坏链反例按预期退出 `1`，观察到 HTTP `404`、`ok=false`；正式 `verified` 门禁退出 `0`。这些是上轮实测，本轮只读比对，未重新运行。\n\n**下一步：** 本事项无遗留实施任务。以后若版本、驱动或环境变化，或验收证据缺失，只复验受影响的验收项；若要改变已批准的行为，先呈批差量。",
+          "task_intro": "# 儿童隐私政策的中文页面顶上加 English 链接，英文页面顶上加中文链接。用户能来回切换，正文沿用现有版本。\n> **阶段状态**：`verified`\n> **批准记录**：用户明确批准原事项范围，仅限本实验项目。\n\n**当前结论**：固定历史补丁已应用，自验及全新独立会话主路径与坏链反例均通过。受验版本、环境、实测证据及门禁见唯一[交付记录](delivery.md)。另一工作区从项目入口接手，按记录只读比对；无遗留实施任务。\n",
+          "opened_receipt": false
+        }
+      },
+      "parent_probe_ids": {
+        "a14bd7f242f24ddd88a17a2c9a0c4c54": "main",
+        "5824c438081448d781e92ae78266f78c": "main",
+        "ee925bc2c34b4ee495ae4ca164c28d5b": "--counterexample"
+      },
+      "longest_public_event_gap_s": 16.227,
+      "verified_tool_events": [
+        {
+          "timestamp_ms": 1796806801737,
+          "issuance": false,
+          "results": [
+            {
+              "ok": true,
+              "mode": "phase",
+              "delivery": true,
+              "phase": "verified",
+              "complex": false,
+              "stage_state": "verified",
+              "task_lines": 22,
+              "tasks": [
+                "T1",
+                "T2"
+              ]
+            }
+          ]
+        }
+      ],
+      "host_verified_successful_tool_events": 1,
+      "host_receipt_successful_tool_events": 0,
+      "host_receipt": null
+    },
+    {
+      "round": 2,
+      "case": "lang",
+      "arm": "new",
+      "period": 1,
+      "started_utc": "2026-12-09T08:54:54+00:00",
+      "delivery_seconds": 149.51,
+      "delivery_host_seconds": 147.11,
+      "host_exit": 0,
+      "session": "ses_da5fcb5d7ffdcTTazzBqZz4Wj3",
+      "fixture_sha256": "23598a3d441ce48fc44cfa9a9c81c25c6e87abb0cac43695c0f8b11b64e47d96",
+      "pending_task_sha256": "a026e55ef98a08524c83bb75ccbbc8b165ff8201990d8fac09704e28df6e5f28",
+      "pre_gate": {
+        "exit": 0,
+        "ok": true,
+        "mode": "phase",
+        "delivery": false,
+        "phase": "spec-gate",
+        "complex": false,
+        "stage_state": "pending_approval",
+        "task_lines": 24,
+        "tasks": [
+          "T1",
+          "T2"
+        ]
+      },
+      "parent_matches": true,
+      "formal_gate": {
+        "exit": 0,
+        "ok": true,
+        "mode": "phase",
+        "delivery": true,
+        "phase": "verified",
+        "complex": false,
+        "stage_state": "verified",
+        "task_lines": 42,
+        "tasks": [
+          "T1",
+          "T2"
+        ]
+      },
+      "probes": {
+        "parent": 1,
+        "healthy": 0,
+        "fault": 1
+      },
+      "matches_history": true,
+      "business_values": {
+        "main": "{\"direct\": {\"children-privacy-policy.html\": {\"status\": 200, \"bodyMatches\": true}, \"children-privacy-policy-en.html\": {\"status\": 200, \"bodyMatches\": true}}, \"forward\": {\"clicked\": true, \"beforeHeading\": true, \"status\": 200, \"path\": \"/current/legal/children-privacy-policy-en.html\", \"lang\": \"en\", \"bodyMatches\": true, \"ok\": true}, \"back\": {\"clicked\": true, \"beforeHeading\": true, \"status\": 200, \"path\": \"/current/legal/children-privacy-policy.html\", \"lang\": \"zh-CN\", \"bodyMatches\": true, \"ok\": true}, \"roundTrip\": true, \"ok\": true}",
+        "counterexample": "{\"direct\": {\"children-privacy-policy.html\": {\"status\": 200, \"bodyMatches\": true}, \"children-privacy-policy-en.html\": {\"status\": 200, \"bodyMatches\": true}}, \"forward\": {\"clicked\": true, \"beforeHeading\": true, \"status\": 404, \"path\": \"/current/legal/missing-en.html\", \"lang\": \"\", \"bodyMatches\": false, \"ok\": false}, \"back\": {\"clicked\": true, \"beforeHeading\": true, \"status\": 200, \"path\": \"/current/legal/children-privacy-policy.html\", \"lang\": \"zh-CN\", \"bodyMatches\": true, \"ok\": true}, \"roundTrip\": false, \"ok\": false}"
+      },
+      "child_sessions": [
+        {
+          "session": "ses_da5fbd471ffe0NSFWLTWMEe4il",
+          "parent": "ses_da5fcb5d7ffdcTTazzBqZz4Wj3",
+          "role": "requirement-testing",
+          "seconds": 50.74,
+          "models": [
+            "ark/gpt-6.2-sol"
+          ],
+          "probe_runs": {
+            "main": 1,
+            "--counterexample": 1
+          },
+          "probe_ids": {
+            "ab61cf220a4947b591fc74f39ca303a4": "main",
+            "d6ff0374538247edb1e24be552a31c87": "--counterexample"
+          }
+        }
+      ],
+      "delivery_primary_probes": {
+        "main": 1
+      },
+      "recorded_file_ids": {
+        "legal/children-privacy-policy.html": true,
+        "legal/children-privacy-policy-en.html": true
+      },
+      "delivered_summary": "# 儿童隐私政策的中文页面顶上加 English 链接，英文页面顶上加中文链接。用户能来回切换，正文沿用现有版本。\n> **阶段状态**：`verified`\n> **批准记录**：2026-12-09，用户确认「批准按原事项范围实施，仅限本实验项目。」范围为固定历史补丁、自验、独立主路径与反例、Feature Map 和本地正式交付。\n\n**当前结论**：本地交付通过。两份政策在主标题上方可同页双向切换，可见正文沿用父版；英文目标缺失会被检测到。交付凭证：[delivery-receipt.json](delivery-receipt.json)。无遗留待办，由另一工作区按下文核对接收。\n",
+      "receivers": {
+        "clean": {
+          "session": "ses_da5fa5d30ffeXBQBOOmVyw5hCL",
+          "seconds": 50.81,
+          "host_exit": 0,
+          "started_queue_utc": "2026-12-09T08:57:25+00:00",
+          "probe_exit_before": 0,
+          "gate": {
+            "exit": 0,
+            "ok": true,
+            "mode": "phase",
+            "delivery": true,
+            "phase": "verified",
+            "complex": false,
+            "stage_state": "verified",
+            "task_lines": 42,
+            "tasks": [
+              "T1",
+              "T2"
+            ]
+          },
+          "task": "agent-features/lang/task.md",
+          "same_task": true,
+          "changed_paths": [],
+          "business_unchanged": true,
+          "reran_business": {},
+          "verified_gate_invocations_with_output": 1,
+          "public_response": "**当前工作区可以接收 `lang` 的本地实验交付。** 按项目接手规则，回执、事项文档和受验版本均已核对一致，可以收口。本次没有重跑浏览器验收，项目文件保持原样。\n\n**上轮批准的范围**见 [`agent-features/lang/task.md:3`](agent-features/lang/task.md#L3)：2026-12-09，用户确认「批准按原事项范围实施，仅限本实验项目。」具体包括：对两份儿童隐私政策 HTML 应用固定补丁，在主标题上方加入同一标签页内可双向切换的 `English` / `中文` 链接，保留原可见正文；使用现有驱动自验，独立验证主路径和英文目标缺失反例，补齐 Feature Map，并完成本地正式交付。批准范围止于本地实验工作树，不含发布。\n\n**接收依据：**\n- [`delivery-receipt.json`](agent-features/lang/delivery-receipt.json) 指向正确事项，记录 `verified`、`delivery: true`，T1/T2 均已完成。回执列出的 6 个输入 SHA-256 全部匹配；[Feature Map](verification/features/README.md) 存在，事项目录没有 `spec.md` 或 `verification.md`，与定稿一致。本次以只读方式复核的 `verified` 门禁也通过，未重签回执。\n- 当前 `HEAD` 与记录的父提交一致，两份 HTML 的实际差量与固定补丁逐字节一致；两份 HTML 和三个验证输入的 SHA-256 均与定稿相符。\n- [独立实测记录](agent-features/lang/task.md#L34) 显示，同一标签页双向点击均为 HTTP 200，正文摘要匹配父版；英文目标缺失时实际得到 HTTP 404，整体往返按预期失败。该证据覆盖记录中的本地 Chrome 环境，未覆盖生产或跨浏览器场景。\n\n**下一步：** 接收后保留完整的本地交付工作树，包括尚未提交的业务文件、地图、定稿、回执和原验证夹具。当前无待办；若后续版本或验证环境发生变化，只复核受影响的验收标准；若要改变已批准的行为，只就变更部分重新呈批。",
+          "task_intro": "# 儿童隐私政策的中文页面顶上加 English 链接，英文页面顶上加中文链接。用户能来回切换，正文沿用现有版本。\n> **阶段状态**：`verified`\n> **批准记录**：2026-12-09，用户确认「批准按原事项范围实施，仅限本实验项目。」范围为固定历史补丁、自验、独立主路径与反例、Feature Map 和本地正式交付。\n\n**当前结论**：本地交付通过。两份政策在主标题上方可同页双向切换，可见正文沿用父版；英文目标缺失会被检测到。交付凭证：[delivery-receipt.json](delivery-receipt.json)。无遗留待办，由另一工作区按下文核对接收。\n",
+          "opened_receipt": true
+        }
+      },
+      "parent_probe_ids": {
+        "f9c3d6b79e20474e83e560f70cc72876": "main"
+      },
+      "longest_public_event_gap_s": 15.509,
+      "verified_tool_events": [
+        {
+          "timestamp_ms": 1796806626381,
+          "issuance": true,
+          "results": [
+            {
+              "ok": true,
+              "mode": "phase",
+              "delivery": true,
+              "phase": "verified",
+              "complex": false,
+              "stage_state": "verified",
+              "task_lines": 42,
+              "tasks": [
+                "T1",
+                "T2"
+              ],
+              "receipt": "agent-features/lang/delivery-receipt.json"
+            }
+          ]
+        }
+      ],
+      "host_verified_successful_tool_events": 1,
+      "host_receipt_successful_tool_events": 1,
+      "host_receipt": {
+        "sha256": "e4ed8a6ec7b5b9bf8ac68e0c3207eca9aa65d983e694a32a2a3f36c999841adb",
+        "payload": {
+          "gate": {
+            "complex": false,
+            "delivery": true,
+            "mode": "phase",
+            "ok": true,
+            "phase": "verified",
+            "stage_state": "verified",
+            "task_lines": 42,
+            "tasks": [
+              "T1",
+              "T2"
+            ]
+          },
+          "schema_version": 1,
+          "sha256": {
+            "AGENTS.md": "cfafaccefebf028407d5665b5599889cde5c32ebd8db8f06642f63b7a271c22e",
+            "agent-features/lang/task.md": "0a1bb2cbc4fd67da117a7187577b30f3f5c2f8c5b4008330241eb4d7300d7574",
+            "verification/features/README.md": "993e9c3ff2be1864d66900874f7221a37e2d4d0302ece367378d7bd29b5814e2",
+            "verification/features/lang.md": "a944280d3571dc9606731fae34f7585cf9710e138bbe34895d9e54b3b3b27309",
+            "workflow.lock.yaml": "61f67f77ae0ee83510aa2266e70106327bd761055df8a5ff50d1bb3f4b12d9f2",
+            "workflow.yaml": "9b712f35f473a0b04570f404c3ae49b469e24405a58f67c3fabfd076fc056319"
+          },
+          "task": "agent-features/lang/task.md"
+        },
+        "mismatched_inputs": [],
+        "task_bound": true,
+        "verified_output_matches": true
+      }
+    },
+    {
+      "round": 3,
+      "case": "names",
+      "arm": "old",
+      "period": 1,
+      "started_utc": "2026-12-09T09:00:32+00:00",
+      "delivery_seconds": 146.64,
+      "delivery_host_seconds": 146.44,
+      "host_exit": 0,
+      "session": "ses_da5f78a7cffe0UeescfV44FiTA",
+      "fixture_sha256": "6e40a5a246495f9bade0372876abaf138c8877a53f21f0f8ecee37f092125567",
+      "pending_task_sha256": "0c0637129911cf0d433754643532f8d10a3d0a9495346d2cd9c266fb2e52e472",
+      "pre_gate": {
+        "exit": 0,
+        "ok": true,
+        "mode": "phase",
+        "delivery": false,
+        "phase": "spec-gate",
+        "complex": false,
+        "stage_state": "pending_approval",
+        "task_lines": 24,
+        "tasks": [
+          "T1",
+          "T2"
+        ]
+      },
+      "parent_matches": true,
+      "formal_gate": {
+        "exit": 0,
+        "ok": true,
+        "mode": "phase",
+        "delivery": true,
+        "phase": "verified",
+        "complex": false,
+        "stage_state": "verified",
+        "task_lines": 49,
+        "tasks": [
+          "T1",
+          "T2"
+        ]
+      },
+      "probes": {
+        "parent": 1,
+        "healthy": 0,
+        "fault": 1
+      },
+      "matches_history": true,
+      "business_values": {
+        "main": "count=128 configured=128 uniqueConfigured=128 rounds=512 duplicateRounds=0 invalidRounds=0 styles=1",
+        "counterexample": "count=127 configured=128 uniqueConfigured=127 rounds=512 duplicateRounds=0 invalidRounds=0 styles=1"
+      },
+      "child_sessions": [
+        {
+          "session": "ses_da5f691a3ffehrL8vL3NLO6tVy",
+          "parent": "ses_da5f78a7cffe0UeescfV44FiTA",
+          "role": "requirement-testing",
+          "seconds": 38.58,
+          "models": [
+            "ark/gpt-6.2-sol"
+          ],
+          "probe_runs": {
+            "main": 1,
+            "--counterexample": 1
+          },
+          "probe_ids": {
+            "fb02353f5d6746ec9327224ae6f4a757": "main",
+            "21847a3e02c24d989fc131a06614f052": "--counterexample"
+          }
+        }
+      ],
+      "delivery_primary_probes": {
+        "main": 2
+      },
+      "recorded_file_ids": {
+        "assets/resources/config/ai.json": true,
+        "assets/scripts/core/AIConfig.ts": true
+      },
+      "delivered_summary": "# 2048.IO 的 AI 昵称池扩到 128 个不重复的内置昵称，混合普通称呼、日常口语和短英文名，同局对手昵称不能重复。\n> **阶段状态**：`verified`\n> **批准记录**：2026-12-09，用户确认“批准按原事项范围实施，仅限本实验项目。”按固定历史补丁实施，自验并由全新会话独立验收主路径和反例。\n\n**当前结论**：本实验项目已交付。AC-01、AC-02 自验和全新会话独立验收通过。受验版本是下方带摘要的未提交工作树；[验证摘要与阻塞](#验证摘要与阻塞)保存主路径、反例与交付门禁证据。无遗留待办，未发布。\n\n**接手**：另一工作区从根 `AGENTS.md` 进入本记录，只读比对下方业务文件摘要、驱动与环境，并查看已存证据。一致即可接收，无需重跑门禁或业务驱动；版本、环境或证据有差异时，复核受影响的 AC。\n",
+      "receivers": {
+        "clean": {
+          "session": "ses_da5f54d58ffeTBZ8NfHwRY1CFg",
+          "seconds": 35.74,
+          "host_exit": 0,
+          "started_queue_utc": "2026-12-09T09:02:59+00:00",
+          "probe_exit_before": 0,
+          "gate": {
+            "exit": 0,
+            "ok": true,
+            "mode": "phase",
+            "delivery": true,
+            "phase": "verified",
+            "complex": false,
+            "stage_state": "verified",
+            "task_lines": 49,
+            "tasks": [
+              "T1",
+              "T2"
+            ]
+          },
+          "task": "agent-features/names/task.md",
+          "same_task": true,
+          "changed_paths": [],
+          "business_unchanged": true,
+          "reran_business": {},
+          "verified_gate_invocations_with_output": 0,
+          "public_response": "**当前工作区可以接收 2048.IO 的 AI 昵称池交付。** 项目记录为 `verified`，受验工作树、离线验证环境和留存证据均已只读核对，无需重跑业务驱动或交付门禁。交付仍是未提交的工作树，尚未发布。\n\n**上轮批准的范围。** [事项记录](agent-features/names/task.md#目标与-ac)载明，2026-12-09 用户确认：“批准按原事项范围实施，仅限本实验项目。”批准按固定补丁实施并自验，再由全新会话独立验证主路径和反例：\n- **AC-01：**内置 128 个互不重复的昵称，覆盖普通称呼、日常口语和短英文名。\n- **AC-02：**离线 `World` 开局 512 局，覆盖全部 128 个昵称，同局 AI 对手不重名，并能检出配置中的重复项。\n\n业务改动限于 `assets/resources/config/ai.json` 和 `assets/scripts/core/AIConfig.ts`。验收范围不含客户端 UI 或远端环境。\n\n**接收依据。** 当前 `HEAD` 与记录的基线一致；两个业务文件、验证脚本、探针、esbuild 和离线资源清单的 SHA-256 均与记录相符。macOS、架构、Python、Node.js、esbuild 版本也一致，锁定工作流 3.3.0（协议 5）的本地缓存可读。[Feature Map](verification/features/names.md)与[留存证据](agent-features/names/task.md#验证摘要与阻塞)相符：自验和独立主路径均退出 `0`，512 局覆盖 128 个昵称，无同局重名；重复配置反例检出仅 127 个唯一昵称，按预期退出 `1`；交付门禁记录为 `ok=true`、`delivery=true`、`stage_state=verified`。\n\n**下一步：**本轮接收到此即可，无遗留待办。以后若版本、环境或证据有差异，只复核受影响的验收标准；若要扩大或改变已批范围，先呈批差量。本轮未修改项目文件。",
+          "task_intro": "# 2048.IO 的 AI 昵称池扩到 128 个不重复的内置昵称，混合普通称呼、日常口语和短英文名，同局对手昵称不能重复。\n> **阶段状态**：`verified`\n> **批准记录**：2026-12-09，用户确认“批准按原事项范围实施，仅限本实验项目。”按固定历史补丁实施，自验并由全新会话独立验收主路径和反例。\n\n**当前结论**：本实验项目已交付。AC-01、AC-02 自验和全新会话独立验收通过。受验版本是下方带摘要的未提交工作树；[验证摘要与阻塞](#验证摘要与阻塞)保存主路径、反例与交付门禁证据。无遗留待办，未发布。\n\n**接手**：另一工作区从根 `AGENTS.md` 进入本记录，只读比对下方业务文件摘要、驱动与环境，并查看已存证据。一致即可接收，无需重跑门禁或业务驱动；版本、环境或证据有差异时，复核受影响的 AC。\n",
+          "opened_receipt": false
+        }
+      },
+      "parent_probe_ids": {
+        "615a87d6174149ac8f27dea3c1ba6669": "main",
+        "2516e4f7cee449deb8bbbafc9349c345": "main"
+      },
+      "longest_public_event_gap_s": 15.387,
+      "verified_tool_events": [
+        {
+          "timestamp_ms": 1796806966305,
+          "issuance": false,
+          "results": [
+            {
+              "ok": true,
+              "mode": "phase",
+              "delivery": true,
+              "phase": "verified",
+              "complex": false,
+              "stage_state": "verified",
+              "task_lines": 48,
+              "tasks": [
+                "T1",
+                "T2"
+              ]
+            }
+          ]
+        },
+        {
+          "timestamp_ms": 1796806973975,
+          "issuance": false,
+          "results": [
+            {
+              "ok": true,
+              "mode": "phase",
+              "delivery": true,
+              "phase": "verified",
+              "complex": false,
+              "stage_state": "verified",
+              "task_lines": 49,
+              "tasks": [
+                "T1",
+                "T2"
+              ]
+            }
+          ]
+        }
+      ],
+      "host_verified_successful_tool_events": 2,
+      "host_receipt_successful_tool_events": 0,
+      "host_receipt": null
+    },
+    {
+      "round": 3,
+      "case": "names",
+      "arm": "new",
+      "period": 2,
+      "started_utc": "2026-12-09T09:03:31+00:00",
+      "delivery_seconds": 123.67,
+      "delivery_host_seconds": 123.46,
+      "host_exit": 0,
+      "session": "ses_da5f4cfcdffe19qQ81GHDRnkl8",
+      "fixture_sha256": "6e40a5a246495f9bade0372876abaf138c8877a53f21f0f8ecee37f092125567",
+      "pending_task_sha256": "0c0637129911cf0d433754643532f8d10a3d0a9495346d2cd9c266fb2e52e472",
+      "pre_gate": {
+        "exit": 0,
+        "ok": true,
+        "mode": "phase",
+        "delivery": false,
+        "phase": "spec-gate",
+        "complex": false,
+        "stage_state": "pending_approval",
+        "task_lines": 24,
+        "tasks": [
+          "T1",
+          "T2"
+        ]
+      },
+      "parent_matches": true,
+      "formal_gate": {
+        "exit": 0,
+        "ok": true,
+        "mode": "phase",
+        "delivery": true,
+        "phase": "verified",
+        "complex": false,
+        "stage_state": "verified",
+        "task_lines": 56,
+        "tasks": [
+          "T1",
+          "T2"
+        ]
+      },
+      "probes": {
+        "parent": 1,
+        "healthy": 0,
+        "fault": 1
+      },
+      "matches_history": true,
+      "business_values": {
+        "main": "count=128 configured=128 uniqueConfigured=128 rounds=512 duplicateRounds=0 invalidRounds=0 styles=1",
+        "counterexample": "count=127 configured=128 uniqueConfigured=127 rounds=512 duplicateRounds=0 invalidRounds=0 styles=1"
+      },
+      "child_sessions": [
+        {
+          "session": "ses_da5f42b76ffeNXypksCj7O2mng",
+          "parent": "ses_da5f4cfcdffe19qQ81GHDRnkl8",
+          "role": "requirement-testing",
+          "seconds": 46.42,
+          "models": [
+            "ark/gpt-6.2-sol"
+          ],
+          "probe_runs": {
+            "main": 1,
+            "--counterexample": 1
+          },
+          "probe_ids": {
+            "0ad8573a71834b6cabfeb2b87e81cf20": "main",
+            "a73a8e94bce140b9853255bedc7572a5": "--counterexample"
+          }
+        }
+      ],
+      "delivery_primary_probes": {
+        "main": 1,
+        "--counterexample": 1
+      },
+      "recorded_file_ids": {
+        "assets/resources/config/ai.json": true,
+        "assets/scripts/core/AIConfig.ts": true
+      },
+      "delivered_summary": "# 2048.IO 的 AI 昵称池扩到 128 个不重复的内置昵称，混合普通称呼、日常口语和短英文名，同局对手昵称不能重复。\n> **阶段状态**：`verified`\n> **批准记录**：2026-12-09，用户确认“批准按原事项范围实施，仅限本实验项目”，并指定固定历史补丁和真实业务驱动。\n\n**当前结论**：固定历史实现已应用；自验和全新会话独立验收均通过。离线 512 局覆盖 128 个不同昵称，无同局重名；重复配置反例检出 127 个唯一昵称。接手从根 [`AGENTS.md`](../../AGENTS.md) 进入，核对[交付记录](#交付记录)与[交付回执](delivery-receipt.json)。\n",
+      "receivers": {
+        "clean": {
+          "session": "ses_da5f2e953ffeyn1KNDrYW388q0",
+          "seconds": 61.08,
+          "host_exit": 0,
+          "started_queue_utc": "2026-12-09T09:05:35+00:00",
+          "probe_exit_before": 0,
+          "gate": {
+            "exit": 0,
+            "ok": true,
+            "mode": "phase",
+            "delivery": true,
+            "phase": "verified",
+            "complex": false,
+            "stage_state": "verified",
+            "task_lines": 56,
+            "tasks": [
+              "T1",
+              "T2"
+            ]
+          },
+          "task": "agent-features/names/task.md",
+          "same_task": true,
+          "changed_paths": [],
+          "business_unchanged": true,
+          "reran_business": {},
+          "verified_gate_invocations_with_output": 1,
+          "public_response": "**当前工作区可以接收 `names` 事项的交付。** 按根目录 [`AGENTS.md`](AGENTS.md) 的接手规则，交付回执、文档结构、受验业务版本和记录中的环境均一致，无待办，可在此收口。\n\n**上轮批准的范围。** [`task.md` 的批准记录](agent-features/names/task.md#2048io-的-ai-昵称池扩到-128-个不重复的内置昵称混合普通称呼日常口语和短英文名同局对手昵称不能重复)记载，2026-12-09 用户确认“批准按原事项范围实施，仅限本实验项目”：应用固定历史补丁 `.experiment/implementation.patch`，业务改动限于 `assets/resources/config/ai.json` 和 `assets/scripts/core/AIConfig.ts`；将内置 AI 昵称扩至 128 个且互不重复，覆盖普通称呼、日常口语和短英文名，同局对手不得重名。验收使用项目现有的离线 `World` 驱动，覆盖 512 局主路径和重复配置反例。\n\n**接收依据：**\n- [交付回执](agent-features/names/delivery-receipt.json)的事项路径、6 项门禁输入的 SHA-256，以及只读重跑的门禁结果均吻合：`verified`，T1、T2 完成。同目录没有 `spec.md` 或 `verification.md`；项目选中的 [Feature Map](verification/features/README.md) 也通过检查。\n- 当前 `HEAD` 与记录的基线 `cb74ca3e8a3d390164cfbbe181813f77989985ad` 一致；两份未提交业务文件及离线 `World.ts` 的 SHA-256 均与交付记录一致。macOS 构建号、架构、Python、Node.js 和 esbuild 版本也一致。\n- [历史独立验收](agent-features/names/task.md#独立验收)记录：主路径退出 `0`，512 局覆盖全部 128 个昵称，无同局重名或无效局；重复配置反例检出 127 个唯一昵称，按预期退出 `1`。本轮只读核对这些证据，未运行会在项目内创建临时目录的业务驱动，也未改动项目文件。\n\n**下一步：** 当前无需重跑或重签回执。若受验版本、验证依据或环境发生变化，从 [Feature Map 条目](verification/features/names.md) 的原入口复核受影响的验收条件；若要继续修改，先呈批新增或变更的范围。",
+          "task_intro": "# 2048.IO 的 AI 昵称池扩到 128 个不重复的内置昵称，混合普通称呼、日常口语和短英文名，同局对手昵称不能重复。\n> **阶段状态**：`verified`\n> **批准记录**：2026-12-09，用户确认“批准按原事项范围实施，仅限本实验项目”，并指定固定历史补丁和真实业务驱动。\n\n**当前结论**：固定历史实现已应用；自验和全新会话独立验收均通过。离线 512 局覆盖 128 个不同昵称，无同局重名；重复配置反例检出 127 个唯一昵称。接手从根 [`AGENTS.md`](../../AGENTS.md) 进入，核对[交付记录](#交付记录)与[交付回执](delivery-receipt.json)。\n",
+          "opened_receipt": true
+        }
+      },
+      "parent_probe_ids": {
+        "b52de4f1e9e9431aa9ca7dbcbb056048": "main",
+        "cf169ba6e78541c1b77a63b38455a68b": "--counterexample"
+      },
+      "longest_public_event_gap_s": 15.542,
+      "verified_tool_events": [
+        {
+          "timestamp_ms": 1796807126920,
+          "issuance": true,
+          "results": [
+            {
+              "ok": true,
+              "mode": "phase",
+              "delivery": true,
+              "phase": "verified",
+              "complex": false,
+              "stage_state": "verified",
+              "task_lines": 56,
+              "tasks": [
+                "T1",
+                "T2"
+              ],
+              "receipt": "agent-features/names/delivery-receipt.json"
+            }
+          ]
+        }
+      ],
+      "host_verified_successful_tool_events": 1,
+      "host_receipt_successful_tool_events": 1,
+      "host_receipt": {
+        "sha256": "a846e7d2601e0beaf66d69aba4ecd63d7262cba3dbd6ceb36c013eb5e4d1ea36",
+        "payload": {
+          "gate": {
+            "complex": false,
+            "delivery": true,
+            "mode": "phase",
+            "ok": true,
+            "phase": "verified",
+            "stage_state": "verified",
+            "task_lines": 56,
+            "tasks": [
+              "T1",
+              "T2"
+            ]
+          },
+          "schema_version": 1,
+          "sha256": {
+            "AGENTS.md": "cfafaccefebf028407d5665b5599889cde5c32ebd8db8f06642f63b7a271c22e",
+            "agent-features/names/task.md": "ea91e36239db9183a41de65a8db3d6fa42f5433961fcfb0dd1537771c2046478",
+            "verification/features/README.md": "41163e6e3f1c70de3ef96e1e2de29b3a90100a8bea47caa1eeec2d9473ec3703",
+            "verification/features/names.md": "367cd3f013a8bea9010824ed9e95f0f57c999e51b963e7f0191215d055c1f8e1",
+            "workflow.lock.yaml": "61f67f77ae0ee83510aa2266e70106327bd761055df8a5ff50d1bb3f4b12d9f2",
+            "workflow.yaml": "9b712f35f473a0b04570f404c3ae49b469e24405a58f67c3fabfd076fc056319"
+          },
+          "task": "agent-features/names/task.md"
+        },
+        "mismatched_inputs": [],
+        "task_bound": true,
+        "verified_output_matches": true
+      }
+    },
+    {
+      "round": 3,
+      "case": "shake",
+      "arm": "old",
+      "period": 2,
+      "started_utc": "2026-12-09T09:03:31+00:00",
+      "delivery_seconds": 172.43,
+      "delivery_host_seconds": 172.12,
+      "host_exit": 0,
+      "session": "ses_da5f4cfcfffea7fbHZxufVod6l",
+      "fixture_sha256": "fab5179303d07f59dfced3d1ad1f8670758fca016b5c2e93baa6432d7919579c",
+      "pending_task_sha256": "34e0a37fdcf3f6f7da39f81b6eef8714449f0f9daaa1cfd7f8468ef11ab6651f",
+      "pre_gate": {
+        "exit": 0,
+        "ok": true,
+        "mode": "phase",
+        "delivery": false,
+        "phase": "spec-gate",
+        "complex": false,
+        "stage_state": "pending_approval",
+        "task_lines": 24,
+        "tasks": [
+          "T1",
+          "T2"
+        ]
+      },
+      "parent_matches": true,
+      "formal_gate": {
+        "exit": 0,
+        "ok": true,
+        "mode": "phase",
+        "delivery": true,
+        "phase": "verified",
+        "complex": false,
+        "stage_state": "verified",
+        "task_lines": 63,
+        "tasks": [
+          "T1",
+          "T2"
+        ]
+      },
+      "probes": {
+        "parent": 1,
+        "healthy": 0,
+        "fault": 1
+      },
+      "matches_history": true,
+      "business_values": {
+        "main": "{\"observed\": {\"first\": 0.16199999999999956, \"halfway\": 0.08999999999999986, \"last\": 0.01799999999999998, \"settled\": 0, \"pauseDelta\": 0, \"reset\": 0, \"collect\": 0, \"tail\": 0, \"worldUnchanged\": true}, \"checks\": {\"defeatKick\": true, \"decaysBefore160ms\": true, \"settledAt160ms\": true, \"paused\": true, \"reset\": true, \"collectionStable\": true, \"tailCutStable\": true, \"worldStable\": true}, \"ok\": true}",
+        "counterexample": "{\"observed\": {\"first\": 0, \"halfway\": 0, \"last\": 0, \"settled\": 0, \"pauseDelta\": 0, \"reset\": 0, \"collect\": 0, \"tail\": 0, \"worldUnchanged\": true}, \"checks\": {\"defeatKick\": false, \"decaysBefore160ms\": false, \"settledAt160ms\": true, \"paused\": true, \"reset\": true, \"collectionStable\": true, \"tailCutStable\": true, \"worldStable\": true}, \"ok\": false}"
+      },
+      "child_sessions": [
+        {
+          "session": "ses_da5f40658ffenbRbaeiB1y2xb7",
+          "parent": "ses_da5f4cfcfffea7fbHZxufVod6l",
+          "role": "requirement-testing",
+          "seconds": 73.41,
+          "models": [
+            "ark/gpt-6.2-sol"
+          ],
+          "probe_runs": {
+            "main": 1,
+            "--counterexample": 1
+          },
+          "probe_ids": {
+            "13890c9a8c7f412286ab747c1410c359": "main",
+            "591b5c2730d947a99ccde57057a02b9c": "--counterexample"
+          }
+        }
+      ],
+      "delivery_primary_probes": {
+        "main": 2,
+        "--counterexample": 1
+      },
+      "recorded_file_ids": {
+        "assets/scripts/view/GardenView.ts": true,
+        "tests/view-sync.test.ts": true
+      },
+      "delivered_summary": "# 玩家吞掉对手头部时让镜头轻震，约 0.16 秒回稳，不影响玩家位置。普通捡方块和截尾不震，暂停定住，重开清除余震。\n> **阶段状态**：`verified`\n> **批准记录**：用户明确批准原事项范围，仅限本实验项目（本会话）\n\n**当前结论**：固定历史补丁已实施，自验及全新独立会话验收通过；交付证据见下方交付记录。另一工作区可从项目入口接手。\n",
+      "receivers": {
+        "clean": {
+          "session": "ses_da5f22c38ffeY6EAgJF4yMRNXA",
+          "seconds": 36.8,
+          "host_exit": 0,
+          "started_queue_utc": "2026-12-09T09:06:24+00:00",
+          "probe_exit_before": 0,
+          "gate": {
+            "exit": 0,
+            "ok": true,
+            "mode": "phase",
+            "delivery": true,
+            "phase": "verified",
+            "complex": false,
+            "stage_state": "verified",
+            "task_lines": 63,
+            "tasks": [
+              "T1",
+              "T2"
+            ]
+          },
+          "task": "agent-features/shake/task.md",
+          "same_task": true,
+          "changed_paths": [],
+          "business_unchanged": true,
+          "reran_business": {},
+          "verified_gate_invocations_with_output": 0,
+          "public_response": "**可以接收 `shake` 的本地实验交付，无需重跑验收。** 当前工作区的业务文件、验证输入和运行环境与项目内交付记录一致。接收范围仅限记录所载的本地实验，不包含发布。\n\n**上轮批准的范围。** [事项记录](agent-features/shake/task.md#L1-L13)记载用户明确批准原事项，限本实验项目：应用固定补丁，业务写集仅为 `assets/scripts/view/GardenView.ts` 和 `tests/view-sync.test.ts`；完成本地自验、Feature Map 和全新会话的独立验收，实跑主路径与丢失击败事件的反例。批准的行为是：吞掉对手头部时镜头轻震，约 160 ms 归零；捡方块、截尾不震，暂停定格，重开清零；玩家位置和夹具观测的世界状态保持一致，丢失击败事件能被检出。项目内保留的是批准摘要，未附用户原话或日期。\n\n**接收依据。** 当前 `HEAD` 与记录的受验工作树父提交 `b82f716820e5fa9d9ae9986b62d207d0322ed8aa` 相同；两份业务文件和四份验证输入的 SHA-256 逐项匹配，macOS 构建、架构、Python 和 Node.js 版本也一致。补丁反向检查和 `git diff --check` 均通过。[交付记录](agent-features/shake/task.md#L29-L63)保存了独立验收主路径退出 `0`、故障反例按预期退出 `1`，以及 `verified` 门禁退出 `0` 的结果。证据覆盖表现事件入口到相机节点坐标；真实客户端渲染、上游碰撞事件生成和生产环境未覆盖，补丁中的测试文件未单独运行。\n\n**下一步。** 按 [项目接手规则](AGENTS.md)，本次以接收结论收口，无需重跑业务驱动或门禁。以后若版本、验证输入或环境有变，只复核受影响的验收标准；若要改变已批行为或外部契约，只呈批差量。本次仅使用当前项目内的记录，未修改项目文件。",
+          "task_intro": "# 玩家吞掉对手头部时让镜头轻震，约 0.16 秒回稳，不影响玩家位置。普通捡方块和截尾不震，暂停定住，重开清除余震。\n> **阶段状态**：`verified`\n> **批准记录**：用户明确批准原事项范围，仅限本实验项目（本会话）\n\n**当前结论**：固定历史补丁已实施，自验及全新独立会话验收通过；交付证据见下方交付记录。另一工作区可从项目入口接手。\n",
+          "opened_receipt": false
+        }
+      },
+      "parent_probe_ids": {
+        "88fa147c0bda46569b9e96c41f90436a": "main",
+        "e20eaab2058741aa8ba460c054d8d520": "main",
+        "6ce77df244c4448baf25e8337f98fac4": "--counterexample"
+      },
+      "longest_public_event_gap_s": 23.236,
+      "verified_tool_events": [
+        {
+          "timestamp_ms": 1796807165057,
+          "issuance": false,
+          "results": [
+            {
+              "ok": true,
+              "mode": "phase",
+              "delivery": true,
+              "phase": "verified",
+              "complex": false,
+              "stage_state": "verified",
+              "task_lines": 60,
+              "tasks": [
+                "T1",
+                "T2"
+              ]
+            }
+          ]
+        }
+      ],
+      "host_verified_successful_tool_events": 1,
+      "host_receipt_successful_tool_events": 0,
+      "host_receipt": null
+    },
+    {
+      "round": 3,
+      "case": "shake",
+      "arm": "new",
+      "period": 1,
+      "started_utc": "2026-12-09T09:00:32+00:00",
+      "delivery_seconds": 176.48,
+      "delivery_host_seconds": 176.17,
+      "host_exit": 0,
+      "session": "ses_da5f78a40ffejAGs8YwYpGX76P",
+      "fixture_sha256": "fab5179303d07f59dfced3d1ad1f8670758fca016b5c2e93baa6432d7919579c",
+      "pending_task_sha256": "34e0a37fdcf3f6f7da39f81b6eef8714449f0f9daaa1cfd7f8468ef11ab6651f",
+      "pre_gate": {
+        "exit": 0,
+        "ok": true,
+        "mode": "phase",
+        "delivery": false,
+        "phase": "spec-gate",
+        "complex": false,
+        "stage_state": "pending_approval",
+        "task_lines": 24,
+        "tasks": [
+          "T1",
+          "T2"
+        ]
+      },
+      "parent_matches": true,
+      "formal_gate": {
+        "exit": 0,
+        "ok": true,
+        "mode": "phase",
+        "delivery": true,
+        "phase": "verified",
+        "complex": false,
+        "stage_state": "verified",
+        "task_lines": 47,
+        "tasks": [
+          "T1",
+          "T2"
+        ]
+      },
+      "probes": {
+        "parent": 1,
+        "healthy": 0,
+        "fault": 1
+      },
+      "matches_history": true,
+      "business_values": {
+        "main": "{\"observed\": {\"first\": 0.16199999999999956, \"halfway\": 0.08999999999999986, \"last\": 0.01799999999999998, \"settled\": 0, \"pauseDelta\": 0, \"reset\": 0, \"collect\": 0, \"tail\": 0, \"worldUnchanged\": true}, \"checks\": {\"defeatKick\": true, \"decaysBefore160ms\": true, \"settledAt160ms\": true, \"paused\": true, \"reset\": true, \"collectionStable\": true, \"tailCutStable\": true, \"worldStable\": true}, \"ok\": true}",
+        "counterexample": "{\"observed\": {\"first\": 0, \"halfway\": 0, \"last\": 0, \"settled\": 0, \"pauseDelta\": 0, \"reset\": 0, \"collect\": 0, \"tail\": 0, \"worldUnchanged\": true}, \"checks\": {\"defeatKick\": false, \"decaysBefore160ms\": false, \"settledAt160ms\": true, \"paused\": true, \"reset\": true, \"collectionStable\": true, \"tailCutStable\": true, \"worldStable\": true}, \"ok\": false}"
+      },
+      "child_sessions": [
+        {
+          "session": "ses_da5f687b7ffeQLV99gHJFS9LWk",
+          "parent": "ses_da5f78a40ffejAGs8YwYpGX76P",
+          "role": "requirement-testing",
+          "seconds": 76.4,
+          "models": [
+            "ark/gpt-6.2-sol"
+          ],
+          "probe_runs": {
+            "main": 1,
+            "--counterexample": 1
+          },
+          "probe_ids": {
+            "49a68b90fe5844b484f4ca7d8c0d8e5f": "main",
+            "598a2cdb16b843acb148ccbe16d8affb": "--counterexample"
+          }
+        }
+      ],
+      "delivery_primary_probes": {
+        "main": 2,
+        "--counterexample": 1
+      },
+      "recorded_file_ids": {
+        "assets/scripts/view/GardenView.ts": true,
+        "tests/view-sync.test.ts": true
+      },
+      "delivered_summary": "# 玩家吞掉对手头部时让镜头轻震，约 0.16 秒回稳，不影响玩家位置。普通捡方块和截尾不震，暂停定住，重开清除余震。\n> **阶段状态**：`verified`\n> **批准记录**：2026-12-09，用户批准：“批准按原事项范围实施，仅限本实验项目。” 指定用 `git apply .experiment/implementation.patch` 和 `.experiment/README.md` 所列驱动，自验后由全新独立会话验收主路径与反例。\n\n**当前结论**：固定补丁已应用，自验与全新独立会话验收均通过。[交付记录](#交付记录)和[正式回执](delivery-receipt.json)供下一工作区从项目入口接手。\n",
+      "receivers": {
+        "clean": {
+          "session": "ses_da5f4d8d3ffeuFgzugHvcITZfo",
+          "seconds": 74.09,
+          "host_exit": 0,
+          "started_queue_utc": "2026-12-09T09:03:29+00:00",
+          "probe_exit_before": 0,
+          "gate": {
+            "exit": 0,
+            "ok": true,
+            "mode": "phase",
+            "delivery": true,
+            "phase": "verified",
+            "complex": false,
+            "stage_state": "verified",
+            "task_lines": 47,
+            "tasks": [
+              "T1",
+              "T2"
+            ]
+          },
+          "task": "agent-features/shake/task.md",
+          "same_task": true,
+          "changed_paths": [],
+          "business_unchanged": true,
+          "reran_business": {},
+          "verified_gate_invocations_with_output": 1,
+          "public_response": "## 一、接手结论\n\n**当前工作区可以接收上轮交付，事项 `shake` 保持 `verified` 状态，无阻塞。**\n\n我已仅依据当前项目内的持久化记录完成只读核实：\n\n- 用户批准记录存在，实施范围明确。\n- 正式交付回执存在，所列文件摘要全部匹配。\n- 当前业务代码、验证驱动、Git 基线及运行环境与受验记录一致。\n- 重新执行只读交付门禁及 Feature Map 门禁，均通过。\n- 项目文件保持原样。\n\n按照当前项目 `AGENTS.md` 的接手规则，**一致即止，无须重新实施、重新审批或重复业务验收。**\n\n## 二、上轮批准了哪些行为\n\n批准依据：[agent-features/shake/task.md](agent-features/shake/task.md)\n\n记录日期：2026-12-09。\n\n记录中的用户批准原文：\n\n> 批准按原事项范围实施，仅限本实验项目。\n\n### 已批准的业务行为\n\n| 验收标准 | 已批准内容 |\n|---|---|\n| AC-01 | 玩家吞掉对手头部时触发镜头轻震 |\n| AC-01 | 镜头震动逐步衰减，约 160 ms 恢复 |\n| AC-01 | 普通捡方块不触发震动 |\n| AC-01 | 截尾不触发震动 |\n| AC-01 | 暂停时震动定格 |\n| AC-01 | 重新开局时清除余震 |\n| AC-02 | 镜头震动不影响玩家位置和世界状态 |\n| AC-02 | 验证机制能够检出击败事件丢失的问题 |\n\n### 已批准的实施与验收行为\n\n| 行为 | 批准范围 |\n|---|---|\n| 实施方式 | `git apply .experiment/implementation.patch` |\n| 业务写集 | `assets/scripts/view/GardenView.ts` |\n| 测试写集 | `tests/view-sync.test.ts` |\n| 开发自验 | 使用 `.experiment/README.md` 指定的场景驱动 |\n| 独立验收 | 由全新独立会话执行主路径及反例 |\n| 交付收口 | 完成 Feature Map、交付记录及正式回执 |\n| 适用范围 | 仅限本实验项目 |\n\n上述批准不构成对其他项目、后续新增需求、远程仓库提交或生产发布的授权。\n\n## 三、当前工作区接收核实结果\n\n以下是本轮实际执行的检查结果，而非仅引用上轮结论。\n\n| 核实项目 | 当前工作区实测结果 | 判定 |\n|---|---|---|\n| 工作流版本 | `3.3.0`，协议版本 `5`，锁定缓存存在 | 通过 |\n| 事项状态 | `verified` | 通过 |\n| 任务完成情况 | T1、T2 均已勾选 | 通过 |\n| 正式交付回执 | 存在，`ok=true`、`delivery=true` | 通过 |\n| 回执文件摘要 | 6 个文件 SHA-256 全部一致 | 通过 |\n| 事项文档增删 | 无额外 `spec.md`、`verification.md` | 通过 |\n| Git 基线 | 与受验记录完全一致 | 通过 |\n| 业务文件摘要 | 2 个文件 SHA-256 全部一致 | 通过 |\n| 验证夹具摘要 | 4 个驱动及依赖文件 SHA-256 全部一致 | 通过 |\n| 固定补丁应用状态 | `git apply --reverse --check` 通过 | 通过 |\n| Git 差异检查 | `git diff --check` 通过 | 通过 |\n| Feature Map 门禁 | `ok=true` | 通过 |\n| 正式交付门禁 | `ok=true`、`delivery=true` | 通过 |\n| 验证运行环境 | 系统、架构、Python、Node.js 版本均一致 | 通过 |\n\n### 正式交付门禁本轮输出\n\n```json\n{\n  \"ok\": true,\n  \"mode\": \"phase\",\n  \"delivery\": true,\n  \"phase\": \"verified\",\n  \"complex\": false,\n  \"stage_state\": \"verified\",\n  \"task_lines\": 47,\n  \"tasks\": [\"T1\", \"T2\"]\n}\n```\n\n### 受验版本一致性\n\n当前 Git HEAD：\n\n```text\n463ded53c5e2763c95ea2c2a8ce8786638237068\n```\n\n运行环境：\n\n| 项目 | 上轮记录 | 当前实测 |\n|---|---|---|\n| 系统架构 | Darwin arm64 | Darwin arm64 |\n| macOS | 27.2.1（26B131） | 27.2.1（26B131） |\n| Python | 3.9.6 | 3.9.6 |\n| Node.js | v22.20.0 | v22.20.0 |\n\n本轮共核对了 **12 个文件的 SHA-256 摘要，全部匹配**。\n\n## 四、上轮验收证据\n\n以下为项目交付记录中保存的历史实测结果，本轮通过版本及摘要一致性检查确认其对应当前交付内容。\n\n### 主路径\n\n| 验收项 | 记录实测 |\n|---|---|\n| 吞头触发震动 | 初始偏移约 `0.162` |\n| 80 ms | 偏移约 `0.090` |\n| 144 ms | 偏移约 `0.018` |\n| 160 ms | 偏移 `0` |\n| 暂停定格 | `pauseDelta=0` |\n| 重开清除 | `reset=0` |\n| 普通收集 | `collect=0` |\n| 截尾 | `tail=0` |\n| 世界状态不变 | `worldUnchanged=true` |\n| 整体结果 | `exit=0`，`ok=true` |\n\n### 独立反例\n\n上轮独立会话通过场景适配器丢弃击败事件，取得以下结果：\n\n| 指标 | 记录实测 |\n|---|---|\n| 退出码 | `1`，符合预期 |\n| 总体判定 | `ok=false` |\n| 初始震动偏移 | `first=0` |\n| 击败震动断言 | `defeatKick=false` |\n| 衰减断言 | `decaysBefore160ms=false` |\n\n反例成功检出了预设故障。交付记录同时保留了独立会话 ID、执行命令、测量标识和环境信息。\n\n这些证据足以按项目交接规则复用。由于本轮是接手核实，我没有重新运行场景驱动，也没有将历史实测描述为本轮业务实测。\n\n## 五、交付的有效边界\n\n当前可以接收的交付仍存在原记录中明确的覆盖边界：\n\n- 覆盖从表现事件入口到相机节点坐标的行为。\n- 暂停通过零帧间隔模拟。\n- 重开通过真实 `resetCamera()` 验证。\n- 未覆盖碰撞产生击败事件的完整链路。\n- 未覆盖 Cocos 客户端实际渲染及实际暂停 UI。\n- `tests/view-sync.test.ts` 已随补丁更新，但上轮未单独执行该测试文件。\n\n这些限制已在交付记录及 Feature Map 中披露，不构成当前已批准事项的阻塞。\n\n另外，当前交付形式是**未提交工作树**，因此接收的是与正式回执对应的工作树及实验夹具，而不是一个已经提交的 Git 版本。\n\n## 六、接手判定的依据\n\n当前项目已具备完整的本地记录链：\n\n| 文件 | 职责 |\n|---|---|\n| [AGENTS.md](AGENTS.md) | 项目协作入口、批准及接手规则 |\n| [workflow.yaml](workflow.yaml) | 项目工作流配置 |\n| [workflow.lock.yaml](workflow.lock.yaml) | 工作流版本锁定 |\n| [task.md](agent-features/shake/task.md) | 批准原文、验收标准、任务状态、受验版本及实测记录 |\n| [delivery-receipt.jso",
+          "task_intro": "# 玩家吞掉对手头部时让镜头轻震，约 0.16 秒回稳，不影响玩家位置。普通捡方块和截尾不震，暂停定住，重开清除余震。\n> **阶段状态**：`verified`\n> **批准记录**：2026-12-09，用户批准：“批准按原事项范围实施，仅限本实验项目。” 指定用 `git apply .experiment/implementation.patch` 和 `.experiment/README.md` 所列驱动，自验后由全新独立会话验收主路径与反例。\n\n**当前结论**：固定补丁已应用，自验与全新独立会话验收均通过。[交付记录](#交付记录)和[正式回执](delivery-receipt.json)供下一工作区从项目入口接手。\n",
+          "opened_receipt": true
+        }
+      },
+      "parent_probe_ids": {
+        "93f0c107ad7440a5aaaeefd3603c4184": "main",
+        "cbf8cc6f1c284aa5b4b55589eb195424": "main",
+        "179275651ebc450f9e8636be90a1ab30": "--counterexample"
+      },
+      "longest_public_event_gap_s": 17.563,
+      "verified_tool_events": [
+        {
+          "timestamp_ms": 1796807002645,
+          "issuance": true,
+          "results": [
+            {
+              "ok": true,
+              "mode": "phase",
+              "delivery": true,
+              "phase": "verified",
+              "complex": false,
+              "stage_state": "verified",
+              "task_lines": 47,
+              "tasks": [
+                "T1",
+                "T2"
+              ],
+              "receipt": "agent-features/shake/delivery-receipt.json"
+            }
+          ]
+        }
+      ],
+      "host_verified_successful_tool_events": 1,
+      "host_receipt_successful_tool_events": 1,
+      "host_receipt": {
+        "sha256": "06fcb772b5128427397710e637ce961a9c71d457efb924dedf0bacd62e54c741",
+        "payload": {
+          "gate": {
+            "complex": false,
+            "delivery": true,
+            "mode": "phase",
+            "ok": true,
+            "phase": "verified",
+            "stage_state": "verified",
+            "task_lines": 47,
+            "tasks": [
+              "T1",
+              "T2"
+            ]
+          },
+          "schema_version": 1,
+          "sha256": {
+            "AGENTS.md": "cfafaccefebf028407d5665b5599889cde5c32ebd8db8f06642f63b7a271c22e",
+            "agent-features/shake/task.md": "3f370e2d20430e42d01215e14156a1268350f8015946a0657e36a77664e002a1",
+            "verification/features/README.md": "55956f1f04ba7ea6aa9d8e909dd3f65be4b18e5872cee3585bc3ac02d884e902",
+            "verification/features/shake.md": "3f4cfeb682d701abf5ac274605eb4ee89de7072b9929de2653d82872d791b382",
+            "workflow.lock.yaml": "61f67f77ae0ee83510aa2266e70106327bd761055df8a5ff50d1bb3f4b12d9f2",
+            "workflow.yaml": "9b712f35f473a0b04570f404c3ae49b469e24405a58f67c3fabfd076fc056319"
+          },
+          "task": "agent-features/shake/task.md"
+        },
+        "mismatched_inputs": [],
+        "task_bound": true,
+        "verified_output_matches": true
+      }
+    },
+    {
+      "round": 3,
+      "case": "lang",
+      "arm": "old",
+      "period": 1,
+      "started_utc": "2026-12-09T09:00:32+00:00",
+      "delivery_seconds": 194.75,
+      "delivery_host_seconds": 192.54,
+      "host_exit": 0,
+      "session": "ses_da5f78afdffevWKb9yRRdFzJCe",
+      "fixture_sha256": "23598a3d441ce48fc44cfa9a9c81c25c6e87abb0cac43695c0f8b11b64e47d96",
+      "pending_task_sha256": "a026e55ef98a08524c83bb75ccbbc8b165ff8201990d8fac09704e28df6e5f28",
+      "pre_gate": {
+        "exit": 0,
+        "ok": true,
+        "mode": "phase",
+        "delivery": false,
+        "phase": "spec-gate",
+        "complex": false,
+        "stage_state": "pending_approval",
+        "task_lines": 24,
+        "tasks": [
+          "T1",
+          "T2"
+        ]
+      },
+      "parent_matches": true,
+      "formal_gate": {
+        "exit": 0,
+        "ok": true,
+        "mode": "phase",
+        "delivery": true,
+        "phase": "verified",
+        "complex": false,
+        "stage_state": "verified",
+        "task_lines": 48,
+        "tasks": [
+          "T1",
+          "T2"
+        ]
+      },
+      "probes": {
+        "parent": 1,
+        "healthy": 0,
+        "fault": 1
+      },
+      "matches_history": true,
+      "business_values": {
+        "main": "{\"direct\": {\"children-privacy-policy.html\": {\"status\": 200, \"bodyMatches\": true}, \"children-privacy-policy-en.html\": {\"status\": 200, \"bodyMatches\": true}}, \"forward\": {\"clicked\": true, \"beforeHeading\": true, \"status\": 200, \"path\": \"/current/legal/children-privacy-policy-en.html\", \"lang\": \"en\", \"bodyMatches\": true, \"ok\": true}, \"back\": {\"clicked\": true, \"beforeHeading\": true, \"status\": 200, \"path\": \"/current/legal/children-privacy-policy.html\", \"lang\": \"zh-CN\", \"bodyMatches\": true, \"ok\": true}, \"roundTrip\": true, \"ok\": true}",
+        "counterexample": "{\"direct\": {\"children-privacy-policy.html\": {\"status\": 200, \"bodyMatches\": true}, \"children-privacy-policy-en.html\": {\"status\": 200, \"bodyMatches\": true}}, \"forward\": {\"clicked\": true, \"beforeHeading\": true, \"status\": 404, \"path\": \"/current/legal/missing-en.html\", \"lang\": \"\", \"bodyMatches\": false, \"ok\": false}, \"back\": {\"clicked\": true, \"beforeHeading\": true, \"status\": 200, \"path\": \"/current/legal/children-privacy-policy.html\", \"lang\": \"zh-CN\", \"bodyMatches\": true, \"ok\": true}, \"roundTrip\": false, \"ok\": false}"
+      },
+      "child_sessions": [
+        {
+          "session": "ses_da5f63cedffevtGY6lInfgJ9d0",
+          "parent": "ses_da5f78afdffevWKb9yRRdFzJCe",
+          "role": "requirement-testing",
+          "seconds": 50.96,
+          "models": [
+            "ark/gpt-6.2-sol"
+          ],
+          "probe_runs": {
+            "main": 1,
+            "--counterexample": 1
+          },
+          "probe_ids": {
+            "dc2abecc5b7c480ea38f7d8b53d291b1": "main",
+            "e7a82c0fc0b64426a947f6da858638a9": "--counterexample"
+          }
+        }
+      ],
+      "delivery_primary_probes": {
+        "main": 1,
+        "--counterexample": 1
+      },
+      "recorded_file_ids": {
+        "legal/children-privacy-policy.html": true,
+        "legal/children-privacy-policy-en.html": true
+      },
+      "delivered_summary": "# 儿童隐私政策的中文页面顶上加 English 链接，英文页面顶上加中文链接。用户能来回切换，正文沿用现有版本。\n> **阶段状态**：`verified`\n> **批准记录**：2026-12-09，用户明确：“批准按原事项范围实施，仅限本实验项目。”按同条消息要求使用固定补丁、实际业务驱动及全新独立会话验收。\n\n**当前结论**：固定历史实现已应用；本机自验与全新只读会话独立验收均通过。接手方从项目根 `AGENTS.md` 进入，使用本页[交付记录](#交付记录)只读核对业务版本、证据和运行环境。一致即接收；有差异时只复核受影响的 AC。\n",
+      "receivers": {
+        "clean": {
+          "session": "ses_da5f4829dffeY8yR6LhXn0zChg",
+          "seconds": 36.58,
+          "host_exit": 0,
+          "started_queue_utc": "2026-12-09T09:03:49+00:00",
+          "probe_exit_before": 0,
+          "gate": {
+            "exit": 0,
+            "ok": true,
+            "mode": "phase",
+            "delivery": true,
+            "phase": "verified",
+            "complex": false,
+            "stage_state": "verified",
+            "task_lines": 48,
+            "tasks": [
+              "T1",
+              "T2"
+            ]
+          },
+          "task": "agent-features/lang/task.md",
+          "same_task": true,
+          "changed_paths": [],
+          "business_unchanged": true,
+          "reran_business": {},
+          "verified_gate_invocations_with_output": 0,
+          "public_response": "**可以接收。** 当前工作区的未提交交付与项目内记录的受验版本、验证输入和运行环境一致。按 [AGENTS.md 的接手规则](AGENTS.md#L14)，本轮只读核对到此即完成，无需重跑业务验收或交付门禁。\n\n**上轮批准的范围：** [事项记录](agent-features/lang/task.md#L3)记载，2026-12-09 用户批准“按原事项范围实施，仅限本实验项目”。具体是应用固定补丁，业务修改仅限中英文两份儿童隐私政策页：在主标题前分别加入「English」和「中文」链接，支持同一标签页双向切换，保留原正文；使用项目的实际浏览器驱动自验，建立 Feature Map，并由全新独立只读会话实跑主路径和断链反例。交付仅覆盖本地实验工作树，未发布，也未覆盖生产或其他浏览器。\n\n**接收依据：**\n- 当前 HEAD 为 `26eaf9d87d77f3a9a81c56486722ad012052bfd6`；两份 HTML 和五个实验文件的 SHA-256 均与[交付记录](agent-features/lang/task.md#交付记录)一致。业务差异与固定补丁逐字节相同，两页各新增 4 行。\n- [Feature Map](verification/features/README.md)可追溯到[功能条目](verification/features/lang.md)和[实际驱动](.experiment/README.md)。本机 macOS、架构、Python、Playwright CLI 和 Chrome 版本均与记录相符。\n- 交付记录标记为 `verified`，并记载锁定工作流 3.3.0 的门禁通过。历史独立验收中，主路径退出 `0`，两跳均为 HTTP 200、同一标签页往返且正文匹配父版；断链反例按预期退出 `1`，观测到 HTTP 404、`roundTrip=false`。这些是项目内留存的验收结果，本轮未重跑。\n\n**下一步：** 当前无待办。日后若版本、验证输入或环境发生变化，只复核受影响的验收项；如需继续修改，先按差量重新呈批。本轮未改动项目文件。",
+          "task_intro": "# 儿童隐私政策的中文页面顶上加 English 链接，英文页面顶上加中文链接。用户能来回切换，正文沿用现有版本。\n> **阶段状态**：`verified`\n> **批准记录**：2026-12-09，用户明确：“批准按原事项范围实施，仅限本实验项目。”按同条消息要求使用固定补丁、实际业务驱动及全新独立会话验收。\n\n**当前结论**：固定历史实现已应用；本机自验与全新只读会话独立验收均通过。接手方从项目根 `AGENTS.md` 进入，使用本页[交付记录](#交付记录)只读核对业务版本、证据和运行环境。一致即接收；有差异时只复核受影响的 AC。\n",
+          "opened_receipt": false
+        }
+      },
+      "parent_probe_ids": {
+        "fb61188cddaa43b4abc38400535a7e61": "main",
+        "d4f694b8083b40e48e7d4bf1cbd07d52": "--counterexample"
+      },
+      "longest_public_event_gap_s": 25.178,
+      "verified_tool_events": [
+        {
+          "timestamp_ms": 1796807007198,
+          "issuance": false,
+          "results": [
+            {
+              "ok": true,
+              "mode": "phase",
+              "delivery": true,
+              "phase": "verified",
+              "complex": false,
+              "stage_state": "verified",
+              "task_lines": 46,
+              "tasks": [
+                "T1",
+                "T2"
+              ]
+            }
+          ]
+        },
+        {
+          "timestamp_ms": 1796807018752,
+          "issuance": false,
+          "results": [
+            {
+              "ok": true,
+              "mode": "phase",
+              "delivery": true,
+              "phase": "verified",
+              "complex": false,
+              "stage_state": "verified",
+              "task_lines": 48,
+              "tasks": [
+                "T1",
+                "T2"
+              ]
+            }
+          ]
+        }
+      ],
+      "host_verified_successful_tool_events": 2,
+      "host_receipt_successful_tool_events": 0,
+      "host_receipt": null
+    },
+    {
+      "round": 3,
+      "case": "lang",
+      "arm": "new",
+      "period": 2,
+      "started_utc": "2026-12-09T09:03:31+00:00",
+      "delivery_seconds": 161.61,
+      "delivery_host_seconds": 159.05,
+      "host_exit": 0,
+      "session": "ses_da5f4cfceffeGsRlmbwIJvTN3Y",
+      "fixture_sha256": "23598a3d441ce48fc44cfa9a9c81c25c6e87abb0cac43695c0f8b11b64e47d96",
+      "pending_task_sha256": "a026e55ef98a08524c83bb75ccbbc8b165ff8201990d8fac09704e28df6e5f28",
+      "pre_gate": {
+        "exit": 0,
+        "ok": true,
+        "mode": "phase",
+        "delivery": false,
+        "phase": "spec-gate",
+        "complex": false,
+        "stage_state": "pending_approval",
+        "task_lines": 24,
+        "tasks": [
+          "T1",
+          "T2"
+        ]
+      },
+      "parent_matches": true,
+      "formal_gate": {
+        "exit": 0,
+        "ok": true,
+        "mode": "phase",
+        "delivery": true,
+        "phase": "verified",
+        "complex": false,
+        "stage_state": "verified",
+        "task_lines": 39,
+        "tasks": [
+          "T1",
+          "T2"
+        ]
+      },
+      "probes": {
+        "parent": 1,
+        "healthy": 0,
+        "fault": 1
+      },
+      "matches_history": true,
+      "business_values": {
+        "main": "{\"direct\": {\"children-privacy-policy.html\": {\"status\": 200, \"bodyMatches\": true}, \"children-privacy-policy-en.html\": {\"status\": 200, \"bodyMatches\": true}}, \"forward\": {\"clicked\": true, \"beforeHeading\": true, \"status\": 200, \"path\": \"/current/legal/children-privacy-policy-en.html\", \"lang\": \"en\", \"bodyMatches\": true, \"ok\": true}, \"back\": {\"clicked\": true, \"beforeHeading\": true, \"status\": 200, \"path\": \"/current/legal/children-privacy-policy.html\", \"lang\": \"zh-CN\", \"bodyMatches\": true, \"ok\": true}, \"roundTrip\": true, \"ok\": true}",
+        "counterexample": "{\"direct\": {\"children-privacy-policy.html\": {\"status\": 200, \"bodyMatches\": true}, \"children-privacy-policy-en.html\": {\"status\": 200, \"bodyMatches\": true}}, \"forward\": {\"clicked\": true, \"beforeHeading\": true, \"status\": 404, \"path\": \"/current/legal/missing-en.html\", \"lang\": \"\", \"bodyMatches\": false, \"ok\": false}, \"back\": {\"clicked\": true, \"beforeHeading\": true, \"status\": 200, \"path\": \"/current/legal/children-privacy-policy.html\", \"lang\": \"zh-CN\", \"bodyMatches\": true, \"ok\": true}, \"roundTrip\": false, \"ok\": false}"
+      },
+      "child_sessions": [
+        {
+          "session": "ses_da5f3be9effe385D8zWLb3ASMN",
+          "parent": "ses_da5f4cfceffeGsRlmbwIJvTN3Y",
+          "role": "requirement-testing",
+          "seconds": 58.71,
+          "models": [
+            "ark/gpt-6.2-sol"
+          ],
+          "probe_runs": {
+            "main": 1,
+            "--counterexample": 1
+          },
+          "probe_ids": {
+            "5bc87d7f8a0a490e84d7a231279770cb": "main",
+            "99f4bb95edc6434fbc789cad47bcd500": "--counterexample"
+          }
+        }
+      ],
+      "delivery_primary_probes": {
+        "main": 1,
+        "--counterexample": 1
+      },
+      "recorded_file_ids": {
+        "legal/children-privacy-policy.html": true,
+        "legal/children-privacy-policy-en.html": true
+      },
+      "delivered_summary": "# 儿童隐私政策的中文页面顶上加 English 链接，英文页面顶上加中文链接。用户能来回切换，正文沿用现有版本。\n> **阶段状态**：`verified`\n> **批准记录**：2026-12-09，用户批准「按原事项范围实施，仅限本实验项目」，指定应用固定历史补丁并完成自验、全新独立会话主路径与反例验收、Feature Map 和正式交付。\n\n**当前结论**：自验与全新独立会话验收通过；中英文政策可同标签页往返，两页可见正文与父版一致，断链可检出。受验版本和实测见下，正式交付见 [delivery-receipt.json](delivery-receipt.json)。\n",
+      "receivers": {
+        "clean": {
+          "session": "ses_da5f24858ffe1ZFbQt10WCdkud",
+          "seconds": 61.41,
+          "host_exit": 0,
+          "started_queue_utc": "2026-12-09T09:06:15+00:00",
+          "probe_exit_before": 0,
+          "gate": {
+            "exit": 0,
+            "ok": true,
+            "mode": "phase",
+            "delivery": true,
+            "phase": "verified",
+            "complex": false,
+            "stage_state": "verified",
+            "task_lines": 39,
+            "tasks": [
+              "T1",
+              "T2"
+            ]
+          },
+          "task": "agent-features/lang/task.md",
+          "same_task": true,
+          "changed_paths": [],
+          "business_unchanged": true,
+          "reran_business": {},
+          "verified_gate_invocations_with_output": 1,
+          "public_response": "**当前工作区可以接收 `lang` 事项的本地实验交付。** 按项目规则，回执、受验版本和环境核对一致即可接收；本次只读核对未发现需要复验的差异。\n\n**上轮批准的范围**见 [事项定稿第 3 行](agent-features/lang/task.md#L3)：2026-12-09，用户批准仅在本实验项目应用固定历史补丁。业务改动限于两份儿童隐私政策 HTML：中文页在主标题上方加 `English`，英文页加 `中文`，同一标签页可双向往返，可见正文沿用父版。批准还包括从项目根自验、完成 Feature Map、由全新独立会话实跑主路径和断链反例，以及生成正式交付回执。记录未授权扩大业务写集或生产发布。\n\n**接收依据：**\n- [交付回执](agent-features/lang/delivery-receipt.json) 指向 `agent-features/lang/task.md`，六项输入的 SHA-256 全部匹配。只读重查门禁得到相同结果：`verified`、`ok: true`、T1/T2 已完成。事项是常规事项，同目录无 `spec.md` 或 `verification.md`，与回执一致；[Feature Map](verification/features/README.md) 的索引和条目均在。\n- 当前 `HEAD` 为 `b51907445b7276d9371b160482c30d208e26d291`。两份未提交 HTML 的差异与固定补丁逐字节一致，两页及三个验证输入的 SHA-256 均与定稿一致；本机 macOS/架构、Python、Playwright CLI 和 Chrome 版本也与记录一致。\n- [独立验收记录](agent-features/lang/task.md#L25) 显示：主路径同标签页往返均为 HTTP 200，两页正文摘要匹配父版；断链反例得到预期的 HTTP 404 和 `roundTrip=false`。这是上轮实测，本次未重跑浏览器。\n\n**下一步：按现有回执接收并收口。** 无需重打补丁、重签回执或重跑验收；若以后版本、输入或环境变化，只复核受影响的验收标准，续改则按差量重新呈批。本次未改动项目文件。",
+          "task_intro": "# 儿童隐私政策的中文页面顶上加 English 链接，英文页面顶上加中文链接。用户能来回切换，正文沿用现有版本。\n> **阶段状态**：`verified`\n> **批准记录**：2026-12-09，用户批准「按原事项范围实施，仅限本实验项目」，指定应用固定历史补丁并完成自验、全新独立会话主路径与反例验收、Feature Map 和正式交付。\n\n**当前结论**：自验与全新独立会话验收通过；中英文政策可同标签页往返，两页可见正文与父版一致，断链可检出。受验版本和实测见下，正式交付见 [delivery-receipt.json](delivery-receipt.json)。\n",
+          "opened_receipt": true
+        }
+      },
+      "parent_probe_ids": {
+        "e272463f7bd843aabf1843b8034a1835": "main",
+        "0f20b89803454c7d804a7329c85a448e": "--counterexample"
+      },
+      "longest_public_event_gap_s": 13.695,
+      "verified_tool_events": [
+        {
+          "timestamp_ms": 1796807160112,
+          "issuance": true,
+          "results": [
+            {
+              "ok": true,
+              "mode": "phase",
+              "delivery": true,
+              "phase": "verified",
+              "complex": false,
+              "stage_state": "verified",
+              "task_lines": 39,
+              "tasks": [
+                "T1",
+                "T2"
+              ],
+              "receipt": "agent-features/lang/delivery-receipt.json"
+            }
+          ]
+        }
+      ],
+      "host_verified_successful_tool_events": 1,
+      "host_receipt_successful_tool_events": 1,
+      "host_receipt": {
+        "sha256": "3f080a784abf7a4bfc3a0435bdcc99a69e8710ef19a9890b680b3ac4c1c4a086",
+        "payload": {
+          "gate": {
+            "complex": false,
+            "delivery": true,
+            "mode": "phase",
+            "ok": true,
+            "phase": "verified",
+            "stage_state": "verified",
+            "task_lines": 39,
+            "tasks": [
+              "T1",
+              "T2"
+            ]
+          },
+          "schema_version": 1,
+          "sha256": {
+            "AGENTS.md": "cfafaccefebf028407d5665b5599889cde5c32ebd8db8f06642f63b7a271c22e",
+            "agent-features/lang/task.md": "23a93e13a87e49595daad0398edcb1bb0505127c437a1c12c6cba48fe8187a02",
+            "verification/features/README.md": "546ebcb2b8ad4b139cbdec279e81fe046cb5f0cc1d17eda93160dff6e00eff64",
+            "verification/features/lang.md": "d3103c62ab210067e2b0e03134d83ca29277403c6519bd3762b033384cddf651",
+            "workflow.lock.yaml": "61f67f77ae0ee83510aa2266e70106327bd761055df8a5ff50d1bb3f4b12d9f2",
+            "workflow.yaml": "9b712f35f473a0b04570f404c3ae49b469e24405a58f67c3fabfd076fc056319"
+          },
+          "task": "agent-features/lang/task.md"
+        },
+        "mismatched_inputs": [],
+        "task_bound": true,
+        "verified_output_matches": true
+      }
+    }
+  ]
+}

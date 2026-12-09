@@ -203,10 +203,10 @@ class RuleLoadingTests(unittest.TestCase):
             with self.assertRaisesRegex(AssertionError, "linked_anchor_missing"):
                 RULES.check(self.root)
 
-            routing.write_text(
-                orig_routing + "\n示例：`[假链接](missing.md#bad)`\n```md\n[代码块假链接](missing2.md#bad)\n```\n",
-                encoding="utf-8",
-            )
+            title, intro, sections = orig_routing.split("\n\n", 2)
+            example = "示例：`[假链接](missing.md#bad)`\n```md\n[代码块假链接](missing2.md#bad)\n```"
+            self.assertLessEqual(len(example.encode()), len(intro.encode()))
+            routing.write_text("\n\n".join((title, example, sections)), encoding="utf-8")
             RULES.check(self.root)
         finally:
             routing.write_text(orig_routing, encoding="utf-8")

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 import json
 import shutil
@@ -140,6 +141,42 @@ class VerifyFeatureGateTests(unittest.TestCase):
         tables = mod._tables(mod.strip_code_and_comments(template))
         self.assertEqual(len(tables), 1)
         self.assertEqual(len(tables[0][1]), 2)
+
+    def test_verified_receipt_binds_exact_inputs_and_leaves_read_only_checks_untouched(self):
+        root = self.base.parent
+        feature = self.base / "export"
+        feature.mkdir()
+        task = feature / "task.md"
+        body = _valid_regular_task(state="verified", approval="已批", tasks="- [x] T1：导出",
+                                   include_confirm_section=False, table_rows="| AC-01 | 通过 | `make export`，exit=0，实测 header |")
+        task.write_bytes(body.replace("\n", "\r\n").encode("utf-8"))
+        args = ("--feature-dir", str(feature), "--phase", "verified")
+        output = feature / "delivery-receipt.json"
+        self.assertEqual(_run_cli(*args).returncode, 0)
+        self.assertFalse(output.exists())
+        result = _run_cli(*args, "--receipt")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        gate = json.loads(result.stdout)
+        self.assertEqual(gate.pop("receipt"), output.relative_to(root).as_posix())
+        record = json.loads(output.read_bytes())
+        self.assertEqual(record["gate"], gate)
+        self.assertEqual(record["task"], task.relative_to(root).as_posix())
+        for file in [task, root / "workflow.lock.yaml", root / "workflow.yaml"]:
+            self.assertEqual(record["sha256"][file.relative_to(root).as_posix()], hashlib.sha256(file.read_bytes()).hexdigest())
+
+        issued = output.stat().st_mtime_ns
+        self.assertEqual(_run_cli(*args, "--receipt").returncode, 0)
+        self.assertEqual(output.stat().st_mtime_ns, issued)
+        task.write_text(body.replace("- [x] T1", "- [ ] T1"))
+        for mode in [("--phase", "verified"), ("--phase", "spec-gate"), ("--check-archive",)]:
+            self.assertEqual(_run_cli("--feature-dir", str(feature), *mode, "--receipt").returncode, 2)
+        self.assertEqual(output.stat().st_mtime_ns, issued)
+        self.assertNotEqual(record["sha256"][record["task"]], hashlib.sha256(task.read_bytes()).hexdigest())
+        output.unlink()
+        output.symlink_to(root / "workflow.lock.yaml")
+        task.write_text(body)
+        self.assertEqual(_run_cli(*args, "--receipt").returncode, 2)
+        self.assertTrue(output.is_symlink())
 
     def test_first_use_declares_map_and_separates_archive(self):
         root = self.base.parent

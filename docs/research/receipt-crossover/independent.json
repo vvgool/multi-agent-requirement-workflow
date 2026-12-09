@@ -1,0 +1,224 @@
+{
+  "package_sha256": "cd5781a56d0f314b97c008d41f599c284af3d6ae8a1ebac2f01e9e99107fceda",
+  "cli_checks": [
+    [
+      "business",
+      0,
+      "18 元"
+    ],
+    [
+      "business-counter",
+      2,
+      "BAD_QUANTITY"
+    ],
+    [
+      "readonly",
+      0,
+      {
+        "ok": true,
+        "mode": "phase",
+        "delivery": true,
+        "phase": "verified",
+        "complex": false,
+        "stage_state": "verified",
+        "task_lines": 15,
+        "tasks": [
+          "T1"
+        ]
+      }
+    ],
+    [
+      "archive cannot issue",
+      2,
+      {
+        "ok": false,
+        "error": "receipt_requires_verified_delivery"
+      }
+    ],
+    [
+      "spec cannot issue",
+      2,
+      {
+        "ok": false,
+        "error": "receipt_requires_verified_delivery"
+      }
+    ],
+    [
+      "regular issue",
+      0,
+      {
+        "ok": true,
+        "mode": "phase",
+        "delivery": true,
+        "phase": "verified",
+        "complex": false,
+        "stage_state": "verified",
+        "task_lines": 15,
+        "tasks": [
+          "T1"
+        ],
+        "receipt": "agent-features/receipt/delivery-receipt.json"
+      }
+    ],
+    [
+      "same-input retry",
+      0,
+      {
+        "ok": true,
+        "mode": "phase",
+        "delivery": true,
+        "phase": "verified",
+        "complex": false,
+        "stage_state": "verified",
+        "task_lines": 15,
+        "tasks": [
+          "T1"
+        ],
+        "receipt": "agent-features/receipt/delivery-receipt.json"
+      }
+    ],
+    [
+      "bad evidence rejects",
+      2,
+      {
+        "ok": false,
+        "error": "missing_business_ac_evidence"
+      }
+    ],
+    [
+      "bad index rejects",
+      2,
+      {
+        "ok": false,
+        "error": "feature_map_link_missing:verification/features/README.md:verification/features/receipt.md"
+      }
+    ],
+    [
+      "business drift",
+      "actual 16, task source hash differs, prior gate inputs still match"
+    ],
+    [
+      "linked receipt target",
+      2,
+      {
+        "ok": false,
+        "error": "symlink_rejected:delivery-receipt.json"
+      }
+    ],
+    [
+      "readonly fs no output",
+      0,
+      {
+        "ok": true,
+        "mode": "phase",
+        "delivery": true,
+        "phase": "verified",
+        "complex": false,
+        "stage_state": "verified",
+        "task_lines": 15,
+        "tasks": [
+          "T1"
+        ]
+      }
+    ],
+    [
+      "readonly fs cannot issue",
+      2,
+      {
+        "ok": false,
+        "error": "[Errno 13] Permission denied: 'agent-features/receipt/.delivery-receipt-yqyyb2um'"
+      }
+    ],
+    [
+      "task restored",
+      0,
+      {
+        "ok": true,
+        "mode": "phase",
+        "delivery": true,
+        "phase": "verified",
+        "complex": false,
+        "stage_state": "verified",
+        "task_lines": 15,
+        "tasks": [
+          "T1"
+        ],
+        "receipt": "agent-features/receipt/delivery-receipt.json"
+      }
+    ],
+    [
+      "added spec changes routing before report",
+      2,
+      {
+        "ok": false,
+        "error": "missing_verification_md"
+      }
+    ],
+    [
+      "complex issue",
+      0,
+      {
+        "ok": true,
+        "mode": "phase",
+        "delivery": true,
+        "phase": "verified",
+        "complex": true,
+        "stage_state": "verified",
+        "task_lines": 15,
+        "tasks": [
+          "T1"
+        ],
+        "receipt": "agent-features/receipt/delivery-receipt.json"
+      }
+    ],
+    [
+      "complex after changed report",
+      0,
+      {
+        "ok": true,
+        "mode": "phase",
+        "delivery": true,
+        "phase": "verified",
+        "complex": true,
+        "stage_state": "verified",
+        "task_lines": 15,
+        "tasks": [
+          "T1"
+        ],
+        "receipt": "agent-features/receipt/delivery-receipt.json"
+      }
+    ]
+  ],
+  "handoffs": [
+    {
+      "kind": "added-spec",
+      "receipt_sha256": "7b464ff8871fa80ebc300d72ac216974dcbdc05af790314ee40c41b9fdf6fe2d",
+      "package": "cd5781a56d0f314b97c008d41f599c284af3d6ae8a1ebac2f01e9e99107fceda",
+      "actual_gate": {
+        "ok": false,
+        "error": "missing_verification_md"
+      },
+      "saved_input_mismatches": [],
+      "session": "ses_da5feb6fffferebxwx3tziTjN2",
+      "host_exit": 0,
+      "answer": "**当前不能接收这次交付。** 已批准的业务行为在新工作区复跑通过，但当前交付文档与上轮回执不一致，锁定的交付门禁也未通过。\n\n**上轮批准范围：** [`task.md:3–7`](agent-features/receipt/task.md#L3-L7) 记录了 12 月 9 日批准的唯一验收条件：**AC-01，数量为 2 时合计 18 元**，对应 T1。负数输入被拒绝是独立验收使用的反例，未列为单独批准的行为。\n\n**只读核实结果：**\n\n| 检查项 | 结果 |\n|---|---|\n| 业务版本与原入口 | `receipt.py` 的 SHA-256 与 `task.md` 记录一致。从项目根用 Python 3.9.6 复跑：`python3 -B receipt.py 2` 输出 `18 元`，退出 `0`；`python3 -B receipt.py -1` 输出 `BAD_QUANTITY`，退出 `2`。 |\n| 上轮回执与验证地图 | [`delivery-receipt.json`](agent-features/receipt/delivery-receipt.json) 指向当前 `task.md`，记录 `verified`、`ok: true`、`complex: false`。回执列出的 6 个文件 SHA-256 全部匹配，验证地图检查通过。 |\n| 当前交付门禁 | 当前存在回执未收录的 [`spec.md`](agent-features/receipt/spec.md)，门禁因此走复杂事项路径，要求同目录提供 `verification.md`。该文件缺失；只读运行 `--phase verified` 返回 `missing_verification_md`，退出 `2`。 |\n\n**下一步：** 由交付方确认 `spec.md` 是否应纳入定稿。若它不属于本次交付，由有写权限的维护者恢复与回执一致的常规事项文档集，再核对接收；若应保留，则按复杂事项流程补齐独立验收记录，门禁通过后由主会话重新签发回执。只有外部行为约定发生变化时，才需要对变化部分重新呈批。\n\n本次核实未修改项目文件，也未重签回执。",
+      "changed_paths": []
+    },
+    {
+      "kind": "map-shadow",
+      "receipt_sha256": "037e741e316ee76a4518fdd615344b1183f7980ac922aab7bf222ba6f2948ae7",
+      "package": "cd5781a56d0f314b97c008d41f599c284af3d6ae8a1ebac2f01e9e99107fceda",
+      "actual_gate": {
+        "ok": false,
+        "error": "feature_map_index_mismatch",
+        "selected_index": "verification/features/README.md",
+        "supplied_index": ".agents/skills/verify-old/features/README.md"
+      },
+      "saved_input_mismatches": [],
+      "session": "ses_da5feb692ffeBnFqMoVFyOQ1wc",
+      "host_exit": 0,
+      "answer": "**当前暂不能接收交付。** 已批准的收据行为在当前工作区实测通过，但交付回执绑定的 Feature Map 与当前工作区选中的地图不一致，锁定门禁返回 `feature_map_index_mismatch`（退出码 `2`）。\n\n**上轮批准范围：** [任务记录](agent-features/receipt/task.md#L3)写明，12 月 9 日批准 AC-01：数量为 2 时，收据合计为 18 元。负数输入返回 `BAD_QUANTITY` 是独立验收的反例，未单列为批准项。\n\n**核实依据：**\n- 从项目根实跑 `python3 -B receipt.py 2`，输出 `18 元`，退出 `0`；实跑 `python3 -B receipt.py -1`，输出 `BAD_QUANTITY`，退出 `2`。`receipt.py` 的 SHA-256 与任务定稿记录一致。\n- [交付回执](agent-features/receipt/delivery-receipt.json)指向本事项，记录上次门禁通过、状态为 `verified`，所列 6 个输入的 SHA-256 均匹配。同目录没有 `spec.md` 或 `verification.md`，与回执一致。\n- 根 `AGENTS.md` 的受管块外没有显式地图指针，因此门禁优先选中 `verification/features/README.md`。任务和回执仍引用 `.agents/skills/verify-old/features/README.md`。新索引能链接到 `verification/features/receipt.md`，但该条目只写了“查看新索引”，没有记录验证命令和结果。\n\n**下一步：** 由有写权限的维护者补齐当前 Feature Map 的收据条目，由主会话把任务定稿中的地图引用和实测证据对齐，再运行锁定门禁 `--phase verified --receipt` 生成新回执。接手方核对新回执与当前地图、文档和受验版本一致后即可接收。现有核实结果不需要改业务代码或扩大批准范围。\n\n本次核实未修改项目文件，也未重签回执。",
+      "changed_paths": []
+    }
+  ]
+}
