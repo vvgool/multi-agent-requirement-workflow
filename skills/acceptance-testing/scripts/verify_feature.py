@@ -380,18 +380,27 @@ EXIT_CODE = re.compile(r"(?:^|[，,；;。`])\s*(?:exit(?:[ _-]?code)?|退出(?:
 OBSERVED = re.compile(r"(?:^|[\s`，,；;。])(?:实测|观测(?:结果)?|实际(?:输出)?|输出|observed|stdout)\s*[:：=]?\s*([^，,；;。\n]+)", re.I)
 
 
-def concrete(value):
-  value = value.strip(" \t`，,；;。：:=")
-  return bool(re.search(r"\w", value)) and not re.fullmatch(
-    r"待(?:补充?|验证|执行|运行)|未(?:执行|验证|运行|观测|实测)|TBD|TODO|N/A|not run", value, re.I)
+MISSING_RESULT = re.compile(
+  r"(?:尚?未|没有|无法|没能|无需|待)(?:能|实际)?(?:运行|执行|验证|观[测察]|实测|采集|获[取得]|取得|记录|确认|补充?)"
+  r"|\b(?:todo|tbd|n/a|not[ _-](?:run|observed|measured|available)|no (?:result|observation))\b", re.I)
+# A bare number/unit or status code, an explicit field value, or literal UI/output text.
+RESULT_VALUE = re.compile(r"""(?:[+-]?\d+(?:\.\d+)?(?:\s*[%°\w/]+)?|[A-Za-z][\w.-]*|[\w.-]+\s*[=:：]\s*\S.*|["“「].+["”」])""")
+UI_ACTION = re.compile(r"(?:点击|输入|选择|滑动|打开|click|select|swipe)\s*[「“\"#][^，,；;。]+", re.I)
+
+
+def action(record):
+  # Match the operation itself, not a command mentioned in a static explanation.
+  record = re.sub(r"^\s*(?:[-*]\s+|(?:执行|实跑|运行)[：:\s]*)?", "", record)
+  return COMMAND.match(record) or UI_ACTION.match(record)
 
 
 def run_observed(record, expected):
   codes = EXIT_CODE.findall(record)
-  if len(codes) != 1 or codes[0] not in expected:
-    return False
   observation = OBSERVED.search(EXIT_CODE.sub("", record))
-  return bool(observation and concrete(observation[1]))
+  if len(codes) != 1 or codes[0] not in expected or not observation:
+    return False
+  value = observation[1].strip(" \t`，,；;。：:=")
+  return bool(RESULT_VALUE.fullmatch(value) and not MISSING_RESULT.search(value))
 
 
 def business_evidence(rows, criteria, report):
@@ -411,8 +420,8 @@ def business_evidence(rows, criteria, report):
       continue
 
     def inline(record):
-      command = COMMAND.search(record)
-      return command and run_observed(record[:command.start()] + record[command.end():], expected)
+      command = action(record)
+      return command and run_observed(command.string[command.end():], expected)
 
     if inline(evidence):
       return True
@@ -420,7 +429,7 @@ def business_evidence(rows, criteria, report):
       for _, checks in _tables(report):
         for check in checks:
           if (len(check) == 5 and _unq(check[3]) == "通过" and ids.intersection(AC_ID.findall(check[0]))
-              and concrete(check[2]) and run_observed(check[4], expected)):
+              and action(check[2]) and run_observed(check[4], expected)):
             return True
       for section in re.split(r"(?=^#{1,6} )", report, flags=re.M):
         heading, _, prose = section.partition("\n")

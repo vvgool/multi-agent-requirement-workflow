@@ -349,19 +349,38 @@ class VerifyFeatureGateTests(unittest.TestCase):
             yield f"## AC-01\n{command}，{result}"
             yield ("| AC | 角色 | 操作 | 状态 | 证据 |\n| --- | --- | --- | --- | --- |\n"
                    f"| AC-01 | 验收 | {command} | 通过 | {result} |")
-        for outcome, valid in (("exit=2，实测：无效数量", True), ("exit=2", False),
-                               ("exit=0，实测：无效数量", False), ("exit=1，实测：无效数量", False)):
+        for outcome, valid in (("exit=2，实测：error=无效数量", True), ("exit=2", False),
+                               ("exit=0，实测：error=无效数量", False), ("exit=1，实测：error=无效数量", False)):
             with self.subTest(outcome=outcome):
                 direct = ["AC-01", "通过", f"`make receipt`，{outcome}"]
                 self.assertEqual(gate.business_evidence([direct], criteria, ""), valid)
                 for report in reports("`make receipt`", outcome):
                     self.assertEqual(gate.business_evidence([row], criteria, report), valid)
-        for report in reports("待补", "exit=2，实测：无效数量"):
+        for report in reports("待补", "exit=2，实测：error=无效数量"):
             self.assertFalse(gate.business_evidence([row], criteria, report))
         for report in reports("`make receipt`", "exit=2，实测：未运行"):
             self.assertFalse(gate.business_evidence([row], criteria, report))
         direct = ["AC-02", "通过", "`make receipt`，exit=2，实测：18 元"]
         self.assertFalse(gate.business_evidence([direct], criteria, ""))
+
+    def test_claims_without_a_business_observation_or_operation_are_rejected(self):
+        gate = _load_verify_module()
+        command = "`python3 receipt.py 2`"
+        criteria = "AC-01 总金额"
+        reference = ["AC-01", "通过", "见 verification.md"]
+        def table(action, evidence):
+            return ("| AC | 角色 | 操作 | 状态 | 证据 |\n| --- | --- | --- | --- | --- |\n"
+                    f"| AC-01 | 测试 | {action} | 通过 | {evidence} |")
+        for value in ("未观测到金额", "还没有取得收据金额", "not observed", "金额待验证", "具体结果下次再说", "no concrete result was collected"):
+            outcome = f"exit=0，实测：{value}"
+            with self.subTest(value=value):
+                self.assertFalse(gate.business_evidence([["AC-01", "通过", f"{command}，{outcome}"]], criteria, ""))
+                self.assertFalse(gate.business_evidence([reference], criteria, table(command, outcome)))
+                self.assertFalse(gate.business_evidence([reference], criteria, f"## AC-01\n{command}，{outcome}"))
+        for action in ("无需运行命令，仅查阅说明", "未运行 " + command, "read docs only"):
+            self.assertFalse(gate.business_evidence([reference], criteria, table(action, "exit=0，实测：18 元")))
+        for action in (command, "python3 receipt.py 2", "点击「结算」"):
+            self.assertTrue(gate.business_evidence([reference], criteria, table(action, "exit=0，实测：18 元")))
 
     def test_module_uses_only_stdlib_and_disables_bytecode(self):
         mod = _load_verify_module()
