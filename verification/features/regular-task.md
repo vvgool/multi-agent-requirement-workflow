@@ -20,4 +20,6 @@
 
 在已安装项目从普通事项请求完成交付。接手者从 task.md 的交付清单取得受验文件相对路径、SHA-256 及各 AC 所用运行器或元数据字段和预期。读完清单与正式回执，记录第一次复算摘要或查询相关环境实值所在的工具批，逐项核对预期与输出。更换其中一项运行器版本时只复核关联 AC。[三轮交错对照与反例](../../docs/research/handoff-checklist/README.md)
 
-正式签发需校验清单文件。对同一已签发事项，分别写入错误 SHA-256、损坏 JSON 与空 files，均应退出 2 并保留原回执。旧目录接手用 `--check-ownership --feature-dir <事项>` 核验根指针或 Git 归属。移除依据应退出 2。分别用 `python3 -B -m unittest discover -s tests -k verified_receipt` 和 `python3 -B -m unittest discover -s tests -p test_receipt_ownership.py` 复验。
+正式签发需校验清单文件。对同一已签发事项，分别写入错误 SHA-256、损坏 JSON 与空 files，均应退出 2 并保留原回执。旧目录接手用 `--check-ownership --feature-dir <事项>` 核验根指针或 Git 归属（未签发回执时返回 `missing_delivery_receipt` 退出 2）。移除依据应退出 2。分别用 `python3 -B -m unittest discover -s tests -k verified_receipt` 和 `python3 -B -m unittest discover -s tests -p test_receipt_ownership.py` 复验。
+
+呈批与签发绑定目标节范围与覆盖（兼容野生 Markdown 声明与 3～6 列防绕过语义验收表）。`verify_feature.py --feature-dir <事项> --phase spec-gate` 及任意阶段只读 `--check-scope --feature-dir <事项>` 返回抗排版噪音的 `scope_sha256`、`ac_sha256` 与 `prose_sha256`（若已有回执则附 `delta`）。获批后在 `批准记录` 同行记关键约束与 `<!-- scope-v1=<sha256> -->`；`--phase verified --receipt` 重算核对范围摘要、尾部 `Δ [...]` 授权集、写集驱动的实施单元覆盖及逐条 AC/反例验收明细（篡改数值、漏分配实施 AC、漏验或明细失败、未授权混改均退出 2 并保留原回执）。无 `scope-v1` 的历史事项只读 `--phase verified` 与 `--check-archive` 保持兼容。从仓库根运行 `python3 -B -m unittest discover -s tests -p test_verify_feature.py -k "scope_digest or unit_coverage or wild_markdown"` 复验。

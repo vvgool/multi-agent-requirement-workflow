@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only Protocol 5 structural, topological, tree-purity, and size invariants verification (v3.3.0, stdlib only)."""
+"""Read-only Protocol 5 structural, topological, tree-purity, and size invariants verification (v3.4.0, stdlib only)."""
 
 import sys
 
@@ -37,6 +37,7 @@ ENTRY_FILES = [
 
 MAX_PACKAGE_FILES = 48
 MAX_PACKAGE_BYTES = 135000
+MAX_RULE_DOC_BYTES = 60000
 MAX_ENTRY_LINES = 16
 MAX_ENTRY_BYTES = 2000
 MAX_AGENT_LINES = 20
@@ -249,7 +250,7 @@ def check(root: Path, baseline: Path = None, *, require_smaller: bool = False) -
     assert framework["schema_version"] == 1
     assert framework["name"] == "multi-agent-requirement-workflow"
     assert isinstance(framework["version"], str) and framework["version"].strip()
-    assert framework["version"] == "3.3.0", f"version_mismatch: framework.yaml -> {framework['version']}"
+    assert framework["version"] == "3.4.0", f"version_mismatch: framework.yaml -> {framework['version']}"
     assert type(framework["protocol_version"]) is int and framework["protocol_version"] == 5
     assert lock["package"]["protocol_version"] == framework["protocol_version"]
 
@@ -266,6 +267,7 @@ def check(root: Path, baseline: Path = None, *, require_smaller: bool = False) -
     pkg_files = list(_iter_package_files(root))
     pkg_file_count = len(pkg_files)
     pkg_total_bytes = sum(p.stat().st_size for p in pkg_files)
+    pkg_doc_bytes = sum(p.stat().st_size for p in pkg_files if p.suffix != ".py")
     assert pkg_file_count <= MAX_PACKAGE_FILES, f"package_files_exceeded: {pkg_file_count}"
 
     for rel, body in texts.items():
@@ -525,6 +527,7 @@ def check(root: Path, baseline: Path = None, *, require_smaller: bool = False) -
 
     # Report the specific broken rule before an incidental size increase.
     assert entry_bytes <= MAX_ENTRY_BYTES, f"entry_bytes_exceeded: {entry_bytes}"
+    assert pkg_doc_bytes <= MAX_RULE_DOC_BYTES, f"rule_doc_bytes_exceeded: {pkg_doc_bytes}"
     assert pkg_total_bytes <= MAX_PACKAGE_BYTES, f"package_bytes_exceeded: {pkg_total_bytes}"
 
     before = (
@@ -545,6 +548,7 @@ def check(root: Path, baseline: Path = None, *, require_smaller: bool = False) -
         entry_bytes=entry_bytes,
         package_file_count=pkg_file_count,
         package_total_bytes=pkg_total_bytes,
+        package_doc_bytes=pkg_doc_bytes,
         local_rule_links=local_rule_links,
         scenarios=[
             "protocol5-pure-runtime-package-dual-root-parity",

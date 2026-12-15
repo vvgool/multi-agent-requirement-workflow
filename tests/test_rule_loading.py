@@ -1,4 +1,4 @@
-"""Structural, topological, tree-purity, and dual-root regression tests for Protocol 5 v3.3.0 rules."""
+"""Structural, topological, tree-purity, and dual-root regression tests for Protocol 5 v3.4.0 rules."""
 
 import importlib.util
 import shutil
@@ -63,16 +63,18 @@ class RuleLoadingTests(unittest.TestCase):
 
         self.assertEqual(RULES.MAX_PACKAGE_FILES, 48)
         self.assertEqual(RULES.MAX_PACKAGE_BYTES, 135000)
+        self.assertEqual(RULES.MAX_RULE_DOC_BYTES, 60000)
         self.assertEqual(RULES.MAX_ENTRY_LINES, 16)
         self.assertEqual(RULES.MAX_ENTRY_BYTES, 2000)
         result = RULES.check(self.root)
         self.assertEqual(result["framework"]["protocol_version"], 5)
-        self.assertEqual(result["framework"]["version"], "3.3.0")
+        self.assertEqual(result["framework"]["version"], "3.4.0")
         self.assertLessEqual(result["entry_lines"], RULES.MAX_ENTRY_LINES)
         self.assertLessEqual(result["entry_bytes"], RULES.MAX_ENTRY_BYTES)
         self.assertEqual(result["package_file_count"], 48)
         self.assertLessEqual(result["package_file_count"], RULES.MAX_PACKAGE_FILES)
-        self.assertLessEqual(result["package_total_bytes"], RULES.MAX_PACKAGE_BYTES)
+        self.assertLessEqual(result["package_total_bytes"], 132000)
+        self.assertLessEqual(result["package_doc_bytes"], RULES.MAX_RULE_DOC_BYTES)
 
         cache_like = Path(self.scratch.name).resolve() / "cache_only"
         IH.stage_clean_package(self.root, cache_like, include_working_tree=True)
@@ -114,7 +116,7 @@ class RuleLoadingTests(unittest.TestCase):
                 path = self.root / rel
                 original = path.read_text(encoding="utf-8")
                 try:
-                    path.write_text(original.replace("3.3.0", "2.0.0"), encoding="utf-8")
+                    path.write_text(original.replace("3.4.0", "2.0.0"), encoding="utf-8")
                     with self.assertRaisesRegex(AssertionError, "version_mismatch"):
                         RULES.check(self.root)
                 finally:
@@ -137,6 +139,15 @@ class RuleLoadingTests(unittest.TestCase):
                 RULES.check(self.root)
         finally:
             lic.write_bytes(orig_lic)
+
+        doc_target = self.root / "workflow/config.md"
+        orig_doc = doc_target.read_text(encoding="utf-8")
+        try:
+            doc_target.write_text(orig_doc + "\n" + ("规" * 1000), encoding="utf-8")
+            with self.assertRaisesRegex(AssertionError, "rule_doc_bytes_exceeded"):
+                RULES.check(self.root)
+        finally:
+            doc_target.write_text(orig_doc, encoding="utf-8")
 
     def test_managed_block_drift_and_tree_purity_enforced(self):
         agents_path = self.root / "AGENTS.md"

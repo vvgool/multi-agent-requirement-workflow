@@ -78,11 +78,34 @@ jobs:
           printf '%s\n' '[收据合计](receipt.md)' > "$index"
           cat > agent-features/receipt/task.md <<'TASK'
           # 收据合计 CI 冒烟
-          > **阶段状态**：`verified`
-          > **批准记录**：CI 夹具回归
+          > **阶段状态**：`pending_approval`
+          > **批准记录**：待确认
+
+          ## 本次请确认
+          - 推荐单价固定 9 元，结算逻辑不变
 
           ## 目标、AC 与文档
-          AC-01 数量 2、单价 9 元的收据合计为 18 元。
+          - AC-01 数量 2、单价 9 元的收据合计为 18 元。
+
+          ## 任务进度
+          - [ ] T1 [AC-01]：验证收据合计
+
+          ## 验证摘要与阻塞
+          | 检查范围 | 状态 | 证据 |
+          | --- | --- | --- |
+          TASK
+          printf '| Feature Map | 未执行 | `%s` `%s` |\n' "$index" "$entry" >> agent-features/receipt/task.md
+          printf '| AC-01 | 未执行 | 待运行 `python receipt.py 2` |\n' >> agent-features/receipt/task.md
+          printf '\n- **当前阻塞**：无\n' >> agent-features/receipt/task.md
+          spec_json="$(python -B "$gate" --feature-dir agent-features/receipt --phase spec-gate)"
+          scope_sha="$(python -c 'import json,sys; s=json.loads(sys.argv[1])["scope_sha256"]; assert len(s)==64; print(s)' "$spec_json")"
+          cat > agent-features/receipt/task.md <<TASK
+          # 收据合计 CI 冒烟
+          > **阶段状态**：\`verified\`
+          > **批准记录**：2026-12-14 CI 夹具批准（单价 9 元，结算不变） <!-- scope-v1=$scope_sha -->
+
+          ## 目标、AC 与文档
+          - AC-01 数量 2、单价 9 元的收据合计为 18 元。
 
           ## 任务进度
           - [x] T1 [AC-01]：验证收据合计
@@ -107,6 +130,7 @@ jobs:
           directory = pathlib.Path("agent-features/receipt")
           receipt = json.loads((directory / "delivery-receipt.json").read_bytes())
           assert receipt["gate"]["delivery"] and receipt["task"] == str(directory / "task.md")
+          assert len(receipt["gate"]["scope_sha256"]) == 64 and "AC-01" in receipt["gate"]["ac_sha256"]
           assert "receipt.py" in receipt["sha256"]
           assert all(hashlib.sha256(pathlib.Path(p).read_bytes()).hexdigest() == digest
                      for p, digest in receipt["sha256"].items())

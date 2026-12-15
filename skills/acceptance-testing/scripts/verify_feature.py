@@ -1,836 +1,971 @@
 #!/usr/bin/env python3
-"""Deterministic stdlib gate for feature artifacts and differential write boundaries."""
-from __future__ import annotations
 import sys
-
 sys.dont_write_bytecode = True
+import argparse, fnmatch, hashlib, json, os, re, runpy, subprocess, tempfile, unicodedata
+from pathlib import Path
+from urllib.parse import unquote
 
-import argparse, fnmatch, hashlib, json, os, re, subprocess, tempfile, unicodedata  # noqa: E402
-from pathlib import Path  # noqa: E402
-from urllib.parse import unquote  # noqa: E402
-
-MAX_TASK_LINES = 100
-SPEC_GATE_STATES = {"pending_approval", "pending_req_approval"}
-VERIFICATION_PASS_STATES = {"通过", "有条件通过"}
-
-PLACEHOLDER_RE = re.compile(r"\{\{[^{}\n]+\}\}")
+SG_ST = {"pending_approval", "pending_req_approval"}
+ALL_ST = SG_ST | {"ready_to_implement", "verified", "blocked"}
+PH_RE = re.compile(r"\{\{[^{}\n]+\}\}")
 FENCE_RE = re.compile(r"^[ \t]*(`{3,}|~{3,})(.*)$")
-CMT_INLINE_RE = re.compile(r"<!--[\s\S]*?(?:-->|$)|(?<!`)(`+)(?!`)(?:(?!\n\n)[\s\S])*?(?<!`)\1(?!`)")
+CI_RE = re.compile(r"<!--[\s\S]*?(?:-->|$)|(?<!`)(`+)(?!`)(?:(?!\n\n)[\s\S])*?(?<!`)\1(?!`)")
 INLINE_RE = re.compile(r"(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)")
-LIST_CB_RE = re.compile(r"^[ \t]*(?:>[ \t]*)*(?:[-+*]|\d+[.)])[ \t]+\[([ xX])\](?:[ \t]+(.*))?$", re.M)
-TASK_ITEM_RE = re.compile(r"^[ \t]*[-*+][ \t]+\[([ xX])\](?:[ \t]+(.*))?$")
-TABLE_CB_RE = re.compile(r"(?:\||<br\s*/?>)[ \t]*(?:[-+*][ \t]+)?\[[ xX]\](?=[ \t|]|$)|^[ \t]*\|.*\[[ xX]\].*$", re.M)
-SPEC_MUT_RE = re.compile(r"^[ \t]*(?:(?:>[ \t]*|#{1,6}[ \t]+)\*{0,2}|\*{2})(?:阶段状态|批准记录|(?:验收|诊断)?结论状态)\*{0,2}[ \t]*[:：]", re.M)
-VALID_STATUS_RE = re.compile(r"^(?:通过|失败|未执行|阻塞|不适用（[^）\n]+）)$")
-VOLATILE_RE = re.compile(r"(?<![A-Za-z0-9_.-])(?:/private/tmp|/tmp|/var/folders)(?:/[^\s`｜|,;，；)）\"']*)?")
-PERSIST_RE = re.compile(
-  r"(?:^|[\s`])--[A-Za-z0-9][\w-]*|\b(?:unittest|pytest|python3?(?:\.\d+)?|npm|pnpm|yarn|cargo|go\s+test|mvn|gradle|make|bash|sh|zsh)\b"
-  r"|[A-Za-z0-9_./-]+\.(?:py|sh|js|ts|go|rs|java|rb)\b|\b(?:verification|spec)\.md\b"
-  r"|\b(?:evidence|tests|scripts|skills|workflow|agents|templates|docs|src|agent-features)/|\b[A-Za-z0-9_.-]*[A-Za-z][A-Za-z0-9_.-]*/[A-Za-z0-9_./-]*\.[A-Za-z0-9]+\b"
+LCB_RE = re.compile(r"^[ \t]*(?:>[ \t]*)*(?:[-+*]|\d+[.)])[ \t]+\[([ xX])\](?:[ \t]+(.*))?$", re.M)
+TI_RE = re.compile(r"^[ \t]*[-*+][ \t]+\[([ xX])\](?:[ \t]+(.*))?$")
+TCB_RE = re.compile(r"(?:\||<br\s*/?>)[ \t]*(?:[-+*][ \t]+)?\[[ xX]\](?=[ \t|]|$)|^[ \t]*\|.*\[[ xX]\].*$", re.M)
+SMUT_RE = re.compile(r"^[ \t]*(?:(?:>[ \t]*|#{1,6}[ \t]+)\*{0,2}|\*{2})(?:阶段状态|批准记录|(?:验收|诊断)?结论状态)\*{0,2}[ \t]*[:：]", re.M)
+VST_RE = re.compile(r"^(?:通过|失败|未执行|阻塞|不适用（[^）\n]+）)$")
+VOL_RE = re.compile(r"(?<![A-Za-z0-9_.-])(?:/private/tmp|/tmp|/var/folders)(?:/[^\s`｜|,;，；)）\"']*)?")
+PERS_RE = re.compile(
+ r"(?:^|[\s`])--[A-Za-z0-9][\w-]*|\b(?:unittest|pytest|python3?(?:\.\d+)?|npm|pnpm|yarn|cargo|go\s+test|mvn|gradle|make|bash|sh|zsh)\b"
+ r"|[A-Za-z0-9_./-]+\.(?:py|sh|js|ts|go|rs|java|rb)\b|\b(?:verification|spec)\.md\b"
+ r"|\b(?:evidence|tests|scripts|skills|workflow|agents|templates|docs|src|agent-features)/|\b[A-Za-z0-9_.-]*[A-Za-z][A-Za-z0-9_.-]*/[A-Za-z0-9_./-]*\.[A-Za-z0-9]+\b"
 )
 DEP_RE = re.compile(r"\[[^\]\n]*依赖[^\]\n]*\]|（[^）\n]*依赖[^）\n]*）|\([^)\n]*依赖[^)\n]*\)")
 BRK_RE = re.compile(r"（[^）\n]*）|\([^)\n]*\)|\[[^\]\n]*\]")
-RANGE_RE = re.compile(r"\bT-?(\d+)\s*(?:\.{2,3}|[-–—~～])\s*T-?(\d+)\b|\bT-?(\d+)\s*\.{2,3}\s*(\d+)\b")
-SINGLE_RE = re.compile(r"\bT-?(\d+)\b")
-
+RNG_RE = re.compile(r"\bT-?(\d+)\s*(?:\.{2,3}|[-–—~～])\s*T-?(\d+)\b|\bT-?(\d+)\s*\.{2,3}\s*(\d+)\b")
+SNG_RE = re.compile(r"\bT-?(\d+)\b")
+REG_H_RE = re.compile(r"^ {0,3}##[ \t]+目标(?:[、，,\s/与及和]*(?:AC|验收标准|范围|边界|文档))*[ \t]*$", re.M)
+ACD_RE = re.compile(r"^[ \t]*(?:(?:[-*+]|\d+[.)])[ \t]+)?(?:\*{0,2}(?:目标与)?验收(?:标准|条件)(?:[（(]AC[)）])?\*{0,2}[ \t]*[:：][ \t]*)?[*`]*(AC-?\d+)[*`]*(?=$|[\s:：、，,。；;（(\[｜|-])")
+ACT_RE = re.compile(r"^[ \t]*(?:件|列|项|条|个|次|行|秒|分|元|字节|文件|阶段|轮|步|章|关|帧|倍|路|套|张|种|类|组|处|点|页|表|包|仓|%|(?:ms|s|kb|mb|gb|b)\b)", re.I)
+DEFAULT_MAP, CACHE = Path("verification/features/README.md"), Path(".agents/requirement-workflow-cache")
+REC, VER = "delivery-receipt.json", "verification.md"
+H64 = re.compile("[0-9a-f]{64}").fullmatch
+MLBL = re.compile(r"feature[ -]?map|功能(?:地图|索引)|(?:项目)?验证(?:入口|索引|指针|说明|\s*skill)", re.I)
+PTR_RE = re.compile(rf"(?:{MLBL.pattern}|项目验证)\s*(?:[:：]\s*|(?:见|指向)\s*|(?=[~\[]))", re.I)
+LEG_RE = re.compile(r"(?:^|/)verify-[^/]+/(?:SKILL|features/README)\.md$", re.I)
+_DST, _TTL = r'''(?:<([^<>\n]+)>|((?:[^\s()<>]|\([^\s()]*\))+))''', r'''(?:[ \t]+(?:"[^"\n]*"|'[^'\n]*'|\([^()\n]*\)))?'''
+DEFN_RE = re.compile(r"^ {0,3}\[([^\]\n]+)\]:[ \t]*" + _DST + _TTL + r"[ \t]*$", re.M)
+LINK_RE = re.compile(r"(?<!\\)(!?)\[([^\]\n]*)\](?:\(\s*" + _DST + _TTL + r"\s*\)|\[([^\]\n]*)\]|(?![\[(]))")
+AC_ID = re.compile(r"(?<![A-Za-z0-9_-])AC-?\d+(?![A-Za-z0-9_-])")
+CMD_RE = re.compile(r"`(?:[A-Za-z./][\w./=-]* [^`\n]+|\./[\w./-]+|pytest|make)`|\b(?:python3?|node|make|npm|pytest|curl|GET|POST) [\w./-]+")
+EXIT_RE = re.compile(r"(?:^|[，,；;。`])\s*(?:exit(?:[ _-]?code)?|退出(?:码)?)\s*(?:[:：=]|均?为)?\s*(-?\d+)(?![\w.])", re.I)
+OBS_RE = re.compile(r"(?:^|[\s`，,；;。])(?:实测|观测(?:结果)?|实际(?:输出)?|输出|observed|stdout)\s*[:：=]?\s*([^，,；;。\n]+)", re.I)
+MISS_RE = re.compile(r"(?:尚?未|没有|无法|没能|无需|待)(?:能|实际)?(?:运行|执行|验证|观[测察]|实测|采集|获[取得]|取得|记录|确认|补充?)|\b(?:todo|tbd|n/a|not[ _-](?:run|observed|measured|available)|no (?:result|observation))\b", re.I)
+RVAL_RE = re.compile(r"""(?:[+-]?\d+(?:\.\d+)?(?:\s*[%°\w/]+)?|[A-Za-z][\w.-]*|[\w.-]+\s*[=:：]\s*\S.*|["“「].+["”」])""")
+UI_RE = re.compile(r"(?:点击|输入|选择|滑动|打开|click|select|swipe)\s*[「“\"#][^，,；;。]+", re.I)
 
 class GateViolation(Exception):
-  def __init__(self, error: str, **extra: object) -> None:
-    super().__init__(error)
-    self.error, self.extra = error, extra
-
-
-def _req(ok: bool, err: str, **extra: object) -> None:
-  if not ok:
-    raise GateViolation(err, **extra)
-
-
+ def __init__(self, error, **extra):
+  super().__init__(error)
+  self.error, self.extra = error, extra
+def _req(ok, err, **extra):
+ if not ok:
+  raise GateViolation(err, **extra)
 class _Parser(argparse.ArgumentParser):
-  def error(self, message: str) -> None:
-    raise GateViolation(f"invalid_arguments:{message}")
+ def error(self, msg):
+  raise GateViolation(f"invalid_arguments:{msg}")
+def _nfc(s):
+ return unicodedata.normalize("NFC", s)
+def _unq(v):
+ s = v.strip()
+ return s[1:-1].strip() if len(s) >= 2 and s[0] == "`" and s[-1] == "`" and "`" not in s[1:-1] else s
+def _pln(v):
+ return re.sub(r"[*`]", "", v).strip()
+def _rpos(p, r):
+ return p.relative_to(r).as_posix()
+def _jd(o, **kw):
+ return json.dumps(o, ensure_ascii=False, **kw)
+def _h256(s):
+ return hashlib.sha256(s.encode() if isinstance(s, str) else s).hexdigest()
+def _fopen(bd):
+ m = FENCE_RE.match(bd)
+ return (m[1][0], len(m[1])) if m and (m[1][0] == "~" or "`" not in m[2]) else None
+def _fclose(bd, fc, fl):
+ return bool(re.match(rf"^[ \t]*{re.escape(fc)}{{{fl},}}[ \t]*$", bd))
+def _no_vol(ev, act=""):
+ _req(not (VOL_RE.search(ev) and not PERS_RE.search(VOL_RE.sub(" ", (act + " " + ev).strip()))), "volatile_evidence_only")
+def _lf_norm(s):
+ return s.replace("\r\n", "\n").replace("\r", "\n")
+def _bq(k, md, pfx=">"):
+ return re.findall(rf"^[ \t]*{pfx}[ \t]*\*\*{k}\*\*[ \t]*[:：][ \t]*(.*?)[ \t]*$", md, re.M)
 
+def strip_code_and_comments(md, *, strip_inline_code=False):
+ lns, fc, fl = [], "", 0
+ for raw in md.splitlines(keepends=True):
+  nl, bd = ("\n" if raw.endswith(("\n", "\r")) else ""), raw.rstrip("\r\n")
+  if not fc:
+   if fo := _fopen(bd):
+    fc, fl = fo
+    lns.append(nl)
+   else:
+    lns.append(raw)
+  else:
+   if _fclose(bd, fc, fl):
+    fc, fl = "", 0
+   lns.append(nl)
+ return CI_RE.sub(lambda m: "\n" * m[0].count("\n") if (m[1] is None or strip_inline_code) else m[0], "".join(lns))
 
-def _nfc(s: str) -> str:
-  return unicodedata.normalize("NFC", s)
+def _cells(line):
+ s = line.strip()
+ if not s.startswith("|"):
+  return []
+ mk = INLINE_RE.sub(lambda m: m[0].replace("|", "\x00"), s)
+ pts = [p.replace("\x00", "|").replace(r"\|", "|").strip() for p in re.split(r"(?<!\\)\|", mk)]
+ if pts and pts[0] == "":
+  pts = pts[1:]
+ if pts and pts[-1] == "" and mk.endswith("|") and not mk.endswith(r"\|"):
+  pts = pts[:-1]
+ return pts
 
+def _tbl_blk(lns, i):
+ j, blk = i, []
+ while j < len(lns) and lns[j].strip().startswith("|") and (r := _cells(lns[j])):
+  blk.append((j, r))
+  j += 1
+ return (j, blk) if len(blk) >= 2 and all(re.match(r"^:?-{3,}:?$", c.strip()) for c in blk[1][1]) else (i, [])
 
-def _unq(v: str) -> str:
-  s = v.strip()
-  return s[1:-1].strip() if len(s) >= 2 and s[0] == "`" and s[-1] == "`" and "`" not in s[1:-1] else s
+def _tables(text):
+ res, lns, i = [], text.splitlines(), 0
+ while i < len(lns):
+  if lns[i].strip().startswith("|"):
+   j, blk = _tbl_blk(lns, i)
+   if blk:
+    res.append((blk[0][1], [r for _, r in blk[2:]]))
+    i = j
+   else:
+    while i < len(lns) and lns[i].strip().startswith("|") and _cells(lns[i]):
+     i += 1
+  else:
+   i += 1
+ return res
 
+def _read_in(p, inp):
+ dt = p.read_bytes()
+ if inp is not None:
+  dg = _h256(dt)
+  _req(inp.setdefault(p.absolute(), dg) == dg, f"gate_input_changed:{p}")
+ return _lf_norm(dt.decode())
 
-def strip_code_and_comments(markdown_text: str, *, strip_inline_code: bool = False) -> str:
-  lns, fc, fl = [], "", 0
-  for raw in markdown_text.splitlines(keepends=True):
-    nl, bd = ("\n" if raw.endswith(("\n", "\r")) else ""), raw.rstrip("\r\n")
+def _read_md(p, nm, *, cb_err=None, inp=None):
+ _req(p.is_file(), f"missing_{nm.replace('.', '_')}")
+ try:
+  raw = _read_in(p, inp)
+ except UnicodeDecodeError as exc:
+  raise GateViolation(f"invalid_utf8:{nm}:{exc}") from exc
+ cl, ni = strip_code_and_comments(raw), strip_code_and_comments(raw, strip_inline_code=True)
+ if ph := PH_RE.search(ni):
+  raise GateViolation(f"unresolved_template_placeholder:{nm}:{ph[0]}")
+ if cb_err and (LCB_RE.search(ni) or TCB_RE.search(ni)):
+  raise GateViolation(cb_err)
+ return raw, cl, ni
+
+def _top(md):
+ return md[: m.start()] if (m := re.search(r"^[ \t]*##[ \t]+", md, re.M)) else md
+def _sec(hr, md, err):
+ _req((m := re.search(hr, md, re.M)) is not None, err)
+ tl = md[m.end() :]
+ return tl[: nx.start()] if (nx := re.search(r"^[ \t]*#{1,2}[ \t]+", tl, re.M)) else tl
+def _slns(rl, cl, m):
+ st = cl.count("\n", 0, m.start()) + 1
+ nx = re.search(r"^ {0,3}#{1,2}[ \t]+", cl[m.end() :], re.M)
+ return rl[st : cl.count("\n", 0, m.end() + nx.start()) if nx else len(rl)]
+
+def extract_scope_section(raw_md, *, complex_mode):
+ nr = _lf_norm(raw_md)
+ cl, rl = strip_code_and_comments(nr), nr.splitlines()
+ if complex_mode:
+  _req((m := re.search(r"^ {0,3}##[ \t]+1\..*$", cl, re.M)) is not None, "missing_spec_section:1")
+  out = "\n".join(_slns(rl, cl, m))
+  if not re.search(r"\bAC-?\d+\b", strip_code_and_comments(out)) and len(fb := list(re.finditer(r"^ {0,3}##[ \t]+\d+\.[ \t]*验收标准.*$", cl, re.M))) == 1:
+   out = "\n".join(_slns(rl, cl, fb[0]))
+  if m2 := re.search(r"^ {0,3}##[ \t]+2\..*$", cl, re.M):
+   s2l, i, fc, fl, ex = _slns(rl, cl, m2), 0, "", 0, []
+   while i < len(s2l):
+    ln = s2l[i]
     if not fc:
-      m = FENCE_RE.match(bd)
-      if m and (m.group(1)[0] == "~" or "`" not in m.group(2)):
-        fc, fl = m.group(1)[0], len(m.group(1))
-        lns.append(nl)
-      else:
-        lns.append(raw)
-    else:
-      if re.match(rf"^[ \t]*{re.escape(fc)}{{{fl},}}[ \t]*$", bd):
-        fc, fl = "", 0
-      lns.append(nl)
-  return CMT_INLINE_RE.sub(lambda m: "\n" * m.group(0).count("\n") if (m.group(1) is None or strip_inline_code) else m.group(0), "".join(lns))
-
-
-def split_table_cells(line: str) -> list[str]:
-  s = line.strip()
-  if not s.startswith("|"):
-    return []
-  mk = INLINE_RE.sub(lambda m: m.group(0).replace("|", "\x00"), s)
-  pts = [p.replace("\x00", "|").replace(r"\|", "|").strip() for p in re.split(r"(?<!\\)\|", mk)]
-  if pts and pts[0] == "":
-    pts = pts[1:]
-  if pts and pts[-1] == "" and mk.endswith("|") and not mk.endswith(r"\|"):
-    pts = pts[:-1]
-  return pts
-
-
-def _tables(text: str) -> list[tuple[list[str], list[list[str]]]]:
-  res, lns, i = [], text.splitlines(), 0
-  while i < len(lns):
-    if lns[i].strip().startswith("|"):
-      blk = []
-      while i < len(lns) and lns[i].strip().startswith("|"):
-        if r := split_table_cells(lns[i]):
-          blk.append(r)
-        i += 1
-      if len(blk) >= 2 and all(re.match(r"^:?-{3,}:?$", c.strip()) for c in blk[1]):
-        res.append((blk[0], blk[2:]))
-    else:
-      i += 1
-  return res
-
-
-def read_gate_input(path: Path, inputs: dict | None) -> str:
-  data = path.read_bytes()
-  if inputs is not None:
-    digest = hashlib.sha256(data).hexdigest()
-    _req(inputs.setdefault(path.absolute(), digest) == digest, f"gate_input_changed:{path}")
-  return data.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
-
-
-def _read_md(path: Path, name: str, *, cb_err: str | None = None, inputs=None) -> tuple[str, str, str]:
-  _req(path.is_file(), f"missing_{name.replace('.', '_')}")
-  try:
-    raw = read_gate_input(path, inputs)
-  except UnicodeDecodeError as exc:
-    raise GateViolation(f"invalid_utf8:{name}:{exc}") from exc
-  clean, no_in = strip_code_and_comments(raw), strip_code_and_comments(raw, strip_inline_code=True)
-  if ph := PLACEHOLDER_RE.search(no_in):
-    raise GateViolation(f"unresolved_template_placeholder:{name}:{ph.group(0)}")
-  if cb_err and (LIST_CB_RE.search(no_in) or TABLE_CB_RE.search(no_in)):
-    raise GateViolation(cb_err)
-  return raw, clean, no_in
-
-
-def _top(md: str) -> str:
-  m = re.search(r"^[ \t]*##[ \t]+", md, re.M)
-  return md[: m.start()] if m else md
-
-
-def _sec(h_re: str, md: str, err: str) -> str:
-  m = re.search(h_re, md, re.M)
-  _req(m is not None, err)
-  tail = md[m.end() :]
-  nxt = re.search(r"^[ \t]*#{1,2}[ \t]+", tail, re.M)
-  return tail[: nxt.start()] if nxt else tail
-
-
-def _validate_spec(sp: Path, state: str, task_ids: set[str], inputs=None) -> str:
-  _, clean, no_in = _read_md(sp, "spec.md", cb_err="spec_checkbox_forbidden", inputs=inputs)
-  _req(not SPEC_MUT_RE.search(no_in), "spec_mutable_status_forbidden")
-  criteria = _sec(r"^[ \t]*##[ \t]+1\..*$", clean, "missing_spec_section:1")
-  sec2 = _sec(r"^[ \t]*##[ \t]+2\..*$", clean, "missing_spec_section:2")
-  _req(bool(re.search(r"\bAC-\d+\b", clean)), "missing_spec_ac")
-  tbls = _tables(sec2)
-  utbls = [t for t in tbls if t[0] and re.search(r"单元|任务|\bunit\b", t[0][0], re.I)] or tbls
-  sids: set[str] = set()
-
-  def _exp(m: re.Match[str]) -> str:
-    g1, g2, g3, g4 = m.groups()
-    s, e = int(g1 or g3), int(g2 or g4)
-    _req(s <= e and (e - s) <= 1000, f"task_spec_unit_mismatch:invalid_range_{s}_{e}")
-    sids.update(f"T{k}" for k in range(s, e + 1))
-    return " "
-
-  for _, rows in utbls:
-    for r in rows:
-      if r:
-        left = RANGE_RE.sub(_exp, strip_code_and_comments(BRK_RE.sub(" ", r[0])))
-        sids.update(f"T{int(sm.group(1))}" for sm in SINGLE_RE.finditer(left))
-  if not (state == "pending_req_approval" and not sids):
-    _req(bool(sids) and sids == task_ids, f"task_spec_unit_mismatch:task={sorted(task_ids)},spec={sorted(sids)}")
-
-  return criteria
-
-
-DEFAULT_MAP = Path("verification/features/README.md")
-CACHE = Path(".agents/requirement-workflow-cache")
-MAP_LABEL = re.compile(r"feature[ -]?map|功能(?:地图|索引)|(?:项目)?验证(?:入口|索引|指针|说明|\s*skill)", re.I)
-POINTER = re.compile(rf"(?:{MAP_LABEL.pattern}|项目验证)\s*(?:[:：]\s*|(?:见|指向)\s*|(?=[~\[]))", re.I)
-LEGACY_GUIDE = re.compile(r"(?:^|/)verify-[^/]+/(?:SKILL|features/README)\.md$", re.I)
-DEST = r'''(?:<([^<>\n]+)>|((?:[^\s()<>]|\([^\s()]*\))+))'''
-TITLE = r'''(?:[ \t]+(?:"[^"\n]*"|'[^'\n]*'|\([^()\n]*\)))?'''
-DEFINITION = re.compile(r"^ {0,3}\[([^\]\n]+)\]:[ \t]*" + DEST + TITLE + r"[ \t]*$", re.M)
-LINK = re.compile(r"(?<!\\)(!?)\[([^\]\n]*)\](?:\(\s*" + DEST + TITLE + r"\s*\)|\[([^\]\n]*)\]|(?![\[(]))")
-
-
-def map_path(root: Path, rel: Path) -> Path:
-  _req(not rel.is_absolute() and rel.suffix.lower() == ".md", f"invalid_map_path:{rel}")
-  cur = root
-  for part in rel.parts:
-    cur = cur / part
-    _req(not cur.is_symlink() or cur.exists(), f"dangling_map_path:{rel}")
-    cur = cur.resolve()
-    _req(cur.is_relative_to(root) and not cur.is_relative_to(root / CACHE), f"invalid_map_target:{rel}")
-    if cur.exists() and (root / CACHE).exists():
-      _req(not cur.samefile(root / CACHE), f"invalid_map_target:{rel}")
-  _req(not cur.exists() or cur.is_file(), f"invalid_map_file:{rel}")
-  _req(all(not p.exists() or p.is_dir() for p in cur.parents), f"invalid_map_parent:{rel}")
-  return cur
-
-
-def map_prose(raw: str) -> str:
-  """Strip block code relative to its enclosing quotes and list items."""
-  lines, containers = [], []
-  quote = re.compile(r" {0,3}> ?")
-  marker = re.compile(r" {0,3}(?:[-+*]|\d{1,9}[.)]) {1,4}(?! )")
-  fence = None
-  for line in raw.expandtabs(4).splitlines():
-    for level, prefix in enumerate(containers):
-      match = prefix.match(line)
-      if match:
-        line = line[match.end():]
-      elif line.strip() or prefix is quote:
-        del containers[level:]
-        fence = None
-        break
-    if fence:
-      if fence.fullmatch(line):
-        fence = None
+     if fo := _fopen(ln):
+      fc, fl = fo
+     elif ln.strip().startswith("|") and (tb := _tbl_blk(s2l, i))[1]:
+      if re.fullmatch(r"AC", _pln(tb[1][0][1][0]), re.I):
+       ex.append("\n".join(s2l[i : tb[0]]))
+      i = tb[0]
       continue
-    while True:
-      if match := quote.match(line):
-        containers.append(quote)
-      elif match := marker.match(line):
-        containers.append(re.compile(" " * match.end()))
-      else:
-        break
-      line = line[match.end():]
-    if line.startswith("    "):
-      continue
-    opening = FENCE_RE.match(line)
-    if opening and (opening[1][0] == "~" or "`" not in opening[2]):
-      fence = re.compile(r" {0,3}" + opening[1][0] + "{%d,} *" % len(opening[1]))
-    else:
-      lines.append(line)
-  return CMT_INLINE_RE.sub(lambda m: m[0] if m[1] else "\n" * m[0].count("\n"), "\n".join(lines))
-
-
-def map_lines(raw: str):
-  """Match references document-wide, preserving original line offsets for guide declarations."""
-  prose = map_prose(raw)
-  masked = CMT_INLINE_RE.sub(lambda m: re.sub(r"[^\n]", "~", m[0]), prose)
-  def key(label):
-    return " ".join(label.split()).casefold()
-  definitions = {}
-  for match in DEFINITION.finditer(masked):
-    definitions.setdefault(key(match[1]), match[2] or match[3])
-  for original, line in zip(prose.splitlines(), masked.splitlines()):
-    if DEFINITION.fullmatch(line):
-      continue
-    links = {}
-    for match in LINK.finditer(line):
-      dest = match[3] or match[4] or definitions.get(key(match[5] or match[2]))
-      if dest and not match[1]:
-        links[match.start()] = (match[2], unquote(dest.partition("#")[0]))
-    yield original, line, links
-
-
-def links_to(raw, base, target):
-  return any(link and not Path(link).is_absolute() and (base / link).resolve() == target
-             for _, _, links in map_lines(raw) for _, link in links.values())
-
-
-def declares_companion(task):
-  names = {"spec.md", "verification.md"}
-  for original, _, links in map_lines(task):
-    if any(str(Path(dest)) in names for _, dest in links.values()):
-      return True
-    field = re.match(r"([^:：]+)[:：]\**\s*(.*)", original)
-    if not field:
-      continue
-    label, value = field[1].strip(" *"), field[2]
-    if label == "文档":
-      paths = re.split(r"[|｜、,，]", value.removeprefix("见").lstrip())
-    elif label.startswith(("目标与验收标准", "验收标准", "统一规格与架构契约")) and (ref := re.match(r"(?:参见|详见|见)\s*`([^`]+)`", value)):
-      paths = [ref[1]]
-    else:
-      continue
-    if any(str(Path(_unq(p).partition("#")[0])) in names for p in paths):
-      return True
-  return False
-
-
-def map_pointer(root: Path, guide: Path, inputs=None) -> Path | None:
-  if not guide.exists():
-    return None
-  raw = read_gate_input(guide, inputs)
-  raw = re.sub(r"<!-- requirement-workflow:begin -->.*?<!-- requirement-workflow:end -->", "", raw, flags=re.S)
-  refs = set()
-  for original, line, links in map_lines(raw):
-    for label, ref in links.values():
-      if MAP_LABEL.search(label) or LEGACY_GUIDE.search(ref):
-        refs.add(ref)
-    for span in INLINE_RE.finditer(original):
-      ref = span[0].strip("`")
-      if LEGACY_GUIDE.search(ref):
-        refs.add(ref)
-    for marker in POINTER.finditer(line):
-      pos = marker.end()
-      if pos in links:
-        refs.add(links[pos][1])
-      else:
-        literal = re.match(r"`([^`]+)`|([^\s，。；,;]+)", original[pos:])
-        _req(literal and original[pos] != "[", f"invalid_map_pointer:{guide}")
-        refs.add(literal[1] or literal[2])
-  paths = set()
-  for ref in refs:
-    _req(ref.lower().endswith(".md") and not re.match(r"\w+:", ref), f"invalid_map_pointer:{guide}:{ref}")
-    paths.add(map_path(root, guide.parent.relative_to(root) / ref))
-  _req(len(paths) <= 1, "ambiguous_feature_map", candidates=sorted(map(str, paths)))
-  return next(iter(paths), None)
-
-
-def selected_index(root: Path, inputs=None) -> Path:
-  explicit = map_pointer(root, root / "AGENTS.md", inputs)
-  if explicit:
-    if explicit.name.lower() == "skill.md":
-      _req(explicit.is_file(), f"missing_map_guide:{explicit}")
-      index = map_pointer(root, explicit, inputs)
-      if index is None:
-        index = map_path(root, (explicit.parent / "features/README.md").relative_to(root))
-        _req(index.is_file(), f"missing_map_pointer:{explicit}")
-      return index
-    return explicit
-  default = map_path(root, DEFAULT_MAP)
-  if default.exists():
-    return default
-  legacy = list(root.glob(".agents/skills/verify-*/features/README.md"))
-  _req(len(legacy) <= 1, "ambiguous_feature_map", candidates=sorted(map(str, legacy)))
-  return map_path(root, legacy[0].relative_to(root)) if legacy else default
-
-
-def check_map(root: Path, index: Path, entry: Path, prewrite: bool, allowed: list[str], inputs=None) -> dict:
-  root = root.resolve()
-  _req(root.is_dir(), f"repo_root_not_found:{root}")
-  chosen = selected_index(root, inputs)
-  supplied, target = map_path(root, index), map_path(root, entry)
-  _req(supplied == chosen, "feature_map_index_mismatch", selected_index=str(chosen.relative_to(root)), supplied_index=str(index))
-  _req(chosen != target, f"feature_map_entry_is_index:{entry}")
-  if prewrite:
-    for rel, actual in ((index, supplied), (entry, target)):
-      _req(not allowed or all(_allowed(str(p), allowed) for p in (rel, actual.relative_to(root))), f"map_write_not_allowed:{rel}")
-  else:
-    content, _, _ = _read_md(chosen, str(index), inputs=inputs)
-    _req(links_to(content, chosen.parent, target), f"feature_map_link_missing:{index}:{entry}")
-    _, content, _ = _read_md(target, str(entry), inputs=inputs)
-    _req(bool(content.strip()) and not PLACEHOLDER_RE.search(content), f"empty_map_entry:{entry}")
-  return {"ok": True, "mode": "check-feature-map", "index": str(index), "entry": str(entry), "prewrite": prewrite}
-
-
-def features_base(config, root):
-  workspace = config.get("workspace", {})
-  _req(isinstance(workspace, dict), f"invalid_workspace:{root}")
-  base = workspace.get("features_dir", "agent-features")
-  _req(isinstance(base, str) and base and not Path(base).is_absolute() and ".." not in Path(base).parts, "invalid_features_dir")
-  owner = (root / base).resolve()
-  _req(owner.is_relative_to(root) and not owner.is_relative_to(root / CACHE), "invalid_features_dir")
-  return owner
-
-
-def retained_ownership(root, feature, parser, expected):
-  guide = root / "AGENTS.md"
-  if guide.is_file():
-    data = guide.read_bytes()
-    if links_to(data.decode(), root, feature / "task.md"):
-      proof = {"source": "AGENTS.md", "sha256": hashlib.sha256(data).hexdigest()}
-      if expected is None or proof == expected:
-        return proof
-  git = ["git", "-C", str(root)]
-  log = subprocess.run([*git, "log", "--format=%H", "--", "workflow.yaml"], capture_output=True, text=True)
-  for revision in log.stdout.splitlines():
-    if expected is not None and revision != expected.get("revision"):
-      continue
-    previous = subprocess.run([*git, "show", f"{revision}:./workflow.yaml"], capture_output=True)
-    if previous.returncode == 0:
-      try:
-        if features_base(parser(previous.stdout.decode()), root) == feature.parent:
-          proof = {"source": "git", "revision": revision, "sha256": hashlib.sha256(previous.stdout).hexdigest()}
-          if expected is None or proof == expected:
-            return proof
-      except (GateViolation, ValueError):
-        continue
-  return None
-
-
-def project_root(feature: Path, phase: str, inputs=None, expected=None):
-  import runpy
-  parser = runpy.run_path(str(Path(__file__).resolve().parents[2] / "setup-requirement-workflow/scripts/install_helper.py"))["parse_simple_yaml"]
-  for root in feature.resolve().parents:
-    config, lock = root / "workflow.yaml", root / "workflow.lock.yaml"
-    guide = root / "AGENTS.md"
-    if not (config.exists() or lock.exists() or (guide.is_file() and "<!-- requirement-workflow:begin -->" in guide.read_text(encoding="utf-8"))):
-      continue
-    _req(lock.is_file() and not lock.is_symlink(), f"invalid_project_lock:{root}")
-    data = parser(read_gate_input(lock, inputs))
-    pkg = data.get("package")
-    source = data.get("source")
-    _req(data.get("schema_version") == 1 and isinstance(pkg, dict) and pkg.get("name") == "multi-agent-requirement-workflow"
-         and pkg.get("protocol_version") == 5 and isinstance(pkg.get("version"), str)
-         and re.fullmatch("[0-9a-f]{64}", str(pkg.get("sha256"))) and isinstance(source, dict)
-         and source.get("kind") in ("git", "manual", "self"), f"invalid_project_lock:{root}")
-    kind, rev, loc = source["kind"], source.get("revision"), source.get("location")
-    _req(isinstance(loc, str) and loc.strip() and
-         ((kind == "self" and loc == "." and rev == "self") or (kind == "manual" and rev is None)
-          or (kind == "git" and re.fullmatch("[0-9a-f]{40}", str(rev)))), f"invalid_project_lock:{root}")
-    owner = features_base(parser(read_gate_input(config, inputs)) if config.exists() else {}, root)
-    item = feature.resolve()
-    _req(not item.is_relative_to(root / CACHE), f"feature_project_mismatch:{feature}")
-    proof = None
-    if item.parent != owner:
-      proof = retained_ownership(root, item, parser, expected) if phase == "verified" else None
-      _req(proof is not None, f"feature_project_mismatch:{feature}")
-      if inputs is not None and proof["source"] == "AGENTS.md":
-        inputs[guide] = proof["sha256"]
-    return root, proof
-  raise GateViolation(f"missing_project_lock:{feature}")
-
-
-def check_ownership(feature):
-  feature = feature.resolve()
-  record = json.loads((feature / "delivery-receipt.json").read_bytes())
-  _req(isinstance(record, dict), "invalid_receipt")
-  expected = record.get("ownership")
-  _req(expected is None or isinstance(expected, dict), "invalid_receipt_ownership")
-  root, proof = project_root(feature, "verified", expected=expected)
-  _req(record.get("task") == (feature / "task.md").relative_to(root).as_posix(), "receipt_task_mismatch")
-  _req(expected == proof, "receipt_ownership_changed")
-  return {"ok": True, "mode": "check-ownership"}
-
-
-AC_ID = re.compile(r"(?<![A-Za-z0-9_-])AC-?\d+(?![A-Za-z0-9_-])")
-COMMAND = re.compile(r"`(?:[A-Za-z./][\w./=-]* [^`\n]+|\./[\w./-]+|pytest|make)`|\b(?:python3?|node|make|npm|pytest|curl|GET|POST) [\w./-]+")
-EXIT_CODE = re.compile(r"(?:^|[，,；;。`])\s*(?:exit(?:[ _-]?code)?|退出(?:码)?)\s*(?:[:：=]|均?为)?\s*(-?\d+)(?![\w.])", re.I)
-OBSERVED = re.compile(r"(?:^|[\s`，,；;。])(?:实测|观测(?:结果)?|实际(?:输出)?|输出|observed|stdout)\s*[:：=]?\s*([^，,；;。\n]+)", re.I)
-
-
-MISSING_RESULT = re.compile(
-  r"(?:尚?未|没有|无法|没能|无需|待)(?:能|实际)?(?:运行|执行|验证|观[测察]|实测|采集|获[取得]|取得|记录|确认|补充?)"
-  r"|\b(?:todo|tbd|n/a|not[ _-](?:run|observed|measured|available)|no (?:result|observation))\b", re.I)
-# A bare number/unit or status code, an explicit field value, or literal UI/output text.
-RESULT_VALUE = re.compile(r"""(?:[+-]?\d+(?:\.\d+)?(?:\s*[%°\w/]+)?|[A-Za-z][\w.-]*|[\w.-]+\s*[=:：]\s*\S.*|["“「].+["”」])""")
-UI_ACTION = re.compile(r"(?:点击|输入|选择|滑动|打开|click|select|swipe)\s*[「“\"#][^，,；;。]+", re.I)
-
-
-def action(record):
-  # Match the operation itself, not a command mentioned in a static explanation.
-  record = re.sub(r"^\s*(?:[-*]\s+|(?:执行|实跑|运行)[：:\s]*)?", "", record)
-  return COMMAND.match(record) or UI_ACTION.match(record)
-
-
-def run_observed(record, expected):
-  codes = EXIT_CODE.findall(record)
-  observation = OBSERVED.search(EXIT_CODE.sub("", record))
-  if len(codes) != 1 or codes[0] not in expected or not observation:
-    return False
-  value = observation[1].strip(" \t`，,；;。：:=")
-  return bool(RESULT_VALUE.fullmatch(value) and not MISSING_RESULT.search(value))
-
-
-def business_evidence(rows, criteria, report):
-  approved = set(AC_ID.findall(criteria))
-  expected_codes = {}
-  for line in criteria.splitlines():
-    ids = set(AC_ID.findall(line))
-    declared = re.search(r"\bexpected_exit=(-?\d+)\b", line)
-    if len(ids) == 1 and declared:
-      expected_codes[ids.pop()] = declared[1]
-  for scope, status, evidence, *_ in rows:
-    ids = approved.intersection(AC_ID.findall(scope))
-    if _unq(status) != "通过" or not ids:
-      continue
-    expected = {expected_codes.get(ac, "0") for ac in ids}
-    if len(expected) != 1:
-      continue
-
-    def inline(record):
-      command = action(record)
-      return command and run_observed(command.string[command.end():], expected)
-
-    if inline(evidence):
-      return True
-    if "verification.md" in evidence and not EXIT_CODE.search(evidence):
-      for _, checks in _tables(report):
-        for check in checks:
-          if (len(check) == 5 and _unq(check[3]) == "通过" and ids.intersection(AC_ID.findall(check[0]))
-              and action(check[2]) and run_observed(check[4], expected)):
-            return True
-      for section in re.split(r"(?=^#{1,6} )", report, flags=re.M):
-        heading, _, prose = section.partition("\n")
-        if ids.intersection(AC_ID.findall(heading)) and any(
-            inline(line) for line in prose.splitlines() if not line.lstrip().startswith("|")):
-          return True
-  return False
-
-
-def map_rows(rows: list, root: Path, phase: str, criteria: str, report: str, inputs=None) -> None:
-  declarations = [row for row in rows if _unq(row[0]) == "Feature Map"]
-  _req(bool(declarations), "missing_feature_map_declaration")
-  for _, status, evidence, *_ in declarations:
-    if _unq(status).startswith("不适用（"):
-      _req(len(declarations) == 1, "mixed_feature_map_declarations")
-      continue
-    pair = re.fullmatch(r"`([^`]+)`\s+`([^`]+)`", evidence)
-    _req(pair is not None, "invalid_feature_map_declaration")
-    check_map(root, Path(pair[1]), Path(pair[2]), phase == "spec-gate", [], inputs)
-  if phase == "verified" and any(_unq(row[1]) == "通过" for row in declarations):
-    _req(business_evidence(rows, criteria, report), "missing_business_ac_evidence")
-
-
-def verify_feature_dir(feature_dir: Path, phase: str, *, archive: bool = False, receipt: bool = False) -> dict[str, object]:
-  _req(not receipt or (phase == "verified" and not archive), "receipt_requires_verified_delivery")
-  inputs = {} if receipt else None
-  _req(not feature_dir.is_symlink(), f"symlink_rejected:{feature_dir.name}")
-  _req(feature_dir.exists() and feature_dir.is_dir(), f"feature_dir_not_found:{feature_dir}")
-  feature_dir = feature_dir.resolve()
-  for rt, ds, fs in os.walk(feature_dir, followlinks=False):
-    b = Path(rt)
-    for d in ds:
-      _req(not (b / d).is_symlink(), f"symlink_rejected:{d}")
-    for f in fs:
-      fp = b / f
-      _req(not (fp.is_symlink() and (f.lower().endswith(".md") or fp.is_dir())), f"symlink_rejected:{f}")
-  raw, clean, no_in = _read_md(feature_dir / "task.md", "task.md", inputs=inputs)
-  lines = len(raw.splitlines())
-  _req(lines <= MAX_TASK_LINES, f"task_lines_exceeded:{lines}")
-  _req(not TABLE_CB_RE.search(no_in), "table_checkbox_forbidden")
-  top = _top(clean)
-  st = re.findall(r"^[ \t]*>[ \t]*\*\*阶段状态\*\*[ \t]*[:：][ \t]*(.*?)[ \t]*$", top, re.M)
-  _req(len(st) == 1, "invalid_stage_state:missing_or_duplicate")
-  state = _unq(st[0])
-  _req((phase == "spec-gate" and state in SPEC_GATE_STATES) or (phase == "verified" and state == "verified"), f"invalid_stage_state:{state}")
-  ap = re.findall(r"^[ \t]*>[ \t]*\*\*批准记录\*\*[ \t]*[:：][ \t]*(.*?)[ \t]*$", top, re.M)
-  _req(len(ap) == 1 and bool(_unq(ap[0])), "invalid_approval_record:empty_or_missing")
-  _req(phase != "spec-gate" or "待确认" in ap[0], "invalid_approval_record:missing_pending")
-  _req(phase != "verified" or "待确认" not in ap[0], "invalid_approval_record:contains_pending")
-  _req(phase != "verified" or not re.search(r"^[ \t]*#{1,6}[ \t]+本次请确认(?:\s|$)", clean, re.M), "confirmation_section_remaining")
-
-  tasks, seen = [], set()
-  for ln in clean.splitlines():
-    if m := TASK_ITEM_RE.match(ln):
-      mk, rest = m.group(1), (m.group(2) or "").strip()
-      idm = SINGLE_RE.search(strip_code_and_comments(DEP_RE.sub(" ", rest), strip_inline_code=True))
-      if idm is None and (lt := re.match(r"^`([^`\n]+)`", rest)):
-        idm = SINGLE_RE.fullmatch(lt.group(1).strip())
-      _req(idm is not None, f"missing_task_id:{rest[:40]}")
-      tid = f"T{int(idm.group(1))}"
-      _req(tid not in seen, f"duplicate_task_id:{tid}")
-      seen.add(tid)
-      tasks.append((tid, mk))
-  _req(bool(tasks), "no_task_checkboxes")
-  tids, unck = {t for t, _ in tasks}, [t for t, m in tasks if m == " "]
-  _req(phase != "spec-gate" or bool(unck), "no_unchecked_tasks_in_spec_gate")
-  _req(phase != "verified" or not unck, f"unchecked_tasks_remaining:{','.join(unck)}")
-
-  vtbls = _tables(_sec(r"^[ \t]*##[ \t]+验证摘要与阻塞[ \t]*$", clean, "missing_verification_section"))
-  _req(bool(vtbls) and bool(vtbls[0][1]), "empty_verification_table")
-  passed = 0
-  for row in vtbls[0][1]:
-    _req(len(row) >= 3, "invalid_verification_table_row")
-    sv, ev = _unq(row[1]), row[2].strip()
-    _req(bool(VALID_STATUS_RE.match(sv)), f"invalid_table_status:{sv}")
-    if phase == "verified":
-      if sv == "通过":
-        passed += int(archive or _unq(row[0]) != "Feature Map")
-        _req(bool(_unq(ev)), "empty_verification_evidence")
-      else:
-        _req(sv.startswith("不适用（"), f"unverified_table_row:{sv}")
-      _req(not (VOLATILE_RE.search(ev) and not PERSIST_RE.search(VOLATILE_RE.sub(" ", ev))), "volatile_evidence_only")
-  _req(phase != "verified" or passed >= 1, "unverified_table_row:no_passed_rows")
-
-  blk = re.findall(r"^[ \t]*[-*+]?[ \t]*\*\*当前阻塞\*\*[ \t]*[:：][ \t]*(.*?)[ \t]*$", clean, re.M)
-  _req((len(blk) == 1 and _unq(blk[0]) == "无") if phase == "verified" else (bool(blk) and bool(_unq(blk[0]))), "active_blocker_remaining" if phase == "verified" else "missing_blocker_field")
-
-  sp = feature_dir / "spec.md"
-  cpx = sp.exists() or (feature_dir / "verification.md").exists() or declares_companion(raw)
-  vc = ""
-  if not cpx:
-    nc = re.sub(r"^[ \t]*#{1,6}[ \t]+本次请确认(?:\s.*)?$(?:\n(?!^[ \t]*#{1,2}[ \t]+).*)*", "", clean, flags=re.M)
-    if not archive:
-      nc = re.split(r"^[ \t]*##[ \t]+验证摘要与阻塞[ \t]*$", nc, maxsplit=1, flags=re.M)[0]
-    body = "\n".join(ln for ln in nc.splitlines() if not re.match(r"^[ \t]*#", ln) and not TASK_ITEM_RE.match(ln))
-    _req(bool(re.search(r"\bAC-?\d+\b", body) or re.search(r"(?:验收标准|验收条件|\bAC\b)[^\n:：]*[:：][ \t]*\S+", body)), "missing_regular_ac")
-  else:
-    body = _validate_spec(sp, state, tids, inputs)
-    if phase == "verified":
-      _, vc, _ = _read_md(feature_dir / "verification.md", "verification.md", cb_err="verification_checkbox_forbidden", inputs=inputs)
-      vst = re.findall(r"^[ \t]*>[ \t]*\*\*(?:验收)?结论状态\*\*[ \t]*[:：][ \t]*(.*?)[ \t]*$", _top(vc), re.M)
-      _req(len(vst) == 1 and _unq(vst[0]) in VERIFICATION_PASS_STATES, f"verification_not_passed:{_unq(vst[0]) if len(vst) == 1 else 'missing'}")
-  if not archive:
-    root, ownership = project_root(feature_dir, phase, inputs)
-    map_rows(vtbls[0][1], root, phase, body, vc, inputs)
-  result = {"ok": True, "mode": "archive" if archive else "phase", "delivery": phase == "verified" and not archive, "phase": phase, "complex": cpx, "stage_state": state, "task_lines": lines, "tasks": sorted(tids, key=lambda x: int(x[1:]))}
-
-  if not archive and phase == "verified":
-    check_delivery_list(raw, clean, root, feature_dir.resolve(), inputs, body)
-  if receipt:
-    result["receipt"] = write_receipt(feature_dir.resolve(), root, result, inputs, ownership)
-  return result
-
-
-def unique_fields(pairs):
-  result = {}
-  for key, value in pairs:
-    _req(key not in result, f"duplicate_checklist_field:{key}")
-    result[key] = value
-  return result
-
-
-def check_delivery_list(raw, clean, root, feature, inputs, criteria):
-  headings = list(re.finditer(r"^ {0,3}##[ \t]+交付清单[ \t]*$", clean, re.M))
-  if not headings and inputs is None:
-    return  # Legacy read-only verification.
-  _req(len(headings) == 1, "expected_one_delivery_checklist")
-  line = clean.count("\n", 0, headings[0].start())
-  section = re.sub(r"^(?:[ \t]*\n)*", "", "\n".join(raw.splitlines()[line + 1:]))
-  block = re.match(r"^ {0,3}(`{3,}|~{3,})json[ \t]*\n(.*?)\n {0,3}\1[ \t]*(?:\n|$)", section, re.S)
-  _req(block is not None, "invalid_checklist_block")
-  try:
-    data = json.loads(block[2], object_pairs_hook=unique_fields)
-  except json.JSONDecodeError as exc:
-    raise GateViolation(f"invalid_checklist_json:{exc.msg}") from exc
-  _req(isinstance(data, dict) and set(data) == {"files", "env"}, "invalid_checklist_fields")
-  files, env = data["files"], data["env"]
-  _req(isinstance(files, dict) and files, "empty_checklist_files")
-  _req(isinstance(env, list), "invalid_checklist_env")
-  approved = set(AC_ID.findall(criteria))
-  for condition in env:
-    _req(isinstance(condition, dict) and set(condition) == {"ac", "source", "expected"}
-         and all(isinstance(v, str) and v.strip() and not PLACEHOLDER_RE.search(v)
-                 for v in condition.values()), "invalid_checklist_env")
-    ids = re.split(r"[、,，\s]+", condition["ac"].strip())
-    _req(set(ids) <= approved, "unknown_checklist_ac")
-  for name, digest in files.items():
-    rel = Path(name)
-    _req(name == rel.as_posix() and not rel.is_absolute() and ".." not in rel.parts
-         and isinstance(digest, str) and re.fullmatch("[0-9a-f]{64}", digest), f"invalid_checklist_file:{name}")
-    path = root / rel
-    real = path.resolve()
-    _req(real.is_relative_to(root) and ".git" not in real.relative_to(root).parts
-         and not real.is_relative_to(root / CACHE) and real != feature / "delivery-receipt.json"
-         and path.is_file(), f"invalid_checklist_target:{name}")
-    actual = hashlib.sha256(path.read_bytes()).hexdigest()
-    _req(actual == digest, f"checklist_digest_mismatch:{name}")
-    if inputs is not None:
-      _req(inputs.setdefault(path, actual) == actual, f"gate_input_changed:{name}")
-
-
-def write_receipt(feature: Path, root: Path, result: dict, inputs: dict, ownership) -> str:
-  target = feature / "delivery-receipt.json"
-  _req(not target.is_symlink(), f"symlink_rejected:{target.name}")
-  fingerprints = {}
-  for path, digest in inputs.items():
-    rel = path.relative_to(root).as_posix()
-    _req(hashlib.sha256(path.read_bytes()).hexdigest() == digest, f"gate_input_changed:{rel}")
-    fingerprints[rel] = digest
-  if ownership and ownership["source"] == "git":
-    _req(project_root(feature, "verified", expected=ownership) == (root, ownership), "receipt_ownership_changed")
-  record = {"schema_version": 2, "task": (feature / "task.md").relative_to(root).as_posix(),
-            "gate": result, "sha256": fingerprints}
-  if ownership:
-    record["ownership"] = ownership
-  data = (json.dumps(record, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode("utf-8")
-  if target.exists():
-    _req(target.is_file(), f"invalid_receipt_target:{target.name}")
-    if target.read_bytes() == data:
-      return target.relative_to(root).as_posix()
-  temp = tempfile.NamedTemporaryFile(dir=feature, prefix=".delivery-receipt-", delete=False)
-  try:
-    with temp:
-      temp.write(data)
-    os.replace(temp.name, target)
-  finally:
-    Path(temp.name).unlink(missing_ok=True)
-  return target.relative_to(root).as_posix()
-
-
-def _leaf(p: Path) -> Path:
-  return p.parent.resolve() / p.name
-
-
-def _rel(lf: Path, rr: Path) -> str:
-  try:
-    return _nfc(lf.relative_to(rr).as_posix())
-  except ValueError:
-    return _nfc(lf.as_posix())
-
-
-def _dig(p: Path) -> dict[str, object]:
-  if p.is_symlink():
-    return {"sha256": "SYMLINK", "symlink_target": os.readlink(p)}
-  if not p.exists():
-    return {"sha256": "DELETED"}
-  return {"sha256": hashlib.sha256(p.read_bytes()).hexdigest()} if p.is_file() else {"sha256": "DIR"}
-
-
-def _git_entries(repo_root: Path, skip: Path | None) -> dict[str, dict[str, object]]:
-  _req(repo_root.exists() and repo_root.is_dir(), f"repo_root_not_found:{repo_root}")
-  pr = subprocess.run(["git", "-C", str(repo_root), "status", "-z", "--porcelain=v1", "-uall"], capture_output=True)
-  _req(pr.returncode == 0, f"git_status_failed:{pr.stderr.decode('utf-8', 'replace').strip()}")
-  rr = repo_root.resolve()
-  srel = _rel(skip, rr) if skip is not None else None
-  toks = [t for t in pr.stdout.split(b"\x00") if t]
-  out: dict[str, dict[str, object]] = {}
-  i = 0
-  while i < len(toks):
-    tok = toks[i]
+    elif _fclose(ln, fc, fl):
+     fc, fl = "", 0
     i += 1
-    _req(len(tok) >= 4 and tok[2:3] == b" ", f"malformed_git_status_token:{tok!r}")
-    xy, raw_r = tok[:2].decode("ascii", "replace"), tok[3:].decode("utf-8")
-    rp, orig = _nfc(raw_r), None
-    if "R" in xy or "C" in xy:
-      _req(i < len(toks), f"missing_rename_source_for:{rp}")
-      orig = _nfc(toks[i].decode("utf-8"))
-      i += 1
-    if srel is not None and rp == srel and orig is None:
-      continue
-    dk = repo_root / raw_r
-    if not dk.is_symlink() and not dk.exists():
-      dk = repo_root / rp
-    out[rp] = {**_dig(dk), "status": xy, "orig_path": orig}
+   if ex:
+    eb = "\n\n".join(ex)
+    out = (out[: mc.start()].rstrip("\n") + "\n\n" + eb + "\n\n" + out[mc.start() :]) if (mc := re.search(r"^ {0,3}#{3,6}[ \t]+[^\n]*反例.*$", out, re.M)) else (out + "\n\n" + eb)
   return out
+ ms = list(REG_H_RE.finditer(cl))
+ _req(len(ms) == 1, "missing_target_section" if not ms else "ambiguous_target_section")
+ return "\n".join(_slns(rl, cl, ms[0]))
 
-
-def _feat_files(repo_root: Path, fdir: Path | None, skip: Path | None) -> dict[str, dict[str, object]]:
-  if fdir is None or (not fdir.exists() and not fdir.is_symlink()):
-    return {}
-  rr = repo_root.resolve()
-  if fdir.is_symlink():
-    lf = _leaf(fdir)
-    return {_rel(lf, rr): _dig(fdir)} if lf != skip else {}
-  out: dict[str, dict[str, object]] = {}
-  for rt, ds, fs in os.walk(fdir, followlinks=False):
-    b, br = Path(rt), Path(rt).resolve()
-    for d in ds:
-      dp, dl = b / d, br / d
-      if dp.is_symlink() and dl != skip:
-        out[_rel(dl, rr)] = _dig(dp)
-    for f in fs:
-      fp, fl = b / f, br / f
-      if fl != skip:
-        out[_rel(fl, rr)] = _dig(fp)
-  return out
-
-
-def write_snapshot(snap_path: Path, repo_root: Path, feature_dir: Path | None) -> dict[str, object]:
-  skip = _leaf(snap_path)
-  ge, ff = _git_entries(repo_root, skip), _feat_files(repo_root, feature_dir, skip)
-  snap_path.parent.mkdir(parents=True, exist_ok=True)
-  snap_path.write_text(json.dumps({"version": 1, "repo_root": _nfc(str(repo_root.resolve())), "feature_dir": _nfc(str(feature_dir)) if feature_dir is not None else None, "git_entries": ge, "feature_files": ff}, ensure_ascii=False, sort_keys=True) + "\n", encoding="utf-8")
-  return {"ok": True, "mode": "write-snapshot", "snapshot": _nfc(str(snap_path)), "git_entry_count": len(ge), "feature_file_count": len(ff)}
-
-
-def _allowed(rel_path: str, patterns: list[str]) -> bool:
-  norm = _nfc(rel_path)
-  for raw in patterns:
-    pat = _nfc(raw.strip().replace("\\", "/"))
-    while pat.startswith("./"):
-      pat = pat[2:]
-    if not pat or pat == "/":
-      continue
-    base = pat.rstrip("/")
-    if norm == base or (not any(c in pat for c in "*?[") and norm.startswith(base + "/")) or fnmatch.fnmatchcase(norm, pat):
-      return True
-  return False
-
-
-def check_writes(repo_root: Path, since_path: Path | None, feature_dir: Path | None, allow_patterns: list[str]) -> dict[str, object]:
-  skip = _leaf(since_path) if since_path is not None else None
-  cur_git, chg = _git_entries(repo_root, skip), set()
-  if since_path is None:
-    for p, info in cur_git.items():
-      chg.add(p)
-      if isinstance(info.get("orig_path"), str) and info["orig_path"]:
-        chg.add(str(info["orig_path"]))
+def normalize_scope(scope_md):
+ out, buf, fc, fl = [], [], "", 0
+ def _fl():
+  if not buf:
+   return
+  lns, nl, i = CI_RE.sub(lambda m: m[0] if m[1] else "", "".join(buf)).splitlines(), [], 0
+  while i < len(lns):
+   j, blk = _tbl_blk(lns, i) if lns[i].strip().startswith("|") else (i, [])
+   if blk:
+    nl.extend(["| " + " | ".join(blk[0][1]) + " |", "| " + " | ".join((":" if c.startswith(":") else "") + "---" + (":" if c.endswith(":") else "") for c in blk[1][1]) + " |", *("| " + " | ".join(r) + " |" for _, r in blk[2:])])
+    i = j
+   else:
+    nl.append(lns[i].rstrip(" \t"))
+    i += 1
+  out.append(re.sub(r"\n{3,}", "\n\n", "\n".join(nl)))
+  buf.clear()
+ for raw in _lf_norm(scope_md).splitlines(keepends=True):
+  bd = raw.rstrip("\n")
+  if not fc:
+   if fo := _fopen(bd):
+    _fl()
+    fc, fl = fo
+    out.append(bd + "\n")
+   else:
+    buf.append(raw)
   else:
-    _req(since_path.is_file(), f"snapshot_not_found:{since_path}")
-    try:
-      snap = json.loads(since_path.read_text(encoding="utf-8"))
-    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-      raise GateViolation(f"invalid_snapshot:{exc}") from exc
-    _req(isinstance(snap, dict) and "git_entries" in snap, "invalid_snapshot_schema")
-    og, of = snap.get("git_entries", {}), snap.get("feature_files", {})
-    cf = _feat_files(repo_root, feature_dir or (Path(snap["feature_dir"]) if snap.get("feature_dir") else None), skip)
-    for p in set(cur_git) | set(og):
-      ci, oi = cur_git.get(p), og.get(p)
-      if ci != oi:
-        chg.add(_nfc(p))
-        for it in (ci, oi):
-          if isinstance(it, dict) and isinstance(it.get("orig_path"), str) and it["orig_path"]:
-            chg.add(_nfc(str(it["orig_path"])))
-    chg.update(_nfc(fp) for fp in (set(cf) | set(of)) if cf.get(fp) != of.get(fp))
-  v = sorted(p for p in chg if not _allowed(p, allow_patterns))
-  _req(not v, "unauthorized_write_detected", violations=v)
-  return {"ok": True, "mode": "check-writes", "changed": sorted(chg), "violations": []}
+   out.append(bd + "\n")
+   if _fclose(bd, fc, fl):
+    fc, fl = "", 0
+ _fl()
+ return "".join(out).strip("\n")
 
+def expand_ac_refs(text):
+ res, cl, plim = [], strip_code_and_comments(text).replace("`", " "), 0
+ for m in re.finditer(r"(?<![A-Za-z0-9_-])AC(-?)(\d+)(?![A-Za-z0-9_])", cl):
+  if res and m.start() < plim:
+   continue
+  pfx, w, cur, pos = f"AC{m[1]}", len(m[2]), int(m[2]), m.end()
+  res.append(f"{pfx}{m[2]}")
+  while pos < len(cl):
+   if rm := re.match(r"([ \t]*)(\.{2,3}|[-–—~～])([ \t]*)(AC-?)?(\d+)(?![A-Za-z0-9_])", cl[pos:]):
+    if not rm[4] and ((rm[2] == "-" and (rm[1] or rm[3])) or (w >= 2 and len(rm[5]) != w) or ACT_RE.match(cl[pos + rm.end() :])):
+     break
+    end = int(rm[5])
+    _req(cur <= end and (end - cur) <= 500, f"invalid_ac_range:{cl[m.start():pos+rm.end()].strip()}")
+    res.extend(f"{pfx}{k:0{w}d}" for k in range(cur + 1, end + 1))
+    cur, pos = end, pos + rm.end()
+   elif lm := re.match(r"[ \t]*[、,，/与和][ \t]*(?!AC-?\d)(\d+)(?![A-Za-z0-9_])", cl[pos:]):
+    if (w >= 2 and len(lm[1]) != w) or ACT_RE.match(cl[pos + lm.end() :]):
+     break
+    cur, pos = int(lm[1]), pos + lm.end()
+    res.append(f"{pfx}{cur:0{w}d}")
+   else:
+    break
+  plim = pos
+ sn = set()
+ return [x for x in res if not (x in sn or sn.add(x))]
 
-def main(argv: list[str] | None = None) -> int:
+def declared_acs(norm_scope, *, complex_mode=True):
+ lns, td, bd, ti, bi, fc, fl, ce_sub, i = norm_scope.splitlines(), {}, {}, set(), set(), "", 0, False, 0
+ while i < len(lns):
+  ln = lns[i]
+  if not fc:
+   if fo := _fopen(ln):
+    fc, fl = fo
+   elif re.match(r"^ {0,3}#{1,6}[ \t]+", ln):
+    ce_sub = "反例" in ln
+   elif not ce_sub and ln.strip().startswith("|") and (tb := _tbl_blk(lns, i))[1]:
+    for ridx, cells in tb[1][2:]:
+     c0 = _unq(_pln(cells[0]))
+     acs = expand_ac_refs(c0)
+     if len(acs) == 1 and (re.match(r"^AC-?\d+(?=$|[\s:：、，,（(\[·—–-])", c0) or re.search(r"[，,/\s]" + re.escape(acs[0]) + r"$", c0)):
+      _req((cid := acs[0]) not in td, f"duplicate_ac_declaration:{cid}")
+      td[cid] = lns[ridx]
+      ti.add(ridx)
+    i = tb[0]
+    continue
+   elif not ce_sub and (dm := ACD_RE.match(ln)):
+    if len(expand_ac_refs(re.split(r"[:：·]", ln, maxsplit=1)[0])) > 1 and re.match(r"^[ \t]*(?:[/、,，与和]|(?:\.{2,3}|[-–—~～])[ \t]*(?:AC-?)?\d)", ln[dm.end() :].lstrip("*` ")):
+     i += 1
+     continue
+    _req((cid := dm[1]) not in bd, f"duplicate_ac_declaration:{cid}")
+    bl, k = [ln], i + 1
+    bi.add(i)
+    while k < len(lns) and lns[k].strip() and not lns[k].strip().startswith(("|", "#")) and not FENCE_RE.match(lns[k]) and not re.match(r"^[ \t]*(?:[-*+]|\d+[.)])[ \t]+", lns[k]) and not ACD_RE.match(lns[k]):
+     bl.append(lns[k])
+     bi.add(k)
+     k += 1
+    bd[cid], i = "\n".join(bl), k
+    continue
+  elif _fclose(ln, fc, fl):
+   fc, fl = "", 0
+  i += 1
+ decls, aidx = (td, ti) if td else (bd, bi)
+ _req(bool(decls), "missing_spec_ac" if complex_mode else "missing_regular_ac")
+ return decls, re.sub(r"\n{3,}", "\n\n", "\n".join(ln for k, ln in enumerate(lns) if k not in aidx)).strip("\n")
+
+def _scope_info(kind, scope_md):
+ norm = normalize_scope(scope_md)
+ decls, prose = declared_acs(norm, complex_mode=(kind == "complex"))
+ return (_h256(f"v1\n{kind}\n{norm}"), {k: _h256(f"v1\n{k}\n{v}") for k, v in decls.items()}, _h256(f"v1\nprose\n{prose}")), decls
+def scope_digests(kind, scope_md):
+ return _scope_info(kind, scope_md)[0]
+def extract_approval_raw_line(raw_task_md, clean_top=None):
+ ct = _top(strip_code_and_comments(raw_task_md)) if clean_top is None else clean_top
+ _req((m := re.search(r"^[ \t]*>[ \t]*\*\*批准记录\*\*[ \t]*[:：][ \t]*(.*?)[ \t]*$", ct, re.M)) is not None, "invalid_approval_record:empty_or_missing")
+ return INLINE_RE.sub("", _lf_norm(raw_task_md).splitlines()[ct.count("\n", 0, m.start())])
+
+def _delta_diff(pg, cur):
+ s_sha, a_sha, p_sha = cur
+ pa, pp = pg.get("ac_sha256", {}), pg.get("prose_sha256")
+ return {"scope_changed": pg.get("scope_sha256") != s_sha, "prose_changed": pp is not None and pp != p_sha, "changed_acs": sorted(k for k in (set(a_sha) & set(pa)) if a_sha[k] != pa[k]), "added_acs": sorted(set(a_sha) - set(pa)), "removed_acs": sorted(set(pa) - set(a_sha))}
+def _prev_gate(rp):
+ if not rp.is_file() or rp.is_symlink():
+  return None
+ try:
+  g = json.loads(rp.read_bytes()).get("gate")
+ except Exception:
+  return None
+ return g if isinstance(g, dict) and isinstance(g.get("scope_sha256"), str) and isinstance(g.get("ac_sha256"), dict) else None
+def check_delta_scope(ap_line, prev_receipt, cur):
+ if (pg := _prev_gate(prev_receipt)) is None or not (df := _delta_diff(pg, cur))["scope_changed"]:
+  return
+ _req(bool(ds := list(re.finditer(r"Δ[ \t]*\[([^\]\n]+)\]", re.sub(r"<!--[\s\S]*?(?:-->|$)", " ", ap_line)))), "missing_delta_approval_record")
+ ar = ds[-1][1].strip()
+ aa = set(expand_ac_refs(ar))
+ f_ok = bool(re.search(r"(?<![A-Za-z0-9_-])全文(?![A-Za-z0-9_-])", ar))
+ p_ok = f_ok or bool(re.search(r"(?<![A-Za-z0-9_-])范围(?![A-Za-z0-9_-])", ar))
+ _req(p_ok or bool(aa), "missing_delta_authorized_ac")
+ if not f_ok:
+  _req(not (un := sorted((set(df["changed_acs"]) | set(df["added_acs"]) | set(df["removed_acs"])) - aa)), f"unauthorized_delta_ac_change:{','.join(un)}")
+  _req(not df["prose_changed"] or p_ok, "unauthorized_delta_prose_change")
+
+def _is_vunit(c0, c1, fbr, fdr):
+ if "仅验收" in c0:
+  return True
+ rt = [t for s in re.findall(r"`([^`\n]+)`", c1) for t in re.split(r"[、,，｜|\s]+", s.strip())] + re.findall(r"[A-Za-z0-9_./*-]+", BRK_RE.sub(" ", INLINE_RE.sub(" ", c1)))
+ if not (toks := [re.sub(r"^\./+", "", t.strip()).rstrip("/") for t in rt if t.strip() and not re.fullmatch(r"[-*]+", t.strip())]):
+  return False
+ for t in toks:
+  sb = t[len(fdr) + 1 :] if (fdr and t.startswith(fdr + "/")) else (rs.split("/", 1)[1] if (fbr and t.startswith(fbr + "/") and "/" in (rs := t[len(fbr) + 1 :])) else t)
+  if sb not in {VER, "task.md", REC, "evidence"} and not sb.startswith("evidence/"):
+   return False
+ return True
+
+def _act(rec):
+ rec = re.sub(r"^\s*(?:[-*]\s+|(?:执行|实跑|运行)[：:\s]*)?", "", rec)
+ return CMD_RE.match(rec) or UI_RE.match(rec)
+def _robs(rec, exp):
+ cds, obs = EXIT_RE.findall(rec), OBS_RE.search(EXIT_RE.sub("", rec))
+ return len(cds) == 1 and cds[0] in exp and bool(obs) and bool(RVAL_RE.fullmatch(v := obs[1].strip(" \t`，,；;。：:=")) and not MISS_RE.search(v))
+def _obs_ok(act_s, obs_s, exp):
+ if not (cmd := _act(act_s)):
+  return False
+ tl = cmd.string[cmd.end() :] if obs_s is None else obs_s
+ return (len(exp) == 1 and _robs(tl, exp)) if exp is not None else (len(cds := EXIT_RE.findall(tl)) == 1 and _robs(tl, {cds[0]}))
+def _cst(v):
+ return _unq(re.sub(r"^\*{1,2}|\*{1,2}$", "", _unq(v).strip()).strip())
+def _pce(lb):
+ return ("反例" in (c := _pln(lb))) and not bool(re.match(r"^AC-?\d+(?![A-Za-z0-9_-])", c))
+def _utbls(s2):
+ tb = [t for t in _tables(s2) if not (t[0] and re.fullmatch(r"AC", _pln(t[0][0]), re.I))]
+ return [t for t in tb if t[0] and re.search(r"单元|任务|\bunit\b", t[0][0], re.I)] or tb
+
+def check_unit_and_ac_coverage(phase, decls, utbls, trows, rep, *, feature_dir, root, fbase, complex_mode, visible_map, enforce_v34, has_units=True):
+ if not enforce_v34:
+  return
+ ds, exs = set(decls), {k: (m[1] if (m := re.search(r"\bexpected_exit=(-?\d+)\b", v)) else "0") for k, v in decls.items()}
+ if complex_mode and has_units:
+  fdr = _rpos(feature_dir, root) if feature_dir.is_relative_to(root) else ""
+  fbr = _rpos(fbase, root) if fbase.is_relative_to(root) else ""
+  ia, n = set(), 0
+  for hdr, rows in utbls:
+   ai = next((i for i, h in enumerate(hdr) if re.search(r"\bAC\b", h, re.I)), None)
+   for r in rows:
+    if r:
+     _req(len(r) >= (ai + 1 if ai is not None else 2), "invalid_unit_table_row")
+     _req(not (uk := sorted(set(rf := expand_ac_refs(r[ai] if ai is not None else " ".join(r[2:] if len(r) > 2 else r[1:]))) - ds)), f"unknown_ac_reference:{','.join(uk)}")
+     if not _is_vunit(r[0], r[1], fbr, fdr):
+      n += 1
+      ia.update(rf)
+  _req(n >= 1, "missing_implementation_unit")
+  _req(not (ms := sorted(ds - ia)), f"unassigned_implementation_ac:{','.join(ms)}")
+ for r in trows:
+  if _unq(r[0]) != "Feature Map":
+   _req(not (uk := sorted(set(expand_ac_refs(r[0])) - ds)), f"unknown_ac_reference:{','.join(uk)}")
+ if phase != "verified":
+  return
+ cov, rst = set(), {}
+ def _cr(lb, act_s, st, ev_s, inl, chk_st=False):
+  ulb, rf, ce = _unq(lb), expand_ac_refs(lb), _pce(lb)
+  _req(not (uk := sorted(set(rf) - ds)), f"unknown_ac_reference:{','.join(uk)}")
+  if not inl or chk_st:
+   _req(bool(VST_RE.match(st)), f"invalid_table_status:{st}")
+   _req(st == "通过" or (not ce and st.startswith("不适用（")), f"verification_detail_not_passed:{ulb}:{st}")
+  if st == "通过":
+   if inl:
+    _req(bool(_unq(ev_s)) and not MISS_RE.search(ev_s), "missing_business_ac_evidence")
+    if chk_st:
+     _no_vol(ev_s)
+   else:
+    _req(bool(_unq(act_s)) and bool(_unq(ev_s)) and not MISS_RE.search(ev_s), f"empty_verification_evidence:{ulb}")
+    _no_vol(ev_s, act_s)
+   if visible_map and (ce or rf):
+    mc = re.search(r"\bexpected_exit=(-?\d+)\b", lb + " " + ev_s) if ce else None
+    _req(_obs_ok(ev_s if inl else act_s, None if inl else ev_s, ({mc[1]} if mc else None) if ce else {exs[a] for a in rf}), f"invalid_counterexample_evidence:{ulb}" if ce else f"invalid_ac_evidence:{','.join(rf)}")
+   if not ce:
+    cov.update(rf)
+    for a in rf:
+     rst.setdefault(a, set()).add("通过")
+  else:
+   _req(not ce, "counterexample_not_passed")
+   cov.update(rf)
+   for a in rf:
+    rst.setdefault(a, set()).add("不适用")
+ if not complex_mode:
+  for sc, st_c, ev_c, *_ in trows:
+   if _unq(sc) != "Feature Map":
+    _cr(sc, "", _cst(st_c), ev_c.strip(), True)
+  _req(not (uv := sorted(ds - cov)), f"unverified_ac:{','.join(uv)}")
+  return
+ cands = [(hdr, rows, sis[0], any(expand_ac_refs(r[0]) or ("反例" in r[0]) for r in rows if r)) for hdr, rows in _tables(rep) if len(hdr) >= 3 and rows and re.search(r"检查|验收|编号|\bAC\b", _pln(hdr[0]), re.I) and len(sis := [i for i, h in enumerate(hdr) if i > 0 and re.search(r"^(?:验收)?(?:结果|状态|结论)$", _pln(h))]) == 1]
+ _req(bool(cands), "missing_verification_detail_table")
+ act_cands = [c for c in cands if c[3]] or cands
+ for c in cands:
+  hdr, rows, si, _ = c
+  if c not in act_cands:
+   for r in rows:
+    _req(len(r) == len(hdr), "invalid_verification_detail_row")
+    _req(bool(VST_RE.match(st := _cst(r[si]))), f"invalid_table_status:{st}")
+    _req(st == "通过" or st.startswith("不适用（"), f"verification_detail_not_passed:{_unq(r[0])}:{st}")
+   continue
+  excl = {i for i, h in enumerate(hdr) if i not in (0, si) and re.search(r"角色|层级|场景|预期|期望|expected", _pln(h), re.I)}
+  ai = next((i for i, h in enumerate(hdr) if i not in (0, si) and re.search(r"动作|命令|操作|探针|方式|检查", _pln(h), re.I)), next((i for i in range(1, len(hdr)) if i != si and i not in excl), None))
+  evi = [i for i in range(1, len(hdr)) if i not in (0, si, ai) and i not in excl]
+  for r in rows:
+   _req(len(r) == len(hdr), "invalid_verification_detail_row")
+   st, a_v = _cst(r[si]), r[ai].strip() if ai is not None else ""
+   _cr(r[0], "", st, a_v, True, chk_st=True) if not evi else _cr(r[0], a_v, st, " ； ".join(r[i].strip() for i in evi if r[i].strip()), False)
+ for a, sts in rst.items():
+  _req(len(sts) == 1, f"verification_detail_conflict:{a}")
+ _req(not (uv := sorted(ds - cov)), f"unverified_ac:{','.join(uv)}")
+ for sc, st_c, *_ in trows:
+  if _unq(sc) != "Feature Map" and not _pce(sc):
+   tk = "通过" if _cst(st_c) == "通过" else "不适用"
+   for a in expand_ac_refs(sc):
+    _req(rst.get(a) == {tk}, f"verification_summary_conflict:{a}")
+
+def _val_spec(sp, state, tids, inp=None, *, sync=True):
+ raw_sp, cl, ni = _read_md(sp, "spec.md", cb_err="spec_checkbox_forbidden", inp=inp)
+ _req(not SMUT_RE.search(ni), "spec_mutable_status_forbidden")
+ crit, utbls = _sec(r"^[ \t]*##[ \t]+1\..*$", cl, "missing_spec_section:1"), _utbls(_sec(r"^[ \t]*##[ \t]+2\..*$", cl, "missing_spec_section:2"))
+ _req(bool(re.search(r"\bAC-?\d+\b", cl)), "missing_spec_ac")
+ sids = set()
+ def _exp(m):
+  g1, g2, g3, g4 = m.groups()
+  s, e = int(g1 or g3), int(g2 or g4)
+  _req(s <= e and (e - s) <= 1000, f"task_spec_unit_mismatch:invalid_range_{s}_{e}")
+  sids.update(f"T{k}" for k in range(s, e + 1))
+  return " "
+ for _, rows in utbls:
+  for r in rows:
+   if r:
+    sids.update(f"T{int(sm[1])}" for sm in SNG_RE.finditer(RNG_RE.sub(_exp, strip_code_and_comments(BRK_RE.sub(" ", r[0])))))
+ if sync and not (state == "pending_req_approval" and not sids):
+  _req(bool(sids) and sids == tids, f"task_spec_unit_mismatch:task={sorted(tids)},spec={sorted(sids)}")
+ return crit, utbls, raw_sp, bool(sids)
+
+def _mpath(root, rel):
+ _req(not rel.is_absolute() and rel.suffix.lower() == ".md", f"invalid_map_path:{rel}")
+ cur = root
+ for pt in rel.parts:
+  cur = cur / pt
+  _req(not cur.is_symlink() or cur.exists(), f"dangling_map_path:{rel}")
+  cur = cur.resolve()
+  _req(cur.is_relative_to(root) and not cur.is_relative_to(root / CACHE), f"invalid_map_target:{rel}")
+  if cur.exists() and (root / CACHE).exists():
+   _req(not cur.samefile(root / CACHE), f"invalid_map_target:{rel}")
+ _req((not cur.exists() or cur.is_file()) and all(not p.exists() or p.is_dir() for p in cur.parents), f"invalid_map_file:{rel}" if (cur.exists() and not cur.is_file()) else f"invalid_map_parent:{rel}")
+ return cur
+
+def _mprose(raw):
+ lns, cts, qt, mk, fnc = [], [], re.compile(r" {0,3}> ?"), re.compile(r" {0,3}(?:[-+*]|\d{1,9}[.)]) {1,4}(?! )"), None
+ for ln in raw.expandtabs(4).splitlines():
+  for lv, pfx in enumerate(cts):
+   if m := pfx.match(ln):
+    ln = ln[m.end() :]
+   elif ln.strip() or pfx is qt:
+    del cts[lv:]
+    fnc = None
+    break
+  if fnc:
+   if fnc.fullmatch(ln):
+    fnc = None
+   continue
+  while True:
+   if m := qt.match(ln):
+    cts.append(qt)
+   elif m := mk.match(ln):
+    cts.append(re.compile(" " * m.end()))
+   else:
+    break
+   ln = ln[m.end() :]
+  if ln.startswith("    "):
+   continue
+  if fo := _fopen(ln):
+   fnc = re.compile(r" {0,3}" + fo[0] + "{%d,} *" % fo[1])
+  else:
+   lns.append(ln)
+ return CI_RE.sub(lambda m: m[0] if m[1] else "\n" * m[0].count("\n"), "\n".join(lns))
+
+def _mlines(raw):
+ pr = _mprose(raw)
+ mk = CI_RE.sub(lambda m: re.sub(r"[^\n]", "~", m[0]), pr)
+ key = lambda lb: " ".join(lb.split()).casefold()
+ defs = {}
+ for m in DEFN_RE.finditer(mk):
+  defs.setdefault(key(m[1]), m[2] or m[3])
+ for orig, ln in zip(pr.splitlines(), mk.splitlines()):
+  if not DEFN_RE.fullmatch(ln):
+   yield orig, ln, {m.start(): (m[2], unquote(d.partition("#")[0])) for m in LINK_RE.finditer(ln) if (d := m[3] or m[4] or defs.get(key(m[5] or m[2]))) and not m[1]}
+
+def _links_to(raw, base, tg):
+ return any(lk and not Path(lk).is_absolute() and (base / lk).resolve() == tg for _, _, lks in _mlines(raw) for _, lk in lks.values())
+def _has_comp(task):
+ nms = {"spec.md", VER}
+ for orig, _, lks in _mlines(task):
+  if any(str(Path(d)) in nms for _, d in lks.values()):
+   return True
+  if not (fd := re.match(r"([^:：]+)[:：]\**\s*(.*)", orig)):
+   continue
+  lb, val = fd[1].strip(" *"), fd[2]
+  ps = re.split(r"[|｜、,，]", val.removeprefix("见").lstrip()) if lb == "文档" else ([rf[1]] if (lb.startswith(("目标与验收标准", "验收标准", "统一规格与架构契约")) and (rf := re.match(r"(?:参见|详见|见)\s*`([^`]+)`", val))) else [])
+  if any(str(Path(_unq(p).partition("#")[0])) in nms for p in ps):
+   return True
+ return False
+
+def _mptr(root, gd, inp=None):
+ if not gd.exists():
+  return None
+ raw = re.sub(r"<!-- requirement-workflow:begin -->.*?<!-- requirement-workflow:end -->", "", _read_in(gd, inp), flags=re.S)
+ refs = set()
+ for orig, ln, lks in _mlines(raw):
+  refs.update(rf for lb, rf in lks.values() if MLBL.search(lb) or LEG_RE.search(rf))
+  refs.update(sp[0].strip("`") for sp in INLINE_RE.finditer(orig) if LEG_RE.search(sp[0].strip("`")))
+  for mk in PTR_RE.finditer(ln):
+   pos = mk.end()
+   if pos in lks:
+    refs.add(lks[pos][1])
+   else:
+    lit = re.match(r"`([^`]+)`|([^\s，。；,;]+)", orig[pos:])
+    _req(lit and orig[pos] != "[", f"invalid_map_pointer:{gd}")
+    refs.add(lit[1] or lit[2])
+ ps = set()
+ for rf in refs:
+  _req(rf.lower().endswith(".md") and not re.match(r"\w+:", rf), f"invalid_map_pointer:{gd}:{rf}")
+  ps.add(_mpath(root, gd.parent.relative_to(root) / rf))
+ _req(len(ps) <= 1, "ambiguous_feature_map", candidates=sorted(map(str, ps)))
+ return next(iter(ps), None)
+
+def _sel_idx(root, inp=None):
+ if ex := _mptr(root, root / "AGENTS.md", inp):
+  if ex.name.lower() == "skill.md":
+   _req(ex.is_file(), f"missing_map_guide:{ex}")
+   if (idx := _mptr(root, ex, inp)) is None:
+    idx = _mpath(root, (ex.parent / "features/README.md").relative_to(root))
+    _req(idx.is_file(), f"missing_map_pointer:{ex}")
+   return idx
+  return ex
+ df = _mpath(root, DEFAULT_MAP)
+ if df.exists():
+  return df
+ lg = list(root.glob(".agents/skills/verify-*/features/README.md"))
+ _req(len(lg) <= 1, "ambiguous_feature_map", candidates=sorted(map(str, lg)))
+ return _mpath(root, lg[0].relative_to(root)) if lg else df
+
+def check_map(root, index, entry, prewrite, alw, inp=None):
+ root = root.resolve()
+ _req(root.is_dir(), f"repo_root_not_found:{root}")
+ ch, sp, tg = _sel_idx(root, inp), _mpath(root, index), _mpath(root, entry)
+ _req(sp == ch, "feature_map_index_mismatch", selected_index=str(ch.relative_to(root)), supplied_index=str(index))
+ _req(ch != tg, f"feature_map_entry_is_index:{entry}")
+ if prewrite:
+  for rel, act in ((index, sp), (entry, tg)):
+   _req(not alw or all(_allowed(str(p), alw) for p in (rel, act.relative_to(root))), f"map_write_not_allowed:{rel}")
+ else:
+  ct, _, _ = _read_md(ch, str(index), inp=inp)
+  _req(_links_to(ct, ch.parent, tg), f"feature_map_link_missing:{index}:{entry}")
+  _, ct, _ = _read_md(tg, str(entry), inp=inp)
+  _req(bool(ct.strip()) and not PH_RE.search(ct), f"empty_map_entry:{entry}")
+ return {"ok": True, "mode": "check-feature-map", "index": str(index), "entry": str(entry), "prewrite": prewrite}
+
+def _fbase(cfg, root):
+ ws = cfg.get("workspace", {})
+ _req(isinstance(ws, dict), f"invalid_workspace:{root}")
+ b = ws.get("features_dir", "agent-features")
+ _req(isinstance(b, str) and b and not Path(b).is_absolute() and ".." not in Path(b).parts, "invalid_features_dir")
+ ow = (root / b).resolve()
+ _req(ow.is_relative_to(root) and not ow.is_relative_to(root / CACHE), "invalid_features_dir")
+ return ow
+
+def _git(rr, *args, **kw):
+ return subprocess.run(["git", "-C", str(rr), *args], capture_output=True, **kw)
+
+def _ret_own(root, feat, ps, exp):
+ gd = root / "AGENTS.md"
+ if gd.is_file() and _links_to((dt := gd.read_bytes()).decode(), root, feat / "task.md") and (pf := {"source": "AGENTS.md", "sha256": _h256(dt)}) and (exp is None or pf == exp):
+  return pf
+ for rev in _git(root, "log", "--format=%H", "--", "workflow.yaml", text=True).stdout.splitlines():
+  if (exp is None or rev == exp.get("revision")) and (pv := _git(root, "show", f"{rev}:./workflow.yaml")).returncode == 0:
+   try:
+    if _fbase(ps(pv.stdout.decode()), root) == feat.parent and (pf := {"source": "git", "revision": rev, "sha256": _h256(pv.stdout)}) and (exp is None or pf == exp):
+     return pf
+   except (GateViolation, ValueError):
+    pass
+ return None
+
+def project_root(feat, phase, inp=None, expected=None):
+ ih = runpy.run_path(str(Path(__file__).resolve().parents[2] / "setup-requirement-workflow/scripts/install_helper.py"))
+ ps, h64, h40 = ih["parse_simple_yaml"], ih["HEX64"], ih["HEX40"]
+ for r in feat.resolve().parents:
+  cfg, lk, gd = r / "workflow.yaml", r / "workflow.lock.yaml", r / "AGENTS.md"
+  if not (cfg.exists() or lk.exists() or (gd.is_file() and "<!-- requirement-workflow:begin -->" in gd.read_text("utf-8"))):
+   continue
+  _req(lk.is_file() and not lk.is_symlink(), f"invalid_project_lock:{r}")
+  dt = ps(_read_in(lk, inp))
+  pkg, src = dt.get("package"), dt.get("source")
+  _req(dt.get("schema_version") == 1 and isinstance(pkg, dict) and pkg.get("name") == "multi-agent-requirement-workflow" and pkg.get("protocol_version") == 5 and isinstance(pkg.get("version"), str) and h64.fullmatch(str(pkg.get("sha256"))) and isinstance(src, dict) and src.get("kind") in ("git", "manual", "self"), f"invalid_project_lock:{r}")
+  kd, rv, lc = src["kind"], src.get("revision"), src.get("location")
+  _req(isinstance(lc, str) and lc.strip() and ((kd == "self" and lc == "." and rv == "self") or (kd == "manual" and rv is None) or (kd == "git" and h40.fullmatch(str(rv)))), f"invalid_project_lock:{r}")
+  ow, it, pf = _fbase(ps(_read_in(cfg, inp)) if cfg.exists() else {}, r), feat.resolve(), None
+  _req(not it.is_relative_to(r / CACHE), f"feature_project_mismatch:{feat}")
+  if it.parent != ow:
+   _req((pf := _ret_own(r, it, ps, expected) if phase == "verified" else None) is not None, f"feature_project_mismatch:{feat}")
+   if inp is not None and pf["source"] == "AGENTS.md":
+    inp[gd] = pf["sha256"]
+  return r, pf, ow
+ raise GateViolation(f"missing_project_lock:{feat}")
+
+def check_ownership(feat):
+ _req(not feat.is_symlink(), f"symlink_rejected:{feat.name}")
+ feat = feat.resolve()
+ rp = feat / REC
+ _req(not rp.is_symlink(), f"symlink_rejected:{rp.name}")
+ _req(rp.is_file(), "missing_delivery_receipt")
+ rec = json.loads(rp.read_bytes())
+ _req(isinstance(rec, dict), "invalid_receipt")
+ exp = rec.get("ownership")
+ _req(exp is None or isinstance(exp, dict), "invalid_receipt_ownership")
+ root, pf, _ = project_root(feat, "verified", expected=exp)
+ _req(rec.get("task") == _rpos(feat / "task.md", root), "receipt_task_mismatch")
+ _req(exp == pf, "receipt_ownership_changed")
+ return {"ok": True, "mode": "check-ownership"}
+
+def business_evidence(rows, crit, rep):
+ app = set(AC_ID.findall(crit))
+ exps = {next(iter(ids)): dc[1] for ln in crit.splitlines() if len(ids := set(AC_ID.findall(ln))) == 1 and (dc := re.search(r"\bexpected_exit=(-?\d+)\b", ln))}
+ for sc, st, ev, *_ in rows:
+  ids = app.intersection(AC_ID.findall(sc))
+  if _unq(st) != "通过" or not ids or len(exp := {exps.get(a, "0") for a in ids}) != 1:
+   continue
+  if _obs_ok(ev, None, exp) or (VER in ev and not EXIT_RE.search(ev) and (any(len(c) == 5 and _unq(c[3]) == "通过" and ids.intersection(AC_ID.findall(c[0])) and _obs_ok(c[2], c[4], exp) for _, cs in _tables(rep) for c in cs) or any(ids.intersection(AC_ID.findall(s.partition("\n")[0])) and any(_obs_ok(l, None, exp) for l in s.partition("\n")[2].splitlines() if not l.lstrip().startswith("|")) for s in re.split(r"(?=^#{1,6} )", rep, flags=re.M)))):
+   return True
+ return False
+
+def _chk_ap_tok(s_toks, digs, ap_txt, ap_raw, fd, req_one):
+ _req(len(s_toks) == 1 if req_one else len(s_toks) <= 1, "missing_approval_scope_digest" if (req_one and not s_toks) else "duplicate_approval_scope_digest")
+ if not s_toks:
+  return None
+ _req(bool(H64(s_toks[0])), f"invalid_approval_scope_digest:{s_toks[0]}")
+ _req(s_toks[0] == digs[0], "approval_scope_mismatch", expected=s_toks[0], actual=digs[0])
+ if req_one or "待确认" not in ap_txt:
+  check_delta_scope(ap_raw, fd / REC, digs)
+ return s_toks[0]
+
+def verify_feature_dir(fd, phase="verified", *, archive=False, receipt=False, scope_only=False):
+ _req(not receipt or (phase == "verified" and not archive and not scope_only), "receipt_requires_verified_delivery")
+ inp = {} if receipt else None
+ _req(not fd.is_symlink(), f"symlink_rejected:{fd.name}")
+ _req(fd.exists() and fd.is_dir(), f"feature_dir_not_found:{fd}")
+ fd = fd.resolve()
+ for rt, ds, fs in os.walk(fd, followlinks=False):
+  b = Path(rt)
+  for x in [*ds, *(f for f in fs if f.lower().endswith(".md") or (b / f).is_dir())]:
+   _req(not (b / x).is_symlink(), f"symlink_rejected:{x}")
+ raw, cl, ni = _read_md(fd / "task.md", "task.md", inp=inp)
+ lns, top = len(raw.splitlines()), _top(cl)
+ st = _bq("阶段状态", top)
+ _req(len(st) == 1, "invalid_stage_state:missing_or_duplicate")
+ state = _unq(st[0])
+ if scope_only:
+  _req(state in ALL_ST, f"invalid_stage_state:{state}")
+ else:
+  _req(lns <= 100, f"task_lines_exceeded:{lns}")
+  _req(not TCB_RE.search(ni), "table_checkbox_forbidden")
+  _req((phase == "spec-gate" and state in SG_ST) or (phase == "verified" and state == "verified"), f"invalid_stage_state:{state}")
+ ap = _bq("批准记录", top)
+ _req(len(ap) == 1 and bool(_unq(ap[0])), "invalid_approval_record:empty_or_missing")
+ ap_raw = extract_approval_raw_line(raw, top)
+ s_toks = re.findall(r"(?<![A-Za-z0-9_-])scope-v1=([^\s>\"'`]+)", ap_raw)
+ sp = fd / "spec.md"
+ cpx = sp.exists() or (fd / VER).exists() or _has_comp(raw)
+ if scope_only:
+  project_root(fd, "verified")
+  _, _, raw_sp, has_u = _val_spec(sp, state, set(), sync=False) if cpx else ("", [], "", True)
+  base = {"ok": True, "mode": "check-scope", "complex": cpx, "stage_state": state}
+  if state == "pending_req_approval" and cpx and not has_u:
+   return {**base, "scope_sha256": None, "approval_scope_v1": None, "scope_matches_approval": None}
+  digs, _ = _scope_info("complex" if cpx else "regular", extract_scope_section(raw_sp if cpx else raw, complex_mode=cpx))
+  ap_sha = _chk_ap_tok(s_toks, digs, ap[0], ap_raw, fd, False)
+  res = {**base, "scope_sha256": digs[0], "ac_sha256": digs[1], "prose_sha256": digs[2], "approval_scope_v1": ap_sha, "scope_matches_approval": True if ap_sha else None}
+  if (pg := _prev_gate(fd / REC)) is not None:
+   res["delta"] = _delta_diff(pg, digs)
+  return res
+ v34 = (not archive) and (phase == "spec-gate" or receipt or bool(s_toks))
+ _req(phase != "spec-gate" or "待确认" in ap[0], "invalid_approval_record:missing_pending")
+ _req(phase != "verified" or "待确认" not in ap[0], "invalid_approval_record:contains_pending")
+ _req(phase != "verified" or not re.search(r"^[ \t]*#{1,6}[ \t]+本次请确认(?:\s|$)", cl, re.M), "confirmation_section_remaining")
+ tasks, seen = [], set()
+ for ln in cl.splitlines():
+  if m := TI_RE.match(ln):
+   mk, rest = m[1], (m[2] or "").strip()
+   idm = SNG_RE.search(strip_code_and_comments(DEP_RE.sub(" ", rest), strip_inline_code=True)) or (SNG_RE.fullmatch(lt[1].strip()) if (lt := re.match(r"^`([^`\n]+)`", rest)) else None)
+   _req(idm is not None, f"missing_task_id:{rest[:40]}")
+   _req((tid := f"T{int(idm[1])}") not in seen, f"duplicate_task_id:{tid}")
+   seen.add(tid)
+   tasks.append((tid, mk))
+ _req(bool(tasks), "no_task_checkboxes")
+ tids, unck = {t for t, _ in tasks}, [t for t, m in tasks if m == " "]
+ _req(phase != "spec-gate" or bool(unck), "no_unchecked_tasks_in_spec_gate")
+ _req(phase != "verified" or not unck, f"unchecked_tasks_remaining:{','.join(unck)}")
+ vtbls = _tables(_sec(r"^[ \t]*##[ \t]+验证摘要与阻塞[ \t]*$", cl, "missing_verification_section"))
+ _req(bool(vtbls) and bool(vtbls[0][1]), "empty_verification_table")
+ passed = 0
+ for row in vtbls[0][1]:
+  _req(len(row) >= 3, "invalid_verification_table_row")
+  sv, ev = _unq(row[1]), row[2].strip()
+  _req(bool(VST_RE.match(sv)), f"invalid_table_status:{sv}")
+  if phase == "verified":
+   if sv == "通过":
+    passed += int(archive or _unq(row[0]) != "Feature Map")
+    _req(bool(_unq(ev)), "empty_verification_evidence")
+   else:
+    _req(sv.startswith("不适用（"), f"unverified_table_row:{sv}")
+   _no_vol(ev)
+ _req(phase != "verified" or passed >= 1, "unverified_table_row:no_passed_rows")
+ blk = _bq("当前阻塞", cl, "[-*+]?")
+ _req((len(blk) == 1 and _unq(blk[0]) == "无") if phase == "verified" else (bool(blk) and bool(_unq(blk[0]))), "active_blocker_remaining" if phase == "verified" else "missing_blocker_field")
+ vc, utbls, raw_sp, has_u = "", [], "", True
+ if not cpx:
+  nc = re.sub(r"^[ \t]*#{1,6}[ \t]+本次请确认(?:\s.*)?$(?:\n(?!^[ \t]*#{1,2}[ \t]+).*)*", "", cl, flags=re.M)
+  nc = nc if archive else re.split(r"^[ \t]*##[ \t]+验证摘要与阻塞[ \t]*$", nc, maxsplit=1, flags=re.M)[0]
+  body = "\n".join(ln for ln in nc.splitlines() if not re.match(r"^[ \t]*#", ln) and not TI_RE.match(ln))
+  _req(bool(re.search(r"\bAC-?\d+\b", body) or re.search(r"(?:验收标准|验收条件|\bAC\b)[^\n:：]*[:：][ \t]*\S+", body)), "missing_regular_ac")
+ else:
+  body, utbls, raw_sp, has_u = _val_spec(sp, state, tids, inp)
+  if phase == "verified":
+   _, vc, _ = _read_md(fd / VER, VER, cb_err="verification_checkbox_forbidden", inp=inp)
+   vst = _bq("(?:验收)?结论状态", _top(vc))
+   _req(len(vst) == 1 and _unq(vst[0]) in {"通过", "有条件通过"}, f"verification_not_passed:{_unq(vst[0]) if len(vst) == 1 else 'missing'}")
+ vis, dmap = False, None
+ res = {"ok": True, "mode": "archive" if archive else "phase", "delivery": phase == "verified" and not archive, "phase": phase, "complex": cpx, "stage_state": state, "task_lines": lns, "tasks": sorted(tids, key=lambda x: int(x[1:]))}
+ if not archive:
+  root, own, fb = project_root(fd, phase, inp)
+  ds = [r for r in vtbls[0][1] if _unq(r[0]) == "Feature Map"]
+  _req(bool(ds), "missing_feature_map_declaration")
+  for _, st_m, ev_m, *_ in ds:
+   if _unq(st_m).startswith("不适用（"):
+    _req(len(ds) == 1, "mixed_feature_map_declarations")
+   else:
+    _req((pr := re.fullmatch(r"`([^`]+)`\s+`([^`]+)`", ev_m)) is not None, "invalid_feature_map_declaration")
+    check_map(root, Path(pr[1]), Path(pr[2]), phase == "spec-gate", [], inp)
+  vis = any(_unq(r[1]) == "通过" for r in ds)
+  if phase == "verified" and vis and not v34:
+   _req(business_evidence(vtbls[0][1], body, vc), "missing_business_ac_evidence")
+  if phase == "spec-gate" and state == "pending_req_approval" and not has_u:
+   res["scope_sha256"] = None
+  else:
+   digs = None
+   try:
+    digs, dmap = _scope_info("complex" if cpx else "regular", extract_scope_section(raw_sp if cpx else raw, complex_mode=cpx))
+   except GateViolation:
+    if v34:
+     raise
+   if digs and dmap:
+    res["scope_sha256"], res["ac_sha256"], res["prose_sha256"] = digs
+    if phase == "spec-gate" and (pg := _prev_gate(fd / REC)) is not None:
+     res["delta"] = _delta_diff(pg, digs)
+    check_unit_and_ac_coverage(phase, dmap, utbls, vtbls[0][1], vc, feature_dir=fd, root=root, fbase=fb, complex_mode=cpx, visible_map=vis, enforce_v34=v34, has_units=has_u)
+   if phase == "verified" and v34:
+    _chk_ap_tok(s_toks, digs, ap[0], ap_raw, fd, True)
+  if phase == "verified":
+   _chk_dlist(raw, cl, root, fd, inp, body, set(dmap) if (v34 and dmap) else None)
+  if receipt:
+   res["receipt"] = _w_rec(fd, root, res, inp, own)
+ return res
+
+def _ufields(pairs):
+ r = {}
+ for k, v in pairs:
+  _req(k not in r, f"duplicate_checklist_field:{k}")
+  r[k] = v
+ return r
+
+def _chk_dlist(raw, cl, root, feat, inp, crit, dset=None):
+ hs = list(re.finditer(r"^ {0,3}##[ \t]+交付清单[ \t]*$", cl, re.M))
+ if not hs and inp is None:
+  return
+ _req(len(hs) == 1, "expected_one_delivery_checklist")
+ sec = re.sub(r"^(?:[ \t]*\n)*", "", "\n".join(raw.splitlines()[cl.count("\n", 0, hs[0].start()) + 1 :]))
+ _req((blk := re.match(r"^ {0,3}(`{3,}|~{3,})json[ \t]*\n(.*?)\n {0,3}\1[ \t]*(?:\n|$)", sec, re.S)) is not None, "invalid_checklist_block")
+ try:
+  dt = json.loads(blk[2], object_pairs_hook=_ufields)
+ except json.JSONDecodeError as exc:
+  raise GateViolation(f"invalid_checklist_json:{exc.msg}") from exc
+ _req(isinstance(dt, dict) and set(dt) == {"files", "env"}, "invalid_checklist_fields")
+ fls, env = dt["files"], dt["env"]
+ _req(isinstance(fls, dict) and fls, "empty_checklist_files")
+ _req(isinstance(env, list), "invalid_checklist_env")
+ app = dset if dset is not None else set(AC_ID.findall(crit))
+ for cd in env:
+  _req(isinstance(cd, dict) and set(cd) == {"ac", "source", "expected"} and all(isinstance(v, str) and v.strip() and not PH_RE.search(v) for v in cd.values()), "invalid_checklist_env")
+  ids = expand_ac_refs(cd["ac"]) if dset is not None else re.split(r"[、,，\s]+", cd["ac"].strip())
+  _req(bool(ids) and set(ids) <= app, "unknown_checklist_ac")
+ for nm, dg in fls.items():
+  rel = Path(nm)
+  _req(nm == rel.as_posix() and not rel.is_absolute() and ".." not in rel.parts and isinstance(dg, str) and bool(H64(dg)), f"invalid_checklist_file:{nm}")
+  p, rl = root / rel, (root / rel).resolve()
+  _req(rl.is_relative_to(root) and ".git" not in _rpos(rl, root).split("/") and not rl.is_relative_to(root / CACHE) and rl != feat / REC and p.is_file(), f"invalid_checklist_target:{nm}")
+  _req((act := _h256(p.read_bytes())) == dg, f"checklist_digest_mismatch:{nm}")
+  if inp is not None:
+   _req(inp.setdefault(p, act) == act, f"gate_input_changed:{nm}")
+
+def _w_rec(feat, root, res, inp, own):
+ tg = feat / REC
+ _req(not tg.is_symlink(), f"symlink_rejected:{tg.name}")
+ fps = {}
+ for p, dg in inp.items():
+  rel = _rpos(p, root)
+  _req(_h256(p.read_bytes()) == dg, f"gate_input_changed:{rel}")
+  fps[rel] = dg
+ if own and own["source"] == "git":
+  _req(project_root(feat, "verified", expected=own)[:2] == (root, own), "receipt_ownership_changed")
+ dt = (_jd({"schema_version": 2, "task": _rpos(feat / "task.md", root), "gate": res, "sha256": fps, **({"ownership": own} if own else {})}, indent=2, sort_keys=True) + "\n").encode()
+ if tg.exists():
+  _req(tg.is_file(), f"invalid_receipt_target:{tg.name}")
+  if tg.read_bytes() == dt:
+   return _rpos(tg, root)
+ tmp = tempfile.NamedTemporaryFile(dir=feat, prefix=".delivery-receipt-", delete=False)
+ try:
+  with tmp:
+   tmp.write(dt)
+  os.replace(tmp.name, tg)
+ finally:
+  Path(tmp.name).unlink(missing_ok=True)
+ return _rpos(tg, root)
+
+def _leaf(p):
+ return p.parent.resolve() / p.name
+def _rel(lf, rr):
+ return _nfc(lf.relative_to(rr).as_posix()) if lf.is_relative_to(rr) else _nfc(lf.as_posix())
+def _dig(p):
+ return {"sha256": "SYMLINK", "symlink_target": os.readlink(p)} if p.is_symlink() else ({"sha256": "DELETED"} if not p.exists() else ({"sha256": _h256(p.read_bytes())} if p.is_file() else {"sha256": "DIR"}))
+
+def _git_entries(rr, skip):
+ _req(rr.exists() and rr.is_dir(), f"repo_root_not_found:{rr}")
+ pr = _git(rr, "status", "-z", "--porcelain=v1", "-uall")
+ _req(pr.returncode == 0, f"git_status_failed:{pr.stderr.decode('utf-8', 'replace').strip()}")
+ rrr = rr.resolve()
+ srel, toks, out, i = _rel(skip, rrr) if skip is not None else None, [t for t in pr.stdout.split(b"\x00") if t], {}, 0
+ while i < len(toks):
+  tok, i = toks[i], i + 1
+  _req(len(tok) >= 4 and tok[2:3] == b" ", f"malformed_git_status_token:{tok!r}")
+  xy, raw_r = tok[:2].decode("ascii", "replace"), tok[3:].decode()
+  rp, orig = _nfc(raw_r), None
+  if "R" in xy or "C" in xy:
+   _req(i < len(toks), f"missing_rename_source_for:{rp}")
+   orig, i = _nfc(toks[i].decode()), i + 1
+  if srel is not None and rp == srel and orig is None:
+   continue
+  dk = rr / raw_r
+  if not dk.is_symlink() and not dk.exists():
+   dk = rr / rp
+  out[rp] = {**_dig(dk), "status": xy, "orig_path": orig}
+ return out
+
+def _feat_files(rr, fdir, skip):
+ if fdir is None or (not fdir.exists() and not fdir.is_symlink()):
+  return {}
+ rrr = rr.resolve()
+ if fdir.is_symlink():
+  return {_rel(lf, rrr): _dig(fdir)} if (lf := _leaf(fdir)) != skip else {}
+ out = {}
+ for rt, ds, fs in os.walk(fdir, followlinks=False):
+  b, br = Path(rt), Path(rt).resolve()
+  for d in ds:
+   if (b / d).is_symlink() and (br / d) != skip:
+    out[_rel(br / d, rrr)] = _dig(b / d)
+  for f in fs:
+   if (br / f) != skip:
+    out[_rel(br / f, rrr)] = _dig(b / f)
+ return out
+
+def _allowed(rp, pats):
+ nm = _nfc(rp)
+ for raw in pats:
+  pt = re.sub(r"^(?:\./)+", "", _nfc(raw.strip().replace("\\", "/")))
+  if pt and pt != "/" and (nm == (bs := pt.rstrip("/")) or (not any(c in pt for c in "*?[") and nm.startswith(bs + "/")) or fnmatch.fnmatchcase(nm, pt)):
+   return True
+ return False
+
+def check_writes(rr, sp, fd, pats):
+ sk = _leaf(sp) if sp else None
+ cg, chg = _git_entries(rr, sk), set()
+ if not sp:
+  for p, inf in cg.items():
+   chg.update([p, *([inf["orig_path"]] if inf.get("orig_path") else [])])
+ else:
+  _req(sp.is_file(), f"snapshot_not_found:{sp}")
   try:
-    p = _Parser(prog="verify_feature.py")
-    for fl in ("--feature-dir", "--write-snapshot", "--repo-root", "--since", "--index", "--entry"):
-      p.add_argument(fl, type=Path, default=None)
-    p.add_argument("--phase", choices=("spec-gate", "verified"), default=None)
-    p.add_argument("--check-ownership", action="store_true")
-    p.add_argument("--check-writes", action="store_true", default=False)
-    p.add_argument("--check-feature-map", action="store_true")
-    p.add_argument("--prewrite", action="store_true")
-    p.add_argument("--check-archive", action="store_true")
-    p.add_argument("--receipt", action="store_true", help="issue delivery-receipt.json on successful verified delivery")
-    p.add_argument("--allow", nargs="+", action="extend", default=[])
-    a = p.parse_args(argv)
-    _req(sum([a.phase is not None, a.write_snapshot is not None, a.check_writes, a.check_feature_map, a.check_archive, a.check_ownership]) == 1, "invalid_arguments:must_select_exactly_one_mode")
-    _req(a.check_feature_map or not (a.index or a.entry or a.prewrite), "invalid_arguments:unexpected_map_args")
-    _req(not a.receipt or a.phase == "verified", "receipt_requires_verified_delivery")
-    if a.check_ownership:
-      _req(a.feature_dir and not (a.since or a.allow or a.repo_root), "invalid_arguments:ownership")
-      res = check_ownership(a.feature_dir)
-    elif a.check_feature_map:
-      _req(a.repo_root and a.index and a.entry and not (a.since or a.feature_dir) and (a.prewrite or not a.allow), "invalid_arguments:invalid_map_args")
-      res = check_map(a.repo_root, a.index, a.entry, a.prewrite, a.allow)
-    elif a.phase or a.check_archive:
-      _req(a.feature_dir and not (a.since or a.allow or a.repo_root), "invalid_arguments:invalid_phase_args")
-      res = verify_feature_dir(a.feature_dir, a.phase or "verified", archive=a.check_archive, receipt=a.receipt)
-    elif a.write_snapshot is not None:
-      _req(a.repo_root is not None and a.since is None and not a.allow, "invalid_arguments:invalid_snapshot_args")
-      res = write_snapshot(a.write_snapshot, a.repo_root, a.feature_dir)
-    else:
-      _req(a.repo_root is not None, "invalid_arguments:check_writes_requires_repo_root")
-      res = check_writes(a.repo_root, a.since, a.feature_dir, a.allow)
-    sys.stdout.write(json.dumps(res, ensure_ascii=False) + "\n")
-    return 0
-  except GateViolation as exc:
-    sys.stderr.write(json.dumps({"ok": False, "error": exc.error, **exc.extra}, ensure_ascii=False) + "\n")
-    return 2
-  except (OSError, ValueError, RuntimeError) as exc:
-    sys.stderr.write(json.dumps({"ok": False, "error": str(exc)}, ensure_ascii=False) + "\n")
-    return 2
+   sn = json.loads(sp.read_text("utf-8"))
+  except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+   raise GateViolation(f"invalid_snapshot:{exc}") from exc
+  _req(isinstance(sn, dict) and "git_entries" in sn, "invalid_snapshot_schema")
+  og, of = sn.get("git_entries", {}), sn.get("feature_files", {})
+  cf = _feat_files(rr, fd or (Path(sn["feature_dir"]) if sn.get("feature_dir") else None), sk)
+  for p in set(cg) | set(og):
+   if (ci := cg.get(p)) != (oi := og.get(p)):
+    chg.add(_nfc(p))
+    chg.update(_nfc(str(it["orig_path"])) for it in (ci, oi) if isinstance(it, dict) and it.get("orig_path"))
+  chg.update(_nfc(fp) for fp in (set(cf) | set(of)) if cf.get(fp) != of.get(fp))
+ _req(not (v := sorted(p for p in chg if not _allowed(p, pats))), "unauthorized_write_detected", violations=v)
+ return {"ok": True, "mode": "check-writes", "changed": sorted(chg), "violations": []}
 
+def main(argv=None):
+ try:
+  p = _Parser(prog="verify_feature.py")
+  for fl in ("--feature-dir", "--write-snapshot", "--repo-root", "--since", "--index", "--entry"):
+   p.add_argument(fl, type=Path)
+  p.add_argument("--phase", choices=("spec-gate", "verified"))
+  for fl in ("--check-ownership", "--check-scope", "--check-writes", "--check-feature-map", "--prewrite", "--check-archive", "--receipt"):
+   p.add_argument(fl, action="store_true")
+  p.add_argument("--allow", nargs="+", action="extend", default=[])
+  a = p.parse_args(argv)
+  _req(sum(map(bool, [a.phase, a.write_snapshot, a.check_writes, a.check_feature_map, a.check_archive, a.check_ownership, a.check_scope])) == 1, "invalid_arguments:mode")
+  _req(a.check_feature_map or not (a.index or a.entry or a.prewrite), "invalid_arguments:map")
+  _req(not a.receipt or a.phase == "verified", "receipt_requires_verified_delivery")
+  nw = not (a.since or a.allow or a.repo_root)
+  if a.write_snapshot:
+   _req(a.repo_root and not a.since and not a.allow, "invalid_arguments:snapshot")
+   sk = _leaf(a.write_snapshot)
+   ge, ff = _git_entries(a.repo_root, sk), _feat_files(a.repo_root, a.feature_dir, sk)
+   a.write_snapshot.parent.mkdir(parents=True, exist_ok=True)
+   sn = _nfc(str(a.write_snapshot))
+   a.write_snapshot.write_text(_jd({"version": 1, "repo_root": _nfc(str(a.repo_root.resolve())), "feature_dir": _nfc(str(a.feature_dir)) if a.feature_dir else None, "git_entries": ge, "feature_files": ff}, sort_keys=True) + "\n", "utf-8")
+   res = {"ok": True, "mode": "write-snapshot", "snapshot": sn, "git_entry_count": len(ge), "feature_file_count": len(ff)}
+  elif a.check_writes:
+   _req(bool(a.repo_root), "invalid_arguments:repo_root")
+   res = check_writes(a.repo_root, a.since, a.feature_dir, a.allow)
+  elif a.check_feature_map:
+   _req(a.repo_root and a.index and a.entry and not (a.since or a.feature_dir) and (a.prewrite or not a.allow), "invalid_arguments:map")
+   res = check_map(a.repo_root, a.index, a.entry, a.prewrite, a.allow)
+  else:
+   _req(a.feature_dir and nw, "invalid_arguments:feature")
+   res = check_ownership(a.feature_dir) if a.check_ownership else (verify_feature_dir(a.feature_dir, scope_only=True) if a.check_scope else verify_feature_dir(a.feature_dir, a.phase or "verified", archive=a.check_archive, receipt=a.receipt))
+  sys.stdout.write(_jd(res) + "\n")
+  return 0
+ except GateViolation as exc:
+  sys.stderr.write(_jd({"ok": False, "error": exc.error, **exc.extra}) + "\n")
+  return 2
+ except (OSError, ValueError, RuntimeError) as exc:
+  sys.stderr.write(_jd({"ok": False, "error": str(exc)}) + "\n")
+  return 2
 
 if __name__ == "__main__":
-  raise SystemExit(main())
+ raise SystemExit(main())

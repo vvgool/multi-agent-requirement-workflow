@@ -147,8 +147,19 @@ class VerifyFeatureGateTests(unittest.TestCase):
         feature = self.base / "export"
         feature.mkdir()
         task = feature / "task.md"
-        body = _valid_regular_task(state="verified", approval="已批", tasks="- [x] T1：导出",
-                                   include_confirm_section=False, table_rows="| AC-01 | 通过 | `make export`，exit=0，实测 header |")
+        pending = _valid_regular_task(state="pending_approval", approval="待确认", tasks="- [ ] T1：导出")
+        task.write_text(pending, encoding="utf-8")
+        sg = _run_cli("--feature-dir", str(feature), "--phase", "spec-gate")
+        self.assertEqual(sg.returncode, 0, sg.stderr)
+        scope_sha = json.loads(sg.stdout)["scope_sha256"]
+        self.assertRegex(scope_sha, r"^[0-9a-f]{64}$")
+        body = _valid_regular_task(
+            state="verified",
+            approval=f"2026-12-14 已批 <!-- scope-v1={scope_sha} -->",
+            tasks="- [x] T1：导出",
+            include_confirm_section=False,
+            table_rows="| AC-01 | 通过 | `make export`，exit=0，实测 header |",
+        )
         artifact = root / "export.bin"
         artifact.write_bytes(b"exported\x00\xff")
         digest = hashlib.sha256(artifact.read_bytes()).hexdigest()
@@ -1037,6 +1048,609 @@ class VerifyFeatureGateTests(unittest.TestCase):
             )
             r_v3 = _run_cli("--feature-dir", str(v3_copy), "--phase", "spec-gate")
             self.assertEqual(r_v3.returncode, 0, msg=r_v3.stderr)
+
+    def test_scope_digest_normalization_binding_delta_mixin_and_legacy_readonly(self):
+        root = self.base.parent
+        artifact = root / "receipt.py"
+        artifact.write_text("print('18 元')\n", encoding="utf-8")
+        art_sha = hashlib.sha256(artifact.read_bytes()).hexdigest()
+        checklist = "\n## 交付清单\n\n```json\n" + json.dumps({"files": {"receipt.py": art_sha}, "env": []}) + "\n```\n"
+
+        # 1. Dual regular target heading support & pending_req_approval null scope_sha256
+        reg_dir = self.base / "regular-scope"
+        reg_dir.mkdir()
+        reg_task = (
+            "# 收据合计\n\n> **阶段状态**：`pending_approval`\n> **批准记录**：待确认\n\n"
+            "## 本次请确认\n- 推荐按 9 元计算\n\n"
+            "## 目标与 AC\n<!-- 模板注释不影响摘要 -->\n不得改结算逻辑。\n\n"
+            "| 编号 | 场景 | 结果 |\n| --- | --- | --- |\n"
+            "| AC-01 | 单价 9 元买 2 件 | 显示 18 元 |\n"
+            "| AC-02 | 非法数量 0 | 拒绝并报错 expected_exit=2 |\n\n"
+            "## 任务进度\n- [ ] T1 [AC-01、AC-02]：实现与验收\n\n"
+            "## 验证摘要与阻塞\n\n| 检查范围 | 状态 | 证据 |\n| --- | --- | --- |\n"
+            "| Feature Map | 不适用（单测夹具） | 夹具 |\n| AC-01、AC-02 | 未执行 | 待跑 |\n\n- **当前阻塞**：无\n"
+        )
+        (reg_dir / "task.md").write_text(reg_task, encoding="utf-8")
+        sg1 = _run_cli("--feature-dir", str(reg_dir), "--phase", "spec-gate")
+        self.assertEqual(sg1.returncode, 0, sg1.stderr)
+        sg1_json = json.loads(sg1.stdout)
+        sha_base = sg1_json["scope_sha256"]
+        self.assertRegex(sha_base, r"^[0-9a-f]{64}$")
+        self.assertEqual(set(sg1_json["ac_sha256"]), {"AC-01", "AC-02"})
+
+        # Formatting invariance: HTML comments removed, table column padding, CRLF, extra blank lines, and ## 目标、AC 与文档
+        formatted_task = (
+            reg_task.replace("## 目标与 AC\n<!-- 模板注释不影响摘要 -->\n", "## 目标、AC 与文档\n\n\n")
+            .replace("| 编号 | 场景 | 结果 |", "| 编号     | 场景             | 结果         |   ")
+            .replace("| --- | --- | --- |", "| :------- | ---------------- | ------------ |")
+            .replace("| :------- |", "| -------- |")
+            .replace("| AC-01 | 单价 9 元买 2 件 | 显示 18 元 |", "| AC-01    | 单价 9 元买 2 件 | 显示 18 元   |  ")
+        )
+        (reg_dir / "task.md").write_bytes(formatted_task.replace("\n", "\r\n").encode("utf-8"))
+        sg2 = _run_cli("--feature-dir", str(reg_dir), "--phase", "spec-gate")
+        self.assertEqual(sg2.returncode, 0, sg2.stderr)
+        self.assertEqual(json.loads(sg2.stdout)["scope_sha256"], sha_base)
+
+        # pending_req_approval without units returns scope_sha256=None
+        req_dir = self.base / "req-only"
+        req_dir.mkdir()
+        (req_dir / "task.md").write_text(
+            _valid_regular_task(
+                state="pending_req_approval",
+                approval="待确认",
+                tasks="- [ ] T1：待锁边界后拆分",
+                ac_line="- **文档**：`spec.md`",
+            ),
+            encoding="utf-8",
+        )
+        (req_dir / "spec.md").write_text(
+            "# 超大需求\n\n## 1. 目标、边界与验收标准\n- AC-01 锁定边界\n\n## 2. 架构取舍、接口契约与单元切分\n待拆分。\n",
+            encoding="utf-8",
+        )
+        req_res = _run_cli("--feature-dir", str(req_dir), "--phase", "spec-gate")
+        self.assertEqual(req_res.returncode, 0, req_res.stderr)
+        self.assertIsNone(json.loads(req_res.stdout)["scope_sha256"])
+
+        # 2. Approval binding (HTML comment or plain, backticks/fences ignored) & post-approval tamper rejection
+        delivered_base = (
+            "# 收据合计\n\n```markdown\n> **批准记录**：伪代码块 scope-v1=" + ("f" * 64) + "\n```\n"
+            f"> **阶段状态**：`verified`\n"
+            f"> **批准记录**：2026-12-14 用户原话“按方案执行”（单价 9 元，结算不变；忽略讨论 `scope-v1={'0'*64}`） <!-- scope-v1={sha_base} -->\n\n"
+            "## 目标与 AC\n不得改结算逻辑。\n\n"
+            "| 编号 | 场景 | 结果 |\n| --- | --- | --- |\n"
+            "| AC-01 | 单价 9 元买 2 件 | 显示 18 元 |\n"
+            "| AC-02 | 非法数量 0 | 拒绝并报错 expected_exit=2 |\n\n"
+            "## 任务进度\n- [x] T1 [AC-01、AC-02]：实现与验收\n\n"
+            "## 验证摘要与阻塞\n\n| 检查范围 | 状态 | 证据 |\n| --- | --- | --- |\n"
+            "| Feature Map | 不适用（单测夹具） | 夹具 |\n"
+            "| AC-01 | 通过 | `python3 receipt.py 2`，exit=0，实测：18 元 |\n"
+            "| AC-02 | 通过 | `python3 receipt.py 0`，exit=2，实测：invalid |\n\n"
+            "- **当前阻塞**：无\n" + checklist
+        )
+        (reg_dir / "task.md").write_text(delivered_base, encoding="utf-8")
+        iss1 = _run_cli("--feature-dir", str(reg_dir), "--phase", "verified", "--receipt")
+        self.assertEqual(iss1.returncode, 0, iss1.stderr)
+        rec_path = reg_dir / "delivery-receipt.json"
+        saved_bytes = rec_path.read_bytes()
+        saved_mtime = rec_path.stat().st_mtime_ns
+        rec1 = json.loads(saved_bytes)
+        self.assertEqual(rec1["gate"]["scope_sha256"], sha_base)
+        self.assertEqual(set(rec1["gate"]["ac_sha256"]), {"AC-01", "AC-02"})
+
+        for tampered in (
+            delivered_base.replace("显示 18 元", "显示 20 元"),
+            delivered_base.replace("| AC-02 | 非法数量 0 | 拒绝并报错 expected_exit=2 |\n", ""),
+            delivered_base.replace("不得改结算逻辑。", "允许改结算逻辑。"),
+            delivered_base.replace(f"<!-- scope-v1={sha_base} -->", ""),
+            delivered_base.replace(f"<!-- scope-v1={sha_base} -->", "scope-v1=not64hex"),
+            delivered_base.replace(f"<!-- scope-v1={sha_base} -->", f"scope-v1={sha_base} scope-v1={sha_base}"),
+        ):
+            (reg_dir / "task.md").write_text(tampered, encoding="utf-8")
+            bad = _run_cli("--feature-dir", str(reg_dir), "--phase", "verified", "--receipt")
+            self.assertEqual(bad.returncode, 2)
+            self.assertEqual(rec_path.read_bytes(), saved_bytes)
+            self.assertEqual(rec_path.stat().st_mtime_ns, saved_mtime)
+
+        # Within-scope progress/evidence update keeps same scope-v1 and re-issues cleanly
+        within_scope = delivered_base.replace("实现与验收", "实现与独立复验通过")
+        (reg_dir / "task.md").write_text(within_scope, encoding="utf-8")
+        self.assertEqual(_run_cli("--feature-dir", str(reg_dir), "--phase", "verified", "--receipt").returncode, 0)
+
+        # 3. Delta follow-up: authorized AC-01 passes; snuck-in AC-02 or prose change rejected; multi-round trailing Δ
+        delta_pending = (
+            reg_task.replace("单价 9 元买 2 件 | 显示 18 元", "单价 12 元买 2 件 | 显示 24 元")
+            .replace("待确认", f"2026-12-14 初版已批 <!-- scope-v1={sha_base} -->；Δ 待确认")
+        )
+        (reg_dir / "task.md").write_text(delta_pending, encoding="utf-8")
+        sg_delta = _run_cli("--feature-dir", str(reg_dir), "--phase", "spec-gate")
+        self.assertEqual(sg_delta.returncode, 0, sg_delta.stderr)
+        sg_delta_json = json.loads(sg_delta.stdout)
+        self.assertEqual(sg_delta_json["delta"]["changed_acs"], ["AC-01"])
+        self.assertFalse(sg_delta_json["delta"]["prose_changed"])
+        sha_d1 = sg_delta_json["scope_sha256"]
+
+        # Snuck-in AC-02 mutation while only authorizing Δ [AC-01] -> rejected!
+        snuck_pending = delta_pending.replace("非法数量 0", "非法数量 -5")
+        (reg_dir / "task.md").write_text(snuck_pending, encoding="utf-8")
+        sha_snuck = json.loads(_run_cli("--feature-dir", str(reg_dir), "--phase", "spec-gate").stdout)["scope_sha256"]
+        snuck_verified = (
+            delivered_base.replace("单价 9 元买 2 件 | 显示 18 元", "单价 12 元买 2 件 | 显示 24 元")
+            .replace("非法数量 0", "非法数量 -5")
+            .replace(f"<!-- scope-v1={sha_base} -->", f"；Δ [AC-01] 2026-12-15 用户同意调价为 12 元 <!-- scope-v1={sha_snuck} -->")
+        )
+        (reg_dir / "task.md").write_text(snuck_verified, encoding="utf-8")
+        r_snuck = _run_cli("--feature-dir", str(reg_dir), "--phase", "verified", "--receipt")
+        self.assertEqual(r_snuck.returncode, 2)
+        self.assertIn("unauthorized_delta_ac_change", json.loads(r_snuck.stderr)["error"])
+
+        # Snuck-in non-AC prose mutation while only authorizing Δ [AC-01] -> rejected!
+        prose_pending = delta_pending.replace("不得改结算逻辑。", "可调整结算精度。")
+        (reg_dir / "task.md").write_text(prose_pending, encoding="utf-8")
+        sha_prose = json.loads(_run_cli("--feature-dir", str(reg_dir), "--phase", "spec-gate").stdout)["scope_sha256"]
+        prose_verified = (
+            delivered_base.replace("单价 9 元买 2 件 | 显示 18 元", "单价 12 元买 2 件 | 显示 24 元")
+            .replace("不得改结算逻辑。", "可调整结算精度。")
+            .replace(f"<!-- scope-v1={sha_base} -->", f"；Δ [AC-01] 2026-12-15 用户仅同意调价 <!-- scope-v1={sha_prose} -->")
+        )
+        (reg_dir / "task.md").write_text(prose_verified, encoding="utf-8")
+        r_prose = _run_cli("--feature-dir", str(reg_dir), "--phase", "verified", "--receipt")
+        self.assertEqual(r_prose.returncode, 2)
+        self.assertIn("unauthorized_delta_prose_change", json.loads(r_prose.stderr)["error"])
+
+        # Clean authorized Δ [AC-01] passes and updates receipt
+        clean_d1 = (
+            delivered_base.replace("单价 9 元买 2 件 | 显示 18 元", "单价 12 元买 2 件 | 显示 24 元")
+            .replace(f"<!-- scope-v1={sha_base} -->", f"；Δ [AC-01] 2026-12-15 用户同意调价为 12 元 <!-- scope-v1={sha_d1} -->")
+        )
+        (reg_dir / "task.md").write_text(clean_d1, encoding="utf-8")
+        r_d1 = _run_cli("--feature-dir", str(reg_dir), "--phase", "verified", "--receipt")
+        self.assertEqual(r_d1.returncode, 0, r_d1.stderr)
+
+        # Round 3 trailing Δ [AC-02]: old Δ [AC-01] authorization must NOT leak to allow mutating AC-01 again!
+        leak_pending = (
+            reg_task.replace("单价 9 元买 2 件 | 显示 18 元", "单价 99 元买 2 件 | 显示 198 元")
+            .replace("非法数量 0", "非法数量 -1")
+        )
+        (reg_dir / "task.md").write_text(leak_pending, encoding="utf-8")
+        sha_leak = json.loads(_run_cli("--feature-dir", str(reg_dir), "--phase", "spec-gate").stdout)["scope_sha256"]
+        leak_verified = (
+            clean_d1.replace("单价 12 元买 2 件 | 显示 24 元", "单价 99 元买 2 件 | 显示 198 元")
+            .replace("非法数量 0", "非法数量 -1")
+            .replace(f"<!-- scope-v1={sha_d1} -->", f"；Δ [AC-02] 2026-12-16 仅批改反例阈值 <!-- scope-v1={sha_leak} -->")
+        )
+        (reg_dir / "task.md").write_text(leak_verified, encoding="utf-8")
+        r_leak = _run_cli("--feature-dir", str(reg_dir), "--phase", "verified", "--receipt")
+        self.assertEqual(r_leak.returncode, 2)
+        self.assertIn("unauthorized_delta_ac_change", json.loads(r_leak.stderr)["error"])
+
+        # Round 4..6: Cover Δ [范围], Δ [AC-01、范围], and Δ [全文] across --check-scope and --phase verified --receipt
+        # Restore clean_d1 receipt baseline (AC-01=12元/24元, AC-02=非法数量 0, prose=不得改结算逻辑。)
+        (reg_dir / "task.md").write_text(clean_d1, encoding="utf-8")
+        self.assertEqual(_run_cli("--feature-dir", str(reg_dir), "--phase", "verified", "--receipt").returncode, 0)
+        d1_bytes, d1_mtime = rec_path.read_bytes(), rec_path.stat().st_mtime_ns
+
+        # 4a. Δ [范围]: prose-only passes; mixing AC-02 fails with exit=2 (unauthorized_delta_ac_change:AC-02) & preserves receipt
+        p_only_pending = reg_task.replace("单价 9 元买 2 件 | 显示 18 元", "单价 12 元买 2 件 | 显示 24 元").replace("不得改结算逻辑。", "允许备注税率说明。")
+        (reg_dir / "task.md").write_text(p_only_pending, encoding="utf-8")
+        sha_ponly = json.loads(_run_cli("--feature-dir", str(reg_dir), "--phase", "spec-gate").stdout)["scope_sha256"]
+        p_mix_pending = p_only_pending.replace("非法数量 0", "非法数量 -2")
+        (reg_dir / "task.md").write_text(p_mix_pending, encoding="utf-8")
+        sha_pmix = json.loads(_run_cli("--feature-dir", str(reg_dir), "--phase", "spec-gate").stdout)["scope_sha256"]
+        p_mix_ver = (
+            clean_d1.replace("不得改结算逻辑。", "允许备注税率说明。")
+            .replace("非法数量 0", "非法数量 -2")
+            .replace(f"<!-- scope-v1={sha_d1} -->", f"；Δ [范围] 2026-12-16 仅批改公共说明 <!-- scope-v1={sha_pmix} -->")
+        )
+        (reg_dir / "task.md").write_text(p_mix_ver, encoding="utf-8")
+        for args in (("--check-scope", "--feature-dir", str(reg_dir)), ("--feature-dir", str(reg_dir), "--phase", "verified", "--receipt")):
+            r_pm = _run_cli(*args)
+            self.assertEqual(r_pm.returncode, 2, r_pm.stderr)
+            self.assertEqual(json.loads(r_pm.stderr)["error"], "unauthorized_delta_ac_change:AC-02")
+        self.assertEqual(rec_path.read_bytes(), d1_bytes)
+        self.assertEqual(rec_path.stat().st_mtime_ns, d1_mtime)
+
+        p_only_ver = (
+            clean_d1.replace("不得改结算逻辑。", "允许备注税率说明。")
+            .replace(f"<!-- scope-v1={sha_d1} -->", f"；Δ [范围] 2026-12-16 批改公共说明 <!-- scope-v1={sha_ponly} -->")
+        )
+        (reg_dir / "task.md").write_text(p_only_ver, encoding="utf-8")
+        self.assertEqual(_run_cli("--check-scope", "--feature-dir", str(reg_dir)).returncode, 0)
+        self.assertEqual(_run_cli("--feature-dir", str(reg_dir), "--phase", "verified", "--receipt").returncode, 0)
+        p_bytes, p_mtime = rec_path.read_bytes(), rec_path.stat().st_mtime_ns
+
+        # 4b. Δ [AC-01、范围]: AC-01 + prose passes; mixing AC-02 fails with exit=2 (unauthorized_delta_ac_change:AC-02) & preserves receipt
+        ap_pending = p_only_pending.replace("允许备注税率说明。", "允许备注税率与币种。").replace("单价 12 元买 2 件 | 显示 24 元", "单价 15 元买 2 件 | 显示 30 元")
+        (reg_dir / "task.md").write_text(ap_pending, encoding="utf-8")
+        sha_ap = json.loads(_run_cli("--feature-dir", str(reg_dir), "--phase", "spec-gate").stdout)["scope_sha256"]
+        ap_mix_pending = ap_pending.replace("非法数量 0", "非法数量 -3")
+        (reg_dir / "task.md").write_text(ap_mix_pending, encoding="utf-8")
+        sha_ap_mix = json.loads(_run_cli("--feature-dir", str(reg_dir), "--phase", "spec-gate").stdout)["scope_sha256"]
+        ap_mix_ver = (
+            p_only_ver.replace("允许备注税率说明。", "允许备注税率与币种。")
+            .replace("单价 12 元买 2 件 | 显示 24 元", "单价 15 元买 2 件 | 显示 30 元")
+            .replace("非法数量 0", "非法数量 -3")
+            .replace(f"<!-- scope-v1={sha_ponly} -->", f"；Δ [AC-01、范围] 2026-12-16 批改 AC-01 与范围 <!-- scope-v1={sha_ap_mix} -->")
+        )
+        (reg_dir / "task.md").write_text(ap_mix_ver, encoding="utf-8")
+        for args in (("--check-scope", "--feature-dir", str(reg_dir)), ("--feature-dir", str(reg_dir), "--phase", "verified", "--receipt")):
+            r_apm = _run_cli(*args)
+            self.assertEqual(r_apm.returncode, 2, r_apm.stderr)
+            self.assertEqual(json.loads(r_apm.stderr)["error"], "unauthorized_delta_ac_change:AC-02")
+        self.assertEqual(rec_path.read_bytes(), p_bytes)
+        self.assertEqual(rec_path.stat().st_mtime_ns, p_mtime)
+
+        ap_ok_ver = (
+            p_only_ver.replace("允许备注税率说明。", "允许备注税率与币种。")
+            .replace("单价 12 元买 2 件 | 显示 24 元", "单价 15 元买 2 件 | 显示 30 元")
+            .replace(f"<!-- scope-v1={sha_ponly} -->", f"；Δ [AC-01、范围] 2026-12-16 批改 AC-01 与范围 <!-- scope-v1={sha_ap} -->")
+        )
+        (reg_dir / "task.md").write_text(ap_ok_ver, encoding="utf-8")
+        self.assertEqual(_run_cli("--check-scope", "--feature-dir", str(reg_dir)).returncode, 0)
+        self.assertEqual(_run_cli("--feature-dir", str(reg_dir), "--phase", "verified", "--receipt").returncode, 0)
+
+        # 4c. Δ [全文]: mutating AC-01, AC-02, and prose all together passes both --check-scope and --phase verified --receipt
+        full_pending = ap_pending.replace("允许备注税率与币种。", "允许全量调整规则。").replace("非法数量 0", "非法数量 <=0")
+        (reg_dir / "task.md").write_text(full_pending, encoding="utf-8")
+        sha_full = json.loads(_run_cli("--feature-dir", str(reg_dir), "--phase", "spec-gate").stdout)["scope_sha256"]
+        full_ver = (
+            ap_ok_ver.replace("允许备注税率与币种。", "允许全量调整规则。")
+            .replace("非法数量 0", "非法数量 <=0")
+            .replace(f"<!-- scope-v1={sha_ap} -->", f"；Δ [全文] 2026-12-16 批准全文重构 <!-- scope-v1={sha_full} -->")
+        )
+        (reg_dir / "task.md").write_text(full_ver, encoding="utf-8")
+        self.assertEqual(_run_cli("--check-scope", "--feature-dir", str(reg_dir)).returncode, 0)
+        self.assertEqual(_run_cli("--feature-dir", str(reg_dir), "--phase", "verified", "--receipt").returncode, 0)
+
+        # 4. Legacy verified item without scope-v1 passes read-only check and outputs scope_sha256 for audited re-issuance
+        legacy_dir = self.base / "legacy-reissue"
+        legacy_dir.mkdir()
+        legacy_body = (
+            delivered_base.replace(f" <!-- scope-v1={sha_base} -->", "")
+        )
+        (legacy_dir / "task.md").write_text(legacy_body, encoding="utf-8")
+        ro = _run_cli("--feature-dir", str(legacy_dir), "--phase", "verified")
+        self.assertEqual(ro.returncode, 0, ro.stderr)
+        ro_sha = json.loads(ro.stdout)["scope_sha256"]
+        self.assertEqual(ro_sha, sha_base)
+        self.assertEqual(_run_cli("--feature-dir", str(legacy_dir), "--phase", "verified", "--receipt").returncode, 2)
+        (legacy_dir / "task.md").write_text(
+            legacy_body.replace("结算不变；", "结算不变；原稿核实等价 ") .replace(
+                "\n\n## 目标与 AC", f" <!-- scope-v1={ro_sha} -->\n\n## 目标与 AC", 1
+            ),
+            encoding="utf-8",
+        )
+        self.assertEqual(_run_cli("--feature-dir", str(legacy_dir), "--phase", "verified", "--receipt").returncode, 0)
+
+    def test_unit_coverage_and_detail_evidence_and_conflicts(self):
+        root = self.base.parent
+        idx = Path("verification/features/README.md")
+        ent = idx.with_name("receipt.md")
+        (root / idx).parent.mkdir(parents=True, exist_ok=True)
+        (root / idx).write_text("[Receipt](receipt.md)\n", encoding="utf-8")
+        (root / ent).write_text("Run `python3 receipt.py 2`, expect 18 元.\n", encoding="utf-8")
+        biz = root / "src_receipt.py"
+        biz.write_text("print('18 元')\n", encoding="utf-8")
+        biz_sha = hashlib.sha256(biz.read_bytes()).hexdigest()
+        checklist = "\n## 交付清单\n\n```json\n" + json.dumps({"files": {"src_receipt.py": biz_sha}, "env": [{"ac": "AC-01..03", "source": "python3 --version", "expected": "3.x"}]}) + "\n```\n"
+
+        # 1. AC-03: Complex spec missing AC-02 in implementation units (even when T3 verification.md lists AC-01..03 without 仅验收 tag)
+        cpx_dir = self.base / "cpx-coverage"
+        cpx_dir.mkdir()
+        cpx_task_pending = (
+            "# 跨模块收据\n\n> **阶段状态**：`pending_approval`\n> **批准记录**：待确认\n\n"
+            "## 本次请确认\n- 推荐直接按单价乘数量计算\n\n"
+            "## 目标、AC 与文档\n见 [spec.md](spec.md) 与 `verification.md`。\n\n"
+            "## 任务进度\n"
+            "- [ ] T1 [AC-01]：计价模块\n- [ ] T2 [AC-03]：文档与展示\n- [ ] T3 [依赖 T1, T2] [AC-01..03]：独立验收\n\n"
+            "## 验证摘要与阻塞\n\n| 检查范围 | 状态 | 证据 |\n| --- | --- | --- |\n"
+            f"| Feature Map | 未执行 | `{idx}` `{ent}` |\n| AC-01..03 | 未执行 | 待跑 |\n\n- **当前阻塞**：无\n"
+        )
+        (cpx_dir / "task.md").write_text(cpx_task_pending, encoding="utf-8")
+
+        def make_cpx_spec(t2_write: str, t2_ac: str, extra_ac: str = "") -> str:
+            return (
+                "# 跨模块收据规格\n\n## 1. 目标、边界与验收标准\n\n"
+                "| 编号 | 场景 | 可观察结果 |\n| --- | --- | --- |\n"
+                "| AC-01 | 正常购买 2 件 | 输出 18 元 |\n"
+                "| AC-02 | 数量为 0 | 拒绝 expected_exit=2 |\n"
+                "| AC-03 | 更新业务说明 `docs/verification.md` | 说明含 9 元规则 |\n"
+                f"{extra_ac}\n"
+                "## 2. 架构取舍、接口契约与单元切分\n\n"
+                "| 单元与依赖 | 允许写集 | AC | 验证方式 |\n| --- | --- | --- |\n"
+                "| T1 | `src_receipt.py` | AC-01 | `python3 -m unittest` |\n"
+                f"| T2 | {t2_write} | {t2_ac} | `python3 -m unittest` |\n"
+                "| T3（依赖 T1, T2） | `agent-features/cpx-coverage/verification.md`、`agent-features/cpx-coverage/evidence/**`（及主会话收口 `task.md`、`delivery-receipt.json`） | AC-01..03 | 独立实跑 |\n"
+            )
+
+        # AC-02 unassigned to any implementation unit -> rejected in spec-gate!
+        (cpx_dir / "spec.md").write_text(make_cpx_spec("`docs/verification.md`", "AC-03"), encoding="utf-8")
+        r_miss = _run_cli("--feature-dir", str(cpx_dir), "--phase", "spec-gate")
+        self.assertEqual(r_miss.returncode, 2)
+        self.assertIn("unassigned_implementation_ac:AC-02", json.loads(r_miss.stderr)["error"])
+
+        # Duplicate AC declaration -> rejected!
+        (cpx_dir / "spec.md").write_text(
+            make_cpx_spec("`docs/verification.md`", "AC-02、03", extra_ac="| AC-01 | 重复定义 | 冲突 |"),
+            encoding="utf-8",
+        )
+        r_dup_ac = _run_cli("--feature-dir", str(cpx_dir), "--phase", "spec-gate")
+        self.assertEqual(r_dup_ac.returncode, 2)
+        self.assertIn("duplicate_ac_declaration:AC-01", json.loads(r_dup_ac.stderr)["error"])
+
+        # Unknown AC in unit table -> rejected!
+        (cpx_dir / "spec.md").write_text(make_cpx_spec("`docs/verification.md`", "AC-02、03、99"), encoding="utf-8")
+        r_unk = _run_cli("--feature-dir", str(cpx_dir), "--phase", "spec-gate")
+        self.assertEqual(r_unk.returncode, 2)
+        self.assertIn("unknown_ac_reference:AC-99", json.loads(r_unk.stderr)["error"])
+
+        # Business path `docs/verification.md` is NOT treated as verification-only -> assigning AC-02, AC-03 to T2 passes!
+        (cpx_dir / "spec.md").write_text(make_cpx_spec("`docs/verification.md`", "AC-02 与 AC-03"), encoding="utf-8")
+        r_ok_sg = _run_cli("--feature-dir", str(cpx_dir), "--phase", "spec-gate")
+        self.assertEqual(r_ok_sg.returncode, 0, r_ok_sg.stderr)
+        cpx_sha = json.loads(r_ok_sg.stdout)["scope_sha256"]
+
+        # 2. AC-04 & AC-05: Complex verification detail coverage, cross-exit-code range summary, counterexample & conflict checks
+        cpx_task_ver = (
+            f"# 跨模块收据\n\n> **阶段状态**：`verified`\n> **批准记录**：2026-12-14 已批单价 9 元 <!-- scope-v1={cpx_sha} -->\n\n"
+            "## 目标、AC 与文档\n见 [spec.md](spec.md) 与 `verification.md`。\n\n"
+            "## 任务进度\n"
+            "- [x] T1 [AC-01]：计价模块\n- [x] T2 [AC-02、03]：校验与文档\n- [x] T3 [依赖 T1, T2] [AC-01..03]：独立验收\n\n"
+            "## 验证摘要与阻塞\n\n| 检查范围 | 状态 | 证据 |\n| --- | --- | --- |\n"
+            f"| Feature Map | 通过 | `{idx}` `{ent}` |\n"
+            "| AC-01..03 | 通过 | 见 `verification.md` |\n\n- **当前阻塞**：无\n" + checklist
+        )
+        (cpx_dir / "task.md").write_text(cpx_task_ver, encoding="utf-8")
+
+        good_report = (
+            "# 跨模块收据验收\n\n> **验收结论状态**：`通过`\n> **写入人**：testing-session-2\n\n"
+            "## AC 与反例检查\n\n"
+            "| 验收项 / 反例 | 角色与层级 | 实际命令或操作 | 状态 | 真实输出与证据 |\n"
+            "| --- | --- | --- | --- | --- |\n"
+            "| AC-01、AC-03 | 独立验收 | `python3 src_receipt.py 2` | 通过 | exit=0，实测：18 元 |\n"
+            "| AC-02 | 独立验收 | `python3 src_receipt.py 0` | 通过 | exit=2，实测：invalid_qty |\n"
+            "| 反例：负数输入（关联 AC-01） | 独立验收 | `python3 src_receipt.py -1` | 通过 | exit=1，实测：rejected |\n\n"
+            "## 分层验证与返修闭环\n首轮曾出现 exit=0 输出 20 元（判失败退回），修复单价为 9 元后复验通过。\n"
+        )
+        (cpx_dir / "verification.md").write_text(good_report, encoding="utf-8")
+        r_ver_ok = _run_cli("--feature-dir", str(cpx_dir), "--phase", "verified", "--receipt")
+        self.assertEqual(r_ver_ok.returncode, 0, r_ver_ok.stderr)
+
+        # Partial verification (missing AC-03, even if counterexample mentions AC-03) -> rejected!
+        partial_report = good_report.replace("| AC-01、AC-03 |", "| AC-01 |").replace("关联 AC-01", "关联 AC-03")
+        (cpx_dir / "verification.md").write_text(partial_report, encoding="utf-8")
+        r_part = _run_cli("--feature-dir", str(cpx_dir), "--phase", "verified", "--receipt")
+        self.assertEqual(r_part.returncode, 2)
+        self.assertIn("unverified_ac:AC-03", json.loads(r_part.stderr)["error"])
+
+        # Summary says 通过, but detail row or unnumbered counterexample row is 失败 / 未执行 -> rejected!
+        for bad_rep in (
+            good_report.replace("| AC-02 | 独立验收 | `python3 src_receipt.py 0` | 通过 |", "| AC-02 | 独立验收 | `python3 src_receipt.py 0` | 失败 |"),
+            good_report.replace("| 反例：负数输入（关联 AC-01） | 独立验收 | `python3 src_receipt.py -1` | 通过 |", "| 反例：无编号越权 | 独立验收 | `python3 src_receipt.py -1` | 失败 |"),
+        ):
+            (cpx_dir / "verification.md").write_text(bad_rep, encoding="utf-8")
+            r_conf = _run_cli("--feature-dir", str(cpx_dir), "--phase", "verified", "--receipt")
+            self.assertEqual(r_conf.returncode, 2)
+            self.assertIn("verification_detail_not_passed", json.loads(r_conf.stderr)["error"])
+
+        # task.md summary vs verification.md status conflict -> rejected!
+        (cpx_dir / "verification.md").write_text(good_report, encoding="utf-8")
+        (cpx_dir / "task.md").write_text(
+            cpx_task_ver.replace("| AC-01..03 | 通过 | 见 `verification.md` |", "| AC-01..02 | 通过 | 见 `verification.md` |\n| AC-03 | 不适用（无环境） | 跳过 |"),
+            encoding="utf-8",
+        )
+        r_sum_conf = _run_cli("--feature-dir", str(cpx_dir), "--phase", "verified", "--receipt")
+        self.assertEqual(r_sum_conf.returncode, 2)
+        self.assertIn("verification_summary_conflict:AC-03", json.loads(r_sum_conf.stderr)["error"])
+
+        # 3. Regular item inline multi-AC coverage & mixed expected_exit rejection
+        reg_c_dir = self.base / "reg-coverage"
+        reg_c_dir.mkdir()
+        reg_p = (
+            "# 常规收据核验\n\n> **阶段状态**：`pending_approval`\n> **批准记录**：待确认\n\n"
+            "## 本次请确认\n- 确认 9 元单价\n\n"
+            "## 目标与 AC\n- AC-01 2 件 18 元\n- AC-02 0 件报错 expected_exit=2\n- AC-03 1 件 9 元\n\n"
+            "## 任务进度\n- [ ] T1 [AC-01..03]：实现与验收\n\n"
+            "## 验证摘要与阻塞\n\n| 检查范围 | 状态 | 证据 |\n| --- | --- | --- |\n"
+            f"| Feature Map | 未执行 | `{idx}` `{ent}` |\n| AC-01..03 | 未执行 | 待跑 |\n\n- **当前阻塞**：无\n"
+        )
+        (reg_c_dir / "task.md").write_text(reg_p, encoding="utf-8")
+        reg_sha = json.loads(_run_cli("--feature-dir", str(reg_c_dir), "--phase", "spec-gate").stdout)["scope_sha256"]
+
+        def make_reg_v(rows_md: str) -> str:
+            return (
+                f"# 常规收据核验\n\n> **阶段状态**：`verified`\n> **批准记录**：已批 <!-- scope-v1={reg_sha} -->\n\n"
+                "## 目标与 AC\n- AC-01 2 件 18 元\n- AC-02 0 件报错 expected_exit=2\n- AC-03 1 件 9 元\n\n"
+                "## 任务进度\n- [x] T1 [AC-01..03]：实现与验收\n\n"
+                "## 验证摘要与阻塞\n\n| 检查范围 | 状态 | 证据 |\n| --- | --- | --- |\n"
+                f"| Feature Map | 通过 | `{idx}` `{ent}` |\n{rows_md}\n\n- **当前阻塞**：无\n" + checklist
+            )
+
+        # Missing AC-03 in regular table -> rejected!
+        (reg_c_dir / "task.md").write_text(
+            make_reg_v("| AC-01 | 通过 | `python3 src_receipt.py 2`，exit=0，实测：18 元 |\n| AC-02 | 通过 | `python3 src_receipt.py 0`，exit=2，实测：err |"),
+            encoding="utf-8",
+        )
+        self.assertIn("unverified_ac:AC-03", json.loads(_run_cli("--feature-dir", str(reg_c_dir), "--phase", "verified", "--receipt").stderr)["error"])
+
+        # Mixing AC-01 (exit=0) and AC-02 (exit=2) on a single inline row -> rejected!
+        (reg_c_dir / "task.md").write_text(
+            make_reg_v("| AC-01、AC-02 | 通过 | `python3 src_receipt.py 2`，exit=0，实测：18 元 |\n| AC-03 | 通过 | `python3 src_receipt.py 1`，exit=0，实测：9 元 |"),
+            encoding="utf-8",
+        )
+        self.assertEqual(_run_cli("--feature-dir", str(reg_c_dir), "--phase", "verified", "--receipt").returncode, 2)
+
+        # Grouping AC-01 & AC-03 (both exit=0) + AC-02 (exit=2) + independent counterexample -> passes!
+        (reg_c_dir / "task.md").write_text(
+            make_reg_v(
+                "| AC-01、AC-03 | 通过 | `python3 src_receipt.py 2`，exit=0，实测：18 元 |\n"
+                "| AC-02 | 通过 | `python3 src_receipt.py 0`，exit=2，实测：err |\n"
+                "| 反例：超界输入 | 通过 | `python3 src_receipt.py 99999`，exit=1，实测：limit |"
+            ),
+            encoding="utf-8",
+        )
+        r_reg_ok = _run_cli("--feature-dir", str(reg_c_dir), "--phase", "verified", "--receipt")
+        self.assertEqual(r_reg_ok.returncode, 0, r_reg_ok.stderr)
+
+    def test_wild_markdown_semantic_tables_and_check_scope(self):
+        root = self.base.parent
+        idx = "verification/features/README.md"
+        ent = "verification/features/wild.md"
+        (root / idx).parent.mkdir(parents=True, exist_ok=True)
+        (root / idx).write_text("[Wild](wild.md)\n", encoding="utf-8")
+        (root / ent).write_text("Run `python3 wild_app.py 2`, expect 18 元.\n", encoding="utf-8")
+        app = root / "wild_app.py"
+        app.write_text("print('18 元')\n", encoding="utf-8")
+        app_sha = hashlib.sha256(app.read_bytes()).hexdigest()
+        checklist = "\n## 交付清单\n\n```json\n" + json.dumps({"files": {"wild_app.py": app_sha}, "env": []}) + "\n```\n"
+
+        # 1. Wild complex spec: multi-AC intro bullets, col-0 title/Delta/F-prefix/numbers, ### 必测反例 sub-table, ## 2. Delta | AC | table, and 3-col unit table without AC header
+        wdir = self.base / "wild-cpx"
+        wdir.mkdir()
+        wild_spec = (
+            "# 野生规格兼容\n\n## 1. 目标、边界与验收标准\n\n"
+            "- **AC-01 / AC-03 · 公共写保护**：表前多 AC 主题导读不得抢占正式表格声明。\n\n"
+            "| 验收 | 放行条件 |\n| --- | --- |\n"
+            "| AC-01 状态与命令 | 2 件输出 18 元 |\n"
+            "| AC-02（`Δ1`） | 0 件拒绝 expected_exit=2 |\n"
+            "| F-01 补给，AC-03 | 1 件输出 9 元 |\n"
+            "| AC-04 - 1 件 48 文件上限 | 含 T7 安全反例与边界核验 |\n\n"
+            "### 必测反例\n\n"
+            "| 反例映射 | 注入方式 |\n| --- | --- |\n"
+            "| AC-01 绕过接口 | 伪造参数不得被当成重复 AC 声明 |\n\n"
+            "## 2. 架构取舍、接口契约与单元切分\n\n"
+            "| AC | 差量触发条件 | 可观察结果 |\n| --- | --- | --- |\n"
+            "| AC-05 | `Δ2` 附加差量表 | 输出 ok |\n\n"
+            "| 单元与依赖 | 允许写入 | 完成条件与验证 |\n| --- | --- | --- |\n"
+            "| T1 | `wild_app.py` | `AC-01..05`：完整实现与自验 |\n"
+            "| T2（依赖 T1） | `verification.md`、`task.md` | `AC-01..05`：独立验收 |\n"
+        )
+        (wdir / "spec.md").write_text(wild_spec, encoding="utf-8")
+        wild_task_pending = (
+            "# 野生规格兼容\n\n> **阶段状态**：`pending_approval`\n> **批准记录**：待确认\n\n"
+            "## 目标、AC 与文档\n见 [spec.md](spec.md) 与 `verification.md`。\n\n"
+            "## 任务进度\n- [ ] T1：实现\n- [ ] T2 [依赖 T1]：独立验收\n\n"
+            "## 验证摘要与阻塞\n\n| 检查范围 | 状态 | 证据 |\n| --- | --- | --- |\n"
+            f"| Feature Map | 未执行 | `{idx}` `{ent}` |\n| AC-01..05 | 未执行 | 待跑 |\n\n- **当前阻塞**：待批准\n"
+        )
+        (wdir / "task.md").write_text(wild_task_pending, encoding="utf-8")
+        sg = _run_cli("--feature-dir", str(wdir), "--phase", "spec-gate")
+        self.assertEqual(sg.returncode, 0, sg.stderr)
+        sg_data = json.loads(sg.stdout)
+        self.assertEqual(set(sg_data["ac_sha256"]), {"AC-01", "AC-02", "AC-03", "AC-04", "AC-05"})
+        w_sha = sg_data["scope_sha256"]
+
+        # P1-1: Mutating ## 2. Delta | AC | table MUST change scope_sha256!
+        (wdir / "spec.md").write_text(wild_spec.replace("输出 ok", "输出 tampered"), encoding="utf-8")
+        sg_mut = json.loads(_run_cli("--feature-dir", str(wdir), "--phase", "spec-gate").stdout)
+        self.assertNotEqual(sg_mut["scope_sha256"], w_sha)
+        (wdir / "spec.md").write_text(wild_spec, encoding="utf-8")
+
+        # Still enforces AC-03 unassigned_implementation_ac when AC-05 is omitted from T1!
+        (wdir / "spec.md").write_text(wild_spec.replace("`AC-01..05`：完整实现", "`AC-01..04`：未覆盖第五项"), encoding="utf-8")
+        r_unassigned = _run_cli("--feature-dir", str(wdir), "--phase", "spec-gate")
+        self.assertEqual(r_unassigned.returncode, 2)
+        self.assertIn("unassigned_implementation_ac:AC-05", json.loads(r_unassigned.stderr)["error"])
+        (wdir / "spec.md").write_text(wild_spec, encoding="utf-8")
+
+        # 2. --check-scope works in ready_to_implement / blocked / pending_req_approval without inline python hacks
+        impl_task = (
+            f"# 野生规格兼容\n\n> **阶段状态**：`ready_to_implement`\n> **批准记录**：2026-12-15 已批 <!-- scope-v1={w_sha} -->\n\n"
+            "## 目标、AC 与文档\n见 [spec.md](spec.md) 与 `verification.md`。\n\n"
+            "## 任务进度\n- [ ] T1：实现\n- [ ] T2 [依赖 T1]：独立验收\n\n"
+            "## 验证摘要与阻塞\n\n| 检查范围 | 状态 | 证据 |\n| --- | --- | --- |\n"
+            f"| Feature Map | 未执行 | `{idx}` `{ent}` |\n| AC-01..05 | 未执行 | 实施中 |\n\n- **当前阻塞**：无\n"
+        )
+        (wdir / "task.md").write_text(impl_task, encoding="utf-8")
+        cs_ok = _run_cli("--check-scope", "--feature-dir", str(wdir))
+        self.assertEqual(cs_ok.returncode, 0, cs_ok.stderr)
+        cs_json = json.loads(cs_ok.stdout)
+        self.assertEqual(cs_json["scope_sha256"], w_sha)
+        self.assertTrue(cs_json["scope_matches_approval"])
+
+        (wdir / "spec.md").write_text(wild_spec.replace("18 元", "20 元"), encoding="utf-8")
+        cs_bad = _run_cli("--check-scope", "--feature-dir", str(wdir))
+        self.assertEqual(cs_bad.returncode, 2)
+        self.assertIn("approval_scope_mismatch", json.loads(cs_bad.stderr)["error"])
+        (wdir / "spec.md").write_text(wild_spec, encoding="utf-8")
+
+        # 3. Semantic 3~6 col verification.md tables, bold **通过**, AC-04（含反例） coverage, and P1-2 anti-bypass checks
+        ver_task = (
+            f"# 野生规格兼容\n\n> **阶段状态**：`verified`\n> **批准记录**：2026-12-15 已批 <!-- scope-v1={w_sha} -->\n\n"
+            "## 目标、AC 与文档\n见 [spec.md](spec.md) 与 `verification.md`。\n\n"
+            "## 任务进度\n- [x] T1：实现\n- [x] T2 [依赖 T1]：独立验收\n\n"
+            "## 验证摘要与阻塞\n\n| 检查范围 | 状态 | 证据 |\n| --- | --- | --- |\n"
+            f"| Feature Map | 通过 | `{idx}` `{ent}` |\n| AC-01..05 | 通过 | 见 `verification.md` |\n\n- **当前阻塞**：无\n" + checklist
+        )
+        (wdir / "task.md").write_text(ver_task, encoding="utf-8")
+
+        wild_verif = (
+            "# 独立验收报告\n\n> **验收结论状态**：`通过`\n\n"
+            "## 基线门禁汇总\n\n"
+            "| 检查项 | 执行命令 | 退出码 | 结果摘要 | 状态 |\n"
+            "| --- | --- | --- | --- | --- |\n"
+            "| 类型检查 | `python3 -m py_compile wild_app.py` | `0` | 0 错误、0 警告 | **通过** |\n\n"
+            "## AC 逐项核验（6 列含预期列 + 3 列合并表）\n\n"
+            "| AC | 验收结论 | 独立执行命令 | 预期结果 | 实测结果摘要 | 关键核验依据 |\n"
+            "| --- | --- | --- | --- | --- | --- |\n"
+            "| **AC-01、AC-03** | **通过** | `python3 wild_app.py 2` | 输出 18 元 | exit=0，实测：18 元 | 主路径 |\n"
+            "| **AC-02** | **通过** | `python3 wild_app.py 0` | exit=2 拒绝 | exit=2，实测：invalid | 零值 |\n"
+            "| **AC-04（含 T7 安全反例与边界）** | **通过** | `python3 wild_app.py 1` | 9 元 | exit=0，实测：9 元 | 含反例字样仍覆盖 AC-04 |\n"
+            "| 反例：独立负数探针 | **通过** | `python3 wild_app.py -1` | 非零拒绝 | exit=1，实测：neg | 纯反例 |\n\n"
+            "| 验收项 | 验证方式与关键实测结果 | 状态 |\n"
+            "| --- | --- | --- |\n"
+            "| **AC-05** | 执行 `python3 wild_app.py --delta`，exit=0，实测：ok | **通过** |\n"
+        )
+        (wdir / "verification.md").write_text(wild_verif, encoding="utf-8")
+        rv_ok = _run_cli("--feature-dir", str(wdir), "--phase", "verified", "--receipt")
+        self.assertEqual(rv_ok.returncode, 0, rv_ok.stderr)
+
+        # Anti-bypass A: Preceding non-AC command table hides a 失败 row -> MUST reject!
+        (wdir / "verification.md").write_text(
+            wild_verif.replace("| 0 错误、0 警告 | **通过** |", "| 1 错误 | 失败 |"), encoding="utf-8"
+        )
+        rv_hide = _run_cli("--feature-dir", str(wdir), "--phase", "verified", "--receipt")
+        self.assertEqual(rv_hide.returncode, 2)
+        self.assertIn("verification_detail_not_passed", json.loads(rv_hide.stderr)["error"])
+
+        # Anti-bypass B: 6-col table puts 实测：18 元 in 预期结果 column while actual evidence column lacks observed value -> MUST reject!
+        (wdir / "verification.md").write_text(
+            wild_verif.replace("| 输出 18 元 | exit=0，实测：18 元 |", "| 实测：18 元 | exit=0 |"), encoding="utf-8"
+        )
+        rv_exp_spoof = _run_cli("--feature-dir", str(wdir), "--phase", "verified", "--receipt")
+        self.assertEqual(rv_exp_spoof.returncode, 2)
+        self.assertIn("invalid_ac_evidence", json.loads(rv_exp_spoof.stderr)["error"])
+
+        # Anti-bypass C: 3-col table spoofs exit=0，实测：ok inside backticked command args without post-command output -> MUST reject!
+        (wdir / "verification.md").write_text(
+            wild_verif.replace(
+                "执行 `python3 wild_app.py --delta`，exit=0，实测：ok",
+                "`python3 wild_app.py --fake 'exit=0，实测：ok'`",
+            ),
+            encoding="utf-8",
+        )
+        rv_cmd_spoof = _run_cli("--feature-dir", str(wdir), "--phase", "verified", "--receipt")
+        self.assertEqual(rv_cmd_spoof.returncode, 2)
+        self.assertIn("invalid_ac_evidence:AC-05", json.loads(rv_cmd_spoof.stderr)["error"])
+
+        # 4. Nested bold+backtick list declaration & ## 3. 验收标准 fallback when ## 1. has no AC
+        fb_dir = self.base / "wild-fallback"
+        fb_dir.mkdir()
+        (fb_dir / "spec.md").write_text(
+            "# 章节回退规格\n\n## 1. 背景与非目标\n仅说明背景。\n\n"
+            "## 2. 单元切分\n\n| 单元 | 允许写集 | AC |\n| --- | --- | --- |\n| T1 | `wild_app.py` | AC-01 |\n\n"
+            "## 3. 验收标准\n\n1. **`AC-01`（外粗内码声明）**：运行输出 18 元。\n",
+            encoding="utf-8",
+        )
+        (fb_dir / "task.md").write_text(
+            "# 章节回退\n\n> **阶段状态**：`pending_approval`\n> **批准记录**：待确认\n\n"
+            "## 目标与 AC\n见 [spec.md](spec.md)。\n\n## 任务进度\n- [ ] T1：实现\n\n"
+            "## 验证摘要与阻塞\n\n| 检查范围 | 状态 | 证据 |\n| --- | --- | --- |\n"
+            "| Feature Map | 不适用（夹具） | 夹具 |\n| AC-01 | 未执行 | 待跑 |\n\n- **当前阻塞**：待批\n",
+            encoding="utf-8",
+        )
+        fb_sg = _run_cli("--feature-dir", str(fb_dir), "--phase", "spec-gate")
+        self.assertEqual(fb_sg.returncode, 0, fb_sg.stderr)
+        self.assertEqual(list(json.loads(fb_sg.stdout)["ac_sha256"]), ["AC-01"])
 
 class VerifyFeatureWriteBoundaryTests(unittest.TestCase):
     def setUp(self):

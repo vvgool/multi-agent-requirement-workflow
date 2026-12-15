@@ -22,7 +22,16 @@ class ReceiptOwnershipTests(unittest.TestCase):
         evidence = self.root / "example.txt"
         evidence.write_text("observed\n")
         checklist = {"files": {evidence.name: hashlib.sha256(evidence.read_bytes()).hexdigest()}, "env": []}
-        task = _valid_regular_task(state="verified", approval="已批", tasks="- [x] T1 完成",
+        pending = _valid_regular_task(state="pending_approval", approval="待确认", tasks="- [ ] T1 完成")
+        (self.item / "task.md").write_text(pending)
+        guide = self.root / "AGENTS.md"
+        guide.write_text("[旧事项](ongoing/sample/task.md)\n")
+        ro_task = _valid_regular_task(state="verified", approval="已批", tasks="- [x] T1 完成",
+                                      include_confirm_section=False, table_rows="| AC-01 | 通过 | exit=0 |")
+        (self.item / "task.md").write_text(ro_task)
+        scope_sha = json.loads(_run_cli("--feature-dir", str(self.item), "--phase", "verified").stdout)["scope_sha256"]
+        guide.unlink()
+        task = _valid_regular_task(state="verified", approval=f"已批 <!-- scope-v1={scope_sha} -->", tasks="- [x] T1 完成",
                                    include_confirm_section=False, table_rows="| AC-01 | 通过 | exit=0 |")
         (self.item / "task.md").write_text(task + "\n## 交付清单\n\n```json\n" + json.dumps(checklist) + "\n```\n")
         self.receipt = self.item / "delivery-receipt.json"
@@ -42,6 +51,15 @@ class ReceiptOwnershipTests(unittest.TestCase):
         self.assertEqual(json.loads(result.stderr if expected else result.stdout)["ok"], expected == 0)
 
     def test_guide_hash_and_missing_old_record(self):
+        r_missing = _run_cli("--check-ownership", "--feature-dir", str(self.item))
+        self.assertEqual(r_missing.returncode, 2)
+        self.assertEqual(json.loads(r_missing.stderr)["error"], "missing_delivery_receipt")
+        self.receipt.symlink_to(self.root / "nonexistent-target.json")
+        r_sym = _run_cli("--check-ownership", "--feature-dir", str(self.item))
+        self.assertEqual(r_sym.returncode, 2)
+        self.assertIn("symlink_rejected", json.loads(r_sym.stderr)["error"])
+        self.receipt.unlink()
+
         guide = self.root / "AGENTS.md"
         guide.write_text("[旧事项](ongoing/sample/task.md)\n")
         record = self.issue()
