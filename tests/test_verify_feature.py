@@ -1652,6 +1652,297 @@ class VerifyFeatureGateTests(unittest.TestCase):
         self.assertEqual(fb_sg.returncode, 0, fb_sg.stderr)
         self.assertEqual(list(json.loads(fb_sg.stdout)["ac_sha256"]), ["AC-01"])
 
+    def test_check_scope_hygiene_warnings_and_duplicate_verification_rejection(self):
+        root = self.base.parent
+        idx = "verification/features/README.md"
+        ent = "verification/features/hygiene.md"
+        (root / idx).parent.mkdir(parents=True, exist_ok=True)
+        (root / idx).write_text("[Hygiene](hygiene.md)\n", encoding="utf-8")
+        (root / ent).write_text("# Hygiene\n`python3 app.py`\n", encoding="utf-8")
+        app = root / "app.py"
+        app.write_text("print('ok')\n", encoding="utf-8")
+        app_sha = hashlib.sha256(app.read_bytes()).hexdigest()
+
+        hdir = self.base / "hygiene-check"
+        hdir.mkdir(parents=True)
+        (hdir / "spec.md").write_text(
+            "# Hygiene Check\n\n"
+            "## 1. 目标、边界与验收标准\n"
+            "- AC-01 入口 A 返回 ok\n"
+            "- AC-02 入口 B 返回 ok\n"
+            "- AC-03 外部真实环境联调\n\n"
+            "## 2. 架构取舍、接口契约与单元切分\n\n"
+            "| 单元 | 允许写集 | AC |\n"
+            "| --- | --- | --- |\n"
+            "| T1 | `app.py` | AC-01 |\n"
+            "| T2 | `app.py` | AC-02 |\n"
+            "| T3 | `app.py` | AC-03 |\n"
+            "| T4 | `app.py` | AC-02 |\n"
+            "| T5 | `verification.md` | AC-01..03 |\n",
+            encoding="utf-8",
+        )
+        (hdir / "task.md").write_text(
+            "# Hygiene Check\n\n> **阶段状态**：`pending_approval`\n> **批准记录**：待确认\n\n"
+            "## 目标、AC 与文档\n见 [spec.md](spec.md) 与 [verification.md](verification.md)。\n\n"
+            "## 任务进度\n"
+            "- [ ] T1 [AC-01]：实现 A\n"
+            "- [ ] T2 [AC-02]：实现 B\n"
+            "- [ ] T3 [依赖 T1] [AC-03]：真实联调\n"
+            "- [ ] T4 [依赖 T3] [AC-02]：封装\n"
+            "- [ ] T5 [依赖 T1、T2] [AC-01..03]：独立验收\n\n"
+            "## 验证摘要与阻塞\n\n| 检查范围 | 状态 | 证据 |\n| --- | --- | --- |\n"
+            f"| Feature Map | 未执行 | `{idx}` `{ent}` |\n| AC-01..03 | 未执行 | 待测 |\n\n- **当前阻塞**：无\n",
+            encoding="utf-8",
+        )
+        h_sha = json.loads(_run_cli("--feature-dir", str(hdir), "--phase", "spec-gate").stdout)["scope_sha256"]
+
+        # 1. Negative control: normal orthogonal parallel progress (T1 [x], T2 [ ], T5 [依赖 T1、T2] [ ]) -> zero warnings
+        (hdir / "task.md").write_text(
+            f"# Hygiene Check\n\n> **阶段状态**：`ready_to_implement`\n"
+            f"> **批准记录**：2026-12-16 已批 <!-- scope-v1={h_sha} -->\n\n"
+            "## 目标、AC 与文档\n见 [spec.md](spec.md) 与 [verification.md](verification.md)。\n\n"
+            "## 任务进度\n"
+            "- [x] T1 [AC-01]：实现 A\n"
+            "- [ ] T2 [AC-02]：实现 B\n"
+            "- [ ] T3 [依赖 T1] [AC-03]：真实联调\n"
+            "- [ ] T4 [依赖 T3] [AC-02]：封装\n"
+            "- [ ] T5 [依赖 T1、T2] [AC-01..03]：独立验收\n\n"
+            "## 验证摘要与阻塞\n\n| 检查范围 | 状态 | 证据 |\n| --- | --- | --- |\n"
+            f"| Feature Map | 未执行 | `{idx}` `{ent}` |\n| AC-01..03 | 未执行 | 实施中 |\n\n- **当前阻塞**：无\n",
+            encoding="utf-8",
+        )
+        cs_clean = _run_cli("--check-scope", "--feature-dir", str(hdir))
+        self.assertEqual(cs_clean.returncode, 0, cs_clean.stderr)
+        self.assertNotIn("warnings", json.loads(cs_clean.stdout))
+
+        # 2. Blocked state with dependency inversion (T4 [x] depends on T3 [ ]), dual verification tables,
+        #    duplicate status header, and unformatted 通过 row (while 阻塞 row must NOT trigger format risk)
+        blocked_task = (
+            f"# Hygiene Check\n\n> **阶段状态**：`blocked`\n"
+            f"> **批准记录**：2026-12-16 已批 <!-- scope-v1={h_sha} -->\n\n"
+            "## 目标、AC 与文档\n见 [spec.md](spec.md) 与 [verification.md](verification.md)。\n\n"
+            "## 任务进度\n"
+            "- [x] T1 [AC-01]：实现 A\n"
+            "- [x] T2 [AC-02]：实现 B\n"
+            "- [ ] T3 [依赖 T1] [AC-03]：真实联调\n"
+            "- [x] T4 [依赖 T3] [AC-02]：封装\n"
+            "- [ ] T5 [依赖 T1、T2] [AC-01..03]：独立验收\n\n"
+            "## 验证摘要与阻塞\n\n| 检查范围 | 状态 | 证据 |\n| --- | --- | --- |\n"
+            f"| Feature Map | 通过 | `{idx}` `{ent}` |\n| AC-01..03 | 阻塞 | 缺外部凭据 |\n\n- **当前阻塞**：缺外部凭据\n"
+        )
+        (hdir / "task.md").write_text(blocked_task, encoding="utf-8")
+        (hdir / "verification.md").write_text(
+            "# Hygiene 验收\n\n> **验收结论状态**：`阻塞`\n\n"
+            "## AC 与反例检查\n\n"
+            "| 验收项 / 反例 | 角色 | 实际命令或操作 | 状态 | 真实输出与证据 |\n"
+            "| --- | --- | --- | --- | --- |\n"
+            "| AC-01 | 独立验收 | 人工核对界面 | 通过 | exit=0，看起来没问题 |\n"
+            "| AC-02 | 独立验收 | `python3 app.py` | 通过 | exit=0，实测：ok |\n"
+            "| AC-03 | 独立验收 | 外部真实联调 | 阻塞 | 缺凭据未执行 |\n\n"
+            "## 历史验收\n\n# 旧版验收\n\n> **验收结论状态**：`阻塞`\n\n"
+            "| 验收项 / 反例 | 角色 | 实际命令或操作 | 状态 | 真实输出与证据 |\n"
+            "| --- | --- | --- | --- | --- |\n"
+            "| AC-01 | 独立验收 | `python3 app.py` | 阻塞 | 未执行 |\n"
+            "| AC-02 | 独立验收 | `python3 app.py` | 通过 | exit=0，实测：ok |\n",
+            encoding="utf-8",
+        )
+        cs_warn = _run_cli("--check-scope", "--feature-dir", str(hdir))
+        self.assertEqual(cs_warn.returncode, 0, cs_warn.stderr)
+        warns = json.loads(cs_warn.stdout)["warnings"]
+        self.assertIn("task_dependency_inversion:T4:T3", warns)
+        self.assertIn("verification_duplicate_status_header", warns)
+        self.assertIn("verification_duplicate_ac_row:AC-01,AC-02", warns)
+        self.assertIn("verification_evidence_format_risk:AC-01", warns)
+        self.assertFalse(any("AC-03" in w for w in warns))
+
+        # 2b. Internal feature (Feature Map: 不适用) suppresses verification_evidence_format_risk
+        (hdir / "task.md").write_text(
+            blocked_task.replace(
+                f"| Feature Map | 通过 | `{idx}` `{ent}` |",
+                "| Feature Map | 不适用（纯内部重构） | 无外部入口 |",
+            ),
+            encoding="utf-8",
+        )
+        cs_internal = _run_cli("--check-scope", "--feature-dir", str(hdir))
+        self.assertEqual(cs_internal.returncode, 0, cs_internal.stderr)
+        self.assertFalse(
+            any(w.startswith("verification_evidence_format_risk:") for w in json.loads(cs_internal.stdout).get("warnings", []))
+        )
+
+        # 2c. P1: Draft verification.md with malformed AC range (AC-03..01) must NOT abort --check-scope
+        #     and must preserve warnings from valid rows, while --phase verified still hard-fails it!
+        (hdir / "task.md").write_text(blocked_task, encoding="utf-8")
+        (hdir / "verification.md").write_text(
+            "# Hygiene 验收\n\n> **验收结论状态**：`阻塞`\n\n"
+            "## AC 与反例检查\n\n"
+            "| 验收项 / 反例 | 角色 | 实际命令或操作 | 状态 | 真实输出与证据 |\n"
+            "| --- | --- | --- | --- | --- |\n"
+            "| AC-03..01 | 独立验收 | 草稿笔误 | 阻塞 | 未执行 |\n"
+            "| AC-01 | 独立验收 | 人工核对界面 | 通过 | exit=0，看起来没问题 |\n"
+            "| AC-02 | 独立验收 | `python3 app.py` | 通过 | exit=0，实测：ok |\n\n"
+            "## 旧基线\n\n"
+            "| 验收项 / 反例 | 角色 | 实际命令或操作 | 状态 | 真实输出与证据 |\n"
+            "| --- | --- | --- | --- | --- |\n"
+            "| AC-02 | 独立验收 | `python3 app.py` | 通过 | exit=0，实测：ok |\n",
+            encoding="utf-8",
+        )
+        cs_draft = _run_cli("--check-scope", "--feature-dir", str(hdir))
+        self.assertEqual(cs_draft.returncode, 0, cs_draft.stderr)
+        draft_warns = json.loads(cs_draft.stdout)["warnings"]
+        self.assertIn("task_dependency_inversion:T4:T3", draft_warns)
+        self.assertIn("verification_duplicate_ac_row:AC-02", draft_warns)
+        self.assertIn("verification_evidence_format_risk:AC-01", draft_warns)
+
+        # 2d. P2: Dependency regex handles no-space `[依赖T3]` and ignores negated `[不依赖 T3]`
+        (hdir / "verification.md").unlink()
+        (hdir / "task.md").write_text(
+            blocked_task.replace("- [x] T4 [依赖 T3]", "- [x] T4 [依赖T3]"),
+            encoding="utf-8",
+        )
+        cs_nospace = _run_cli("--check-scope", "--feature-dir", str(hdir))
+        self.assertEqual(cs_nospace.returncode, 0, cs_nospace.stderr)
+        self.assertIn("task_dependency_inversion:T4:T3", json.loads(cs_nospace.stdout).get("warnings", []))
+
+        (hdir / "task.md").write_text(
+            blocked_task.replace("- [x] T4 [依赖 T3]", "- [x] T4 [不依赖 T3]"),
+            encoding="utf-8",
+        )
+        cs_neg = _run_cli("--check-scope", "--feature-dir", str(hdir))
+        self.assertEqual(cs_neg.returncode, 0, cs_neg.stderr)
+        self.assertNotIn("warnings", json.loads(cs_neg.stdout))
+
+        (hdir / "task.md").write_text(
+            blocked_task.replace("- [x] T4 [依赖 T3]", "- [x] T4 [依赖T1，不依赖T3]"),
+            encoding="utf-8",
+        )
+        cs_mixed = _run_cli("--check-scope", "--feature-dir", str(hdir))
+        self.assertEqual(cs_mixed.returncode, 0, cs_mixed.stderr)
+        self.assertNotIn("warnings", json.loads(cs_mixed.stdout))
+
+        # 2e. Legacy pre-3.4 feature (no scope-v1) and verified state suppress verification_evidence_format_risk
+        (hdir / "verification.md").write_text(
+            "# Hygiene 验收\n\n> **验收结论状态**：`通过`\n\n## AC 检查\n\n"
+            "| 验收项 / 反例 | 角色 | 实际命令或操作 | 状态 | 真实输出与证据 |\n"
+            "| --- | --- | --- | --- | --- |\n"
+            "| AC-01 | 独立验收 | 人工核对界面 | 通过 | exit=0，看起来没问题 |\n",
+            encoding="utf-8",
+        )
+        (hdir / "task.md").write_text(
+            blocked_task.replace(f" <!-- scope-v1={h_sha} -->", "").replace("- [x] T4 [依赖 T3]", "- [ ] T4 [依赖 T3]"),
+            encoding="utf-8",
+        )
+        cs_legacy = _run_cli("--check-scope", "--feature-dir", str(hdir))
+        self.assertEqual(cs_legacy.returncode, 0, cs_legacy.stderr)
+        self.assertNotIn("warnings", json.loads(cs_legacy.stdout))
+
+        (hdir / "task.md").write_text(
+            blocked_task.replace("`blocked`", "`verified`").replace("- [ ] T", "- [x] T"),
+            encoding="utf-8",
+        )
+        cs_ver_state = _run_cli("--check-scope", "--feature-dir", str(hdir))
+        self.assertEqual(cs_ver_state.returncode, 0, cs_ver_state.stderr)
+        self.assertNotIn("warnings", json.loads(cs_ver_state.stdout))
+
+        # 3. Verified phase rejects duplicate status header, missing status header (keeps original error),
+        #    invalid AC range, and duplicate passing AC tables, while allowing clean single table
+        checklist = (
+            '\n## 交付清单\n\n```json\n'
+            f'{{"files": {{"app.py": "{app_sha}"}}, "env": []}}\n'
+            '```\n'
+        )
+        ver_task = (
+            f"# Hygiene Check\n\n> **阶段状态**：`verified`\n"
+            f"> **批准记录**：2026-12-16 已批 <!-- scope-v1={h_sha} -->\n\n"
+            "## 目标、AC 与文档\n见 [spec.md](spec.md) 与 [verification.md](verification.md)。\n\n"
+            "## 任务进度\n"
+            "- [x] T1 [AC-01]：实现 A\n- [x] T2 [AC-02]：实现 B\n"
+            "- [x] T3 [依赖 T1] [AC-03]：真实联调\n- [x] T4 [依赖 T3] [AC-02]：封装\n"
+            "- [x] T5 [依赖 T1、T2] [AC-01..03]：独立验收\n\n"
+            "## 验证摘要与阻塞\n\n| 检查范围 | 状态 | 证据 |\n| --- | --- | --- |\n"
+            f"| Feature Map | 通过 | `{idx}` `{ent}` |\n| AC-01..03 | 通过 | 见 `verification.md` |\n\n"
+            "- **当前阻塞**：无\n" + checklist
+        )
+        (hdir / "task.md").write_text(ver_task, encoding="utf-8")
+
+        pass_table = (
+            "| 验收项 / 反例 | 角色 | 实际命令或操作 | 状态 | 真实输出与证据 |\n"
+            "| --- | --- | --- | --- | --- |\n"
+            "| AC-01 | 独立验收 | `python3 app.py` | 通过 | exit=0，实测：ok |\n"
+            "| AC-02 | 独立验收 | `python3 app.py` | 通过 | exit=0，实测：ok |\n"
+            "| AC-03 | 独立验收 | `python3 app.py` | 通过 | exit=0，实测：ok |\n"
+            "| 反例：失败探针 | 独立验收 | `python3 app.py` | 通过 | exit=0，实测：ok |\n"
+        )
+        # 3a. P3: Missing status header keeps verification_not_passed:missing (not duplicate_verification_status_header)
+        (hdir / "verification.md").write_text(
+            "# Hygiene 验收\n\n## AC 检查\n\n" + pass_table,
+            encoding="utf-8",
+        )
+        r_miss_hdr = _run_cli("--feature-dir", str(hdir), "--phase", "verified")
+        self.assertEqual(r_miss_hdr.returncode, 2)
+        self.assertEqual(json.loads(r_miss_hdr.stderr)["error"], "verification_not_passed:missing")
+
+        # 3b. Invalid AC range in verified phase still fails strictly with invalid_ac_range
+        (hdir / "verification.md").write_text(
+            "# Hygiene 验收\n\n> **验收结论状态**：`通过`\n\n## AC 检查\n\n"
+            + pass_table.replace("| AC-03 |", "| AC-03..01 |"),
+            encoding="utf-8",
+        )
+        r_bad_rng = _run_cli("--feature-dir", str(hdir), "--phase", "verified")
+        self.assertEqual(r_bad_rng.returncode, 2)
+        self.assertIn("invalid_ac_range:AC-03..01", json.loads(r_bad_rng.stderr)["error"])
+
+        # 3c. Duplicate status header -> rejected
+        (hdir / "verification.md").write_text(
+            "# Hygiene 验收\n\n> **验收结论状态**：`通过`\n\n## AC 检查\n\n"
+            + pass_table
+            + "\n## 历史验收\n\n> **验收结论状态**：`阻塞`\n",
+            encoding="utf-8",
+        )
+        r_dup_hdr = _run_cli("--feature-dir", str(hdir), "--phase", "verified")
+        self.assertEqual(r_dup_hdr.returncode, 2)
+        self.assertEqual(json.loads(r_dup_hdr.stderr)["error"], "duplicate_verification_status_header")
+
+        # 3d. Single status header, but duplicate passing AC rows (appended old baseline table) -> rejected
+        (hdir / "verification.md").write_text(
+            "# Hygiene 验收\n\n> **验收结论状态**：`通过`\n\n## AC 检查\n\n"
+            + pass_table
+            + "\n## 历史验收\n\n"
+            + pass_table,
+            encoding="utf-8",
+        )
+        r_dup_ac = _run_cli("--feature-dir", str(hdir), "--phase", "verified")
+        self.assertEqual(r_dup_ac.returncode, 2)
+        self.assertEqual(json.loads(r_dup_ac.stderr)["error"], "duplicate_verification_ac_row:AC-01,AC-02,AC-03")
+
+        # 3e0. Same-table multi-subrow breakdown for one AC (e.g. AC-03 macOS + AC-03 Linux) -> MUST pass both scope and verified!
+        subrow_table = (
+            "| 验收项 / 反例 | 角色 | 实际命令或操作 | 状态 | 真实输出与证据 |\n"
+            "| --- | --- | --- | --- | --- |\n"
+            "| AC-01 工程 | 独立验收 | `python3 app.py` | 通过 | exit=0，实测：ok |\n"
+            "| AC-01 回归 | 独立验收 | `python3 app.py` | 通过 | exit=0，实测：ok |\n"
+            "| AC-02 | 独立验收 | `python3 app.py` | 通过 | exit=0，实测：ok |\n"
+            "| AC-03 macOS | 独立验收 | `python3 app.py` | 通过 | exit=0，实测：ok |\n"
+            "| AC-03 Linux | 独立验收 | `python3 app.py` | 通过 | exit=0，实测：ok |\n"
+            "| 反例：失败探针 | 独立验收 | `python3 app.py` | 通过 | exit=0，实测：ok |\n"
+        )
+        (hdir / "verification.md").write_text(
+            "# Hygiene 验收\n\n> **验收结论状态**：`通过`\n\n## AC 检查\n\n" + subrow_table,
+            encoding="utf-8",
+        )
+        cs_subrow = _run_cli("--check-scope", "--feature-dir", str(hdir))
+        self.assertEqual(cs_subrow.returncode, 0, cs_subrow.stderr)
+        self.assertNotIn("warnings", json.loads(cs_subrow.stdout))
+        r_subrow = _run_cli("--feature-dir", str(hdir), "--phase", "verified")
+        self.assertEqual(r_subrow.returncode, 0, r_subrow.stderr)
+
+        # 3e. Single status header with clean single table -> passes
+        (hdir / "verification.md").write_text(
+            "# Hygiene 验收\n\n> **验收结论状态**：`通过`\n\n## AC 检查\n\n" + pass_table,
+            encoding="utf-8",
+        )
+        r_ok = _run_cli("--feature-dir", str(hdir), "--phase", "verified", "--receipt")
+        self.assertEqual(r_ok.returncode, 0, r_ok.stderr)
+
 class VerifyFeatureWriteBoundaryTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -1828,6 +2119,28 @@ class VerifyFeatureWriteBoundaryTests(unittest.TestCase):
             json.loads(c_nosince.stderr.strip())["violations"],
             ["目录/中文模块.py"],
         )
+
+    def test_write_snapshot_emits_deterministic_workspace_fingerprint(self):
+        snap_a = self.base / "fp_a.json"
+        snap_b = self.base / "fp_b.json"
+        ra = _run_cli("--write-snapshot", str(snap_a), "--repo-root", str(self.repo))
+        rb = _run_cli("--write-snapshot", str(snap_b), "--repo-root", str(self.repo))
+        self.assertEqual(ra.returncode, 0, ra.stderr)
+        self.assertEqual(rb.returncode, 0, rb.stderr)
+        da, db = json.loads(ra.stdout), json.loads(rb.stdout)
+        self.assertRegex(da["head"], r"^[0-9a-f]{40}$")
+        self.assertRegex(da["workspace_fingerprint"], r"^[0-9a-f]{64}$")
+        self.assertEqual(da["workspace_fingerprint"], db["workspace_fingerprint"])
+        self.assertEqual(json.loads(snap_a.read_text("utf-8"))["workspace_fingerprint"], da["workspace_fingerprint"])
+
+        # Editing a working-tree file changes workspace_fingerprint deterministically
+        (self.repo / "src/keep_dirty.py").write_text("x = 99\n", encoding="utf-8")
+        snap_c = self.base / "fp_c.json"
+        rc = _run_cli("--write-snapshot", str(snap_c), "--repo-root", str(self.repo))
+        self.assertEqual(rc.returncode, 0, rc.stderr)
+        dc = json.loads(rc.stdout)
+        self.assertEqual(dc["head"], da["head"])
+        self.assertNotEqual(dc["workspace_fingerprint"], da["workspace_fingerprint"])
 
 
 if __name__ == "__main__":

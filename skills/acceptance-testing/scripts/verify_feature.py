@@ -357,6 +357,117 @@ def _utbls(s2):
  tb = [t for t in _tables(s2) if not (t[0] and re.fullmatch(r"AC", _pln(t[0][0]), re.I))]
  return [t for t in tb if t[0] and re.search(r"单元|任务|\bunit\b", t[0][0], re.I)] or tb
 
+def _safe_ac_refs(text):
+ try:
+  return expand_ac_refs(text)
+ except GateViolation:
+  return []
+
+def _verif_tables(vc, *, strict=True):
+ fn = expand_ac_refs if strict else _safe_ac_refs
+ cands = [(hdr, rows, sis[0], any(fn(r[0]) or ("反例" in r[0]) for r in rows if r)) for hdr, rows in _tables(vc) if len(hdr) >= 3 and rows and re.search(r"检查|验收|编号|\bAC\b", _pln(hdr[0]), re.I) and len(sis := [i for i, h in enumerate(hdr) if i > 0 and re.search(r"^(?:验收)?(?:结果|状态|结论)$", _pln(h))]) == 1]
+ return cands, [c for c in cands if c[3]] or cands
+
+def _verif_cols(hdr, si):
+ excl = {i for i, h in enumerate(hdr) if i not in (0, si) and re.search(r"角色|层级|场景|预期|期望|expected", _pln(h), re.I)}
+ ai = next((i for i, h in enumerate(hdr) if i not in (0, si) and re.search(r"动作|命令|操作|探针|方式|检查", _pln(h), re.I)), next((i for i in range(1, len(hdr)) if i != si and i not in excl), None))
+ return ai, [i for i in range(1, len(hdr)) if i not in (0, si, ai) and i not in excl]
+
+def _verif_ac_dups(vc, *, strict=True):
+ fn = expand_ac_refs if strict else _safe_ac_refs
+ _, act_cands = _verif_tables(vc, strict=strict)
+ seen, dups = set(), []
+ for _, rows, _, _ in act_cands:
+  tbl_acs = []
+  for r in rows:
+   if r and not _pce(r[0]):
+    for a in fn(r[0]):
+     if a not in tbl_acs:
+      tbl_acs.append(a)
+  for a in tbl_acs:
+   if a in seen and a not in dups:
+    dups.append(a)
+  seen.update(tbl_acs)
+ return dups
+
+DEP_CLAUSE_RE = re.compile(r"(无需|不需|不再|[不无非未没])?依赖(.*?)(?=(?:无需|不需|不再|[不无非未没])?依赖|[\]）)；;。]|$)")
+DEP_RNG_RE = re.compile(r"(?<![A-Za-z0-9_-])T-?(\d+)\s*(?:\.{2,3}|[-–—~～])\s*(?:T-?)?(\d+)(?![A-Za-z0-9_])")
+DEP_SNG_RE = re.compile(r"(?<![A-Za-z0-9_-])T-?(\d+)(?![A-Za-z0-9_])")
+
+def _dep_inversions(cl):
+ items, deps = {}, {}
+ for ln in cl.splitlines():
+  if m := TI_RE.match(ln):
+   mk, rest = m[1], (m[2] or "").strip()
+   idm = SNG_RE.search(strip_code_and_comments(DEP_RE.sub(" ", rest), strip_inline_code=True)) or (SNG_RE.fullmatch(lt[1].strip()) if (lt := re.match(r"^`([^`\n]+)`", rest)) else None)
+   if not idm:
+    continue
+   tid = f"T{int(idm[1])}"
+   items[tid] = mk != " "
+   ds = set()
+   for dm in DEP_RE.finditer(rest):
+    for cm in DEP_CLAUSE_RE.finditer(dm[0]):
+     if cm[1]:
+      continue
+     def _er(rm):
+      s, e = int(rm[1]), int(rm[2])
+      if s <= e and (e - s) <= 1000:
+       ds.update(f"T{k}" for k in range(s, e + 1))
+      return " "
+     ds.update(f"T{int(sm[1])}" for sm in DEP_SNG_RE.finditer(DEP_RNG_RE.sub(_er, cm[2])))
+   ds.discard(tid)
+   deps[tid] = sorted(ds, key=lambda x: int(x[1:]))
+ return [f"task_dependency_inversion:{t}:{d}" for t, done in items.items() if done for d in deps.get(t, []) if d in items and not items[d]]
+
+def _verif_ev_risks(vc, decls):
+ _, act_cands = _verif_tables(vc, strict=False)
+ exs = {k: (m[1] if (m := re.search(r"\bexpected_exit=(-?\d+)\b", v)) else "0") for k, v in decls.items()}
+ risks = []
+ for hdr, rows, si, _ in act_cands:
+  ai, evi = _verif_cols(hdr, si)
+  for r in rows:
+   if len(r) != len(hdr) or _cst(r[si]) != "通过":
+    continue
+   ulb, rf, ce = _unq(r[0]), _safe_ac_refs(r[0]), _pce(r[0])
+   if not (ce or (rf and set(rf) <= set(decls))):
+    continue
+   a_v = r[ai].strip() if ai is not None else ""
+   inl = not evi
+   ev_s = a_v if inl else " ； ".join(r[i].strip() for i in evi if r[i].strip())
+   mc = re.search(r"\bexpected_exit=(-?\d+)\b", r[0] + " " + ev_s) if ce else None
+   ok = (bool(_unq(ev_s)) if inl else (bool(_unq(a_v)) and bool(_unq(ev_s)))) and not MISS_RE.search(ev_s) and _obs_ok(ev_s if inl else a_v, None if inl else ev_s, ({mc[1]} if mc else None) if ce else {exs[a] for a in rf})
+   if not ok:
+    for tag in ([ulb] if ce else rf):
+     if tag not in risks:
+      risks.append(tag)
+ return risks
+
+def _hygiene_warnings(fd, cl, decls=None, *, v34=True, state=None):
+ warns = _dep_inversions(cl)
+ vp = fd / VER
+ if not (vp.is_file() and not vp.is_symlink()):
+  return warns
+ try:
+  _, vc, _ = _read_md(vp, VER)
+ except GateViolation:
+  return warns
+ if len(_bq("(?:验收)?结论状态", vc)) > 1:
+  warns.append("verification_duplicate_status_header")
+ if dups := _verif_ac_dups(vc, strict=False):
+  warns.append(f"verification_duplicate_ac_row:{','.join(dups[:5])}")
+ if decls and v34 and state != "verified":
+  vis_feature = True
+  try:
+   vtbls = _tables(_sec(r"^[ \t]*##[ \t]+验证摘要与阻塞[ \t]*$", cl, "missing_verification_section"))
+   fm_rows = [r for r in (vtbls[0][1] if vtbls else []) if r and _unq(r[0]) == "Feature Map"]
+   if fm_rows and all(len(r) >= 2 and _unq(r[1]).startswith("不适用（") for r in fm_rows):
+    vis_feature = False
+  except GateViolation:
+   pass
+  if vis_feature and (risks := _verif_ev_risks(vc, decls)):
+   warns.append(f"verification_evidence_format_risk:{','.join(risks[:5])}")
+ return warns
+
 def check_unit_and_ac_coverage(phase, decls, utbls, trows, rep, *, feature_dir, root, fbase, complex_mode, visible_map, enforce_v34, has_units=True):
  if not enforce_v34:
   return
@@ -414,9 +525,8 @@ def check_unit_and_ac_coverage(phase, decls, utbls, trows, rep, *, feature_dir, 
     _cr(sc, "", _cst(st_c), ev_c.strip(), True)
   _req(not (uv := sorted(ds - cov)), f"unverified_ac:{','.join(uv)}")
   return
- cands = [(hdr, rows, sis[0], any(expand_ac_refs(r[0]) or ("反例" in r[0]) for r in rows if r)) for hdr, rows in _tables(rep) if len(hdr) >= 3 and rows and re.search(r"检查|验收|编号|\bAC\b", _pln(hdr[0]), re.I) and len(sis := [i for i, h in enumerate(hdr) if i > 0 and re.search(r"^(?:验收)?(?:结果|状态|结论)$", _pln(h))]) == 1]
+ cands, act_cands = _verif_tables(rep)
  _req(bool(cands), "missing_verification_detail_table")
- act_cands = [c for c in cands if c[3]] or cands
  for c in cands:
   hdr, rows, si, _ = c
   if c not in act_cands:
@@ -425,15 +535,14 @@ def check_unit_and_ac_coverage(phase, decls, utbls, trows, rep, *, feature_dir, 
     _req(bool(VST_RE.match(st := _cst(r[si]))), f"invalid_table_status:{st}")
     _req(st == "通过" or st.startswith("不适用（"), f"verification_detail_not_passed:{_unq(r[0])}:{st}")
    continue
-  excl = {i for i, h in enumerate(hdr) if i not in (0, si) and re.search(r"角色|层级|场景|预期|期望|expected", _pln(h), re.I)}
-  ai = next((i for i, h in enumerate(hdr) if i not in (0, si) and re.search(r"动作|命令|操作|探针|方式|检查", _pln(h), re.I)), next((i for i in range(1, len(hdr)) if i != si and i not in excl), None))
-  evi = [i for i in range(1, len(hdr)) if i not in (0, si, ai) and i not in excl]
+  ai, evi = _verif_cols(hdr, si)
   for r in rows:
    _req(len(r) == len(hdr), "invalid_verification_detail_row")
    st, a_v = _cst(r[si]), r[ai].strip() if ai is not None else ""
    _cr(r[0], "", st, a_v, True, chk_st=True) if not evi else _cr(r[0], a_v, st, " ； ".join(r[i].strip() for i in evi if r[i].strip()), False)
  for a, sts in rst.items():
   _req(len(sts) == 1, f"verification_detail_conflict:{a}")
+ _req(not (dups := _verif_ac_dups(rep)), f"duplicate_verification_ac_row:{','.join(dups)}")
  _req(not (uv := sorted(ds - cov)), f"unverified_ac:{','.join(uv)}")
  for sc, st_c, *_ in trows:
   if _unq(sc) != "Feature Map" and not _pce(sc):
@@ -701,11 +810,13 @@ def verify_feature_dir(fd, phase="verified", *, archive=False, receipt=False, sc
   base = {"ok": True, "mode": "check-scope", "complex": cpx, "stage_state": state}
   if state == "pending_req_approval" and cpx and not has_u:
    return {**base, "scope_sha256": None, "approval_scope_v1": None, "scope_matches_approval": None}
-  digs, _ = _scope_info("complex" if cpx else "regular", extract_scope_section(raw_sp if cpx else raw, complex_mode=cpx))
+  digs, dmap_sc = _scope_info("complex" if cpx else "regular", extract_scope_section(raw_sp if cpx else raw, complex_mode=cpx))
   ap_sha = _chk_ap_tok(s_toks, digs, ap[0], ap_raw, fd, False)
   res = {**base, "scope_sha256": digs[0], "ac_sha256": digs[1], "prose_sha256": digs[2], "approval_scope_v1": ap_sha, "scope_matches_approval": True if ap_sha else None}
   if (pg := _prev_gate(fd / REC)) is not None:
    res["delta"] = _delta_diff(pg, digs)
+  if ws := _hygiene_warnings(fd, cl, dmap_sc, v34=bool(s_toks), state=state):
+   res["warnings"] = ws
   return res
  v34 = (not archive) and (phase == "spec-gate" or receipt or bool(s_toks))
  _req(phase != "spec-gate" or "待确认" in ap[0], "invalid_approval_record:missing_pending")
@@ -751,6 +862,7 @@ def verify_feature_dir(fd, phase="verified", *, archive=False, receipt=False, sc
   body, utbls, raw_sp, has_u = _val_spec(sp, state, tids, inp)
   if phase == "verified":
    _, vc, _ = _read_md(fd / VER, VER, cb_err="verification_checkbox_forbidden", inp=inp)
+   _req(len(_bq("(?:验收)?结论状态", vc)) <= 1, "duplicate_verification_status_header")
    vst = _bq("(?:验收)?结论状态", _top(vc))
    _req(len(vst) == 1 and _unq(vst[0]) in {"通过", "有条件通过"}, f"verification_not_passed:{_unq(vst[0]) if len(vst) == 1 else 'missing'}")
  vis, dmap = False, None
@@ -947,8 +1059,11 @@ def main(argv=None):
    ge, ff = _git_entries(a.repo_root, sk), _feat_files(a.repo_root, a.feature_dir, sk)
    a.write_snapshot.parent.mkdir(parents=True, exist_ok=True)
    sn = _nfc(str(a.write_snapshot))
-   a.write_snapshot.write_text(_jd({"version": 1, "repo_root": _nfc(str(a.repo_root.resolve())), "feature_dir": _nfc(str(a.feature_dir)) if a.feature_dir else None, "git_entries": ge, "feature_files": ff}, sort_keys=True) + "\n", "utf-8")
-   res = {"ok": True, "mode": "write-snapshot", "snapshot": sn, "git_entry_count": len(ge), "feature_file_count": len(ff)}
+   hp = _git(a.repo_root, "rev-parse", "HEAD", text=True)
+   hd = hp.stdout.strip() if hp.returncode == 0 else None
+   fp = _h256(_jd({"head": hd, "git_entries": ge}, sort_keys=True))
+   a.write_snapshot.write_text(_jd({"version": 1, "repo_root": _nfc(str(a.repo_root.resolve())), "feature_dir": _nfc(str(a.feature_dir)) if a.feature_dir else None, "head": hd, "workspace_fingerprint": fp, "git_entries": ge, "feature_files": ff}, sort_keys=True) + "\n", "utf-8")
+   res = {"ok": True, "mode": "write-snapshot", "snapshot": sn, "head": hd, "workspace_fingerprint": fp, "git_entry_count": len(ge), "feature_file_count": len(ff)}
   elif a.check_writes:
    _req(bool(a.repo_root), "invalid_arguments:repo_root")
    res = check_writes(a.repo_root, a.since, a.feature_dir, a.allow)
