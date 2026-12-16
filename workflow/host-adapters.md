@@ -21,7 +21,7 @@
 
 ## 业务派发与降级路径
 
-具名角色发[派发短卡片](handoff.md#派发短卡片正反例)；无具名子会话传项目根、锁定缓存、`agents/<role>.md`、`skills/<skill>/SKILL.md`、目标 AC 与允许写集，父会话核对子会话身份与输出。审查与最终验收须分别使用未参与起草/实现的全新会话（[Codex 降级](../skills/setup-requirement-workflow/references/codex-adapter.md#无具名选择参数时的业务独立协作) · [规则宿主协作](../skills/setup-requirement-workflow/references/agents-md-adapter.md#非具名独立协作)）；无法获得独立上下文时如实披露并标阻塞。
+具名角色发[派发短卡片](handoff.md#派发短卡片正反例)；无具名子会话传项目根、锁定缓存、`agents/<role>.md`、`skills/<skill>/SKILL.md`、目标 AC 与允许写集，父会话核对子会话身份与输出。复杂事项派发最终验收须同传可取回的批准版 `spec.md` §2 基线（批准提交，或首次未入库/忽略时附批准会话的 §2 原文/完整契约与禁止项）。审查与最终验收须分别使用未参与起草/实现的全新会话（[Codex 降级](../skills/setup-requirement-workflow/references/codex-adapter.md#无具名选择参数时的业务独立协作) · [规则宿主协作](../skills/setup-requirement-workflow/references/agents-md-adapter.md#非具名独立协作)）；无法获得独立上下文时如实披露并标阻塞。
 
 ## 恢复判定与接续
 

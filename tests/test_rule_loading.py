@@ -1,4 +1,4 @@
-"""Structural, topological, tree-purity, and dual-root regression tests for Protocol 5 v3.4.0 rules."""
+"""Structural, topological, tree-purity, and dual-root regression tests for Protocol 5 v3.4.1 rules."""
 
 import importlib.util
 import shutil
@@ -62,19 +62,25 @@ class RuleLoadingTests(unittest.TestCase):
                 )
 
         self.assertEqual(RULES.MAX_PACKAGE_FILES, 48)
-        self.assertEqual(RULES.MAX_PACKAGE_BYTES, 135000)
+        self.assertEqual(RULES.MAX_PACKAGE_BYTES, 200000)
         self.assertEqual(RULES.MAX_RULE_DOC_BYTES, 60000)
+        self.assertEqual(RULES.MAX_ROLE_BYTES, 6000)
         self.assertEqual(RULES.MAX_ENTRY_LINES, 16)
         self.assertEqual(RULES.MAX_ENTRY_BYTES, 2000)
         result = RULES.check(self.root)
         self.assertEqual(result["framework"]["protocol_version"], 5)
-        self.assertEqual(result["framework"]["version"], "3.4.0")
+        self.assertEqual(result["framework"]["version"], "3.4.1")
         self.assertLessEqual(result["entry_lines"], RULES.MAX_ENTRY_LINES)
         self.assertLessEqual(result["entry_bytes"], RULES.MAX_ENTRY_BYTES)
+        self.assertLessEqual(result["max_role_bytes"], RULES.MAX_ROLE_BYTES)
         self.assertEqual(result["package_file_count"], 48)
         self.assertLessEqual(result["package_file_count"], RULES.MAX_PACKAGE_FILES)
-        self.assertLessEqual(result["package_total_bytes"], 132000)
+        self.assertLessEqual(result["package_total_bytes"], RULES.MAX_PACKAGE_BYTES)
         self.assertLessEqual(result["package_doc_bytes"], RULES.MAX_RULE_DOC_BYTES)
+        self.assertEqual(
+            result["package_doc_bytes"] + result["package_script_bytes"],
+            result["package_total_bytes"],
+        )
 
         cache_like = Path(self.scratch.name).resolve() / "cache_only"
         IH.stage_clean_package(self.root, cache_like, include_working_tree=True)
@@ -116,7 +122,7 @@ class RuleLoadingTests(unittest.TestCase):
                 path = self.root / rel
                 original = path.read_text(encoding="utf-8")
                 try:
-                    path.write_text(original.replace("3.4.0", "2.0.0"), encoding="utf-8")
+                    path.write_text(original.replace("3.4.1", "2.0.0"), encoding="utf-8")
                     with self.assertRaisesRegex(AssertionError, "version_mismatch"):
                         RULES.check(self.root)
                 finally:
@@ -148,6 +154,25 @@ class RuleLoadingTests(unittest.TestCase):
                 RULES.check(self.root)
         finally:
             doc_target.write_text(orig_doc, encoding="utf-8")
+
+        role_skill = self.root / "skills/acceptance-testing/SKILL.md"
+        orig_skill = role_skill.read_text(encoding="utf-8")
+        try:
+            role_skill.write_text(orig_skill + "\n" + ("验" * 400), encoding="utf-8")
+            with self.assertRaisesRegex(AssertionError, "role_bytes_exceeded"):
+                RULES.check(self.root)
+        finally:
+            role_skill.write_text(orig_skill, encoding="utf-8")
+
+        py_target = self.root / "skills/acceptance-testing/scripts/verify_feature.py"
+        orig_py = py_target.read_text(encoding="utf-8")
+        try:
+            py_target.write_text(orig_py + "\n# " + ("x" * 6000) + "\n", encoding="utf-8")
+            res_py = RULES.check(self.root)
+            self.assertLessEqual(res_py["package_doc_bytes"], RULES.MAX_RULE_DOC_BYTES)
+            self.assertLessEqual(res_py["max_role_bytes"], RULES.MAX_ROLE_BYTES)
+        finally:
+            py_target.write_text(orig_py, encoding="utf-8")
 
     def test_managed_block_drift_and_tree_purity_enforced(self):
         agents_path = self.root / "AGENTS.md"

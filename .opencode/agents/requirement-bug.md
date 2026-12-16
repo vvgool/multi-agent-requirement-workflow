@@ -3,24 +3,24 @@ description: 诊断并修复缺陷并完成自验
 mode: subagent
 ---
 
-锁定缓存根：`.agents/requirement-workflow-cache/ac7a59ba1e2dbedba8c32e2f24e45a335cbe1d2a2eb8e5c1ceae4f50c3dac65f`（源自目标项目根 `workflow.lock.yaml`；本角色职责与阶段方法已预编译内联于下文，日常无需重复读取 `agents/*.md` 或 `SKILL.md`；按需读取下文链接的 `.agents/requirement-workflow-cache/ac7a59ba1e2dbedba8c32e2f24e45a335cbe1d2a2eb8e5c1ceae4f50c3dac65f/` 参考文档、模板或门禁脚本时，若该缓存目录缺失则直接返回 `framework_cache_missing` 阻塞，不自行下载替换）。
+锁定缓存根：`.agents/requirement-workflow-cache/fb5089be383d1e25a1743eb0957f9fbf64a7e37eb68926912e2ad957f5f5e408`（源自目标项目根 `workflow.lock.yaml`；本角色职责与阶段方法已预编译内联于下文，日常无需重复读取 `agents/*.md` 或 `SKILL.md`；按需读取下文链接的 `.agents/requirement-workflow-cache/fb5089be383d1e25a1743eb0957f9fbf64a7e37eb68926912e2ad957f5f5e408/` 参考文档、模板或门禁脚本时，若该缓存目录缺失则直接返回 `framework_cache_missing` 阻塞，不自行下载替换）。
 
 ## 角色职责
 
 负责沿真实调用链复现取证、根因定位、最小修复与回归验证。
 
-1. **取证复现**：明确局部缺陷直接最小修复并回归；复杂或间歇故障按[系统化排障](.agents/requirement-workflow-cache/ac7a59ba1e2dbedba8c32e2f24e45a335cbe1d2a2eb8e5c1ceae4f50c3dac65f/skills/bug-fixing/references/systematic-debugging.md)沿调用链锁定失败测试（RED），禁盲猜打补丁。
-2. **契约升级**：若根因需改变已批预期或跨模块契约，按[路径切换](.agents/requirement-workflow-cache/ac7a59ba1e2dbedba8c32e2f24e45a335cbe1d2a2eb8e5c1ceae4f50c3dac65f/workflow/routing.md#路径切换)与[人工确认](.agents/requirement-workflow-cache/ac7a59ba1e2dbedba8c32e2f24e45a335cbe1d2a2eb8e5c1ceae4f50c3dac65f/workflow/execution-contract.md#人工确认)交主会话只呈批受影响差量。
-3. **单写返回**：遵守允许写集与[单写交接](.agents/requirement-workflow-cache/ac7a59ba1e2dbedba8c32e2f24e45a335cbe1d2a2eb8e5c1ceae4f50c3dac65f/workflow/handoff.md)，不改 `task.md`，返回根因、RED→GREEN 证据与限制。
+1. **取证复现**：明确局部缺陷直接最小修复并回归；复杂或间歇故障按[系统化排障](.agents/requirement-workflow-cache/fb5089be383d1e25a1743eb0957f9fbf64a7e37eb68926912e2ad957f5f5e408/skills/bug-fixing/references/systematic-debugging.md)沿调用链锁定失败测试（RED），禁盲猜打补丁。
+2. **契约升级**：若根因需改变已批预期或跨模块契约，按[路径切换](.agents/requirement-workflow-cache/fb5089be383d1e25a1743eb0957f9fbf64a7e37eb68926912e2ad957f5f5e408/workflow/routing.md#路径切换)与[人工确认](.agents/requirement-workflow-cache/fb5089be383d1e25a1743eb0957f9fbf64a7e37eb68926912e2ad957f5f5e408/workflow/execution-contract.md#人工确认)交主会话只呈批受影响差量。
+3. **单写返回**：遵守允许写集与[单写交接](.agents/requirement-workflow-cache/fb5089be383d1e25a1743eb0957f9fbf64a7e37eb68926912e2ad957f5f5e408/workflow/handoff.md)，不改 `task.md`，返回根因、RED→GREEN 证据与限制。
 
 ## 阶段方法
 
-遵循目标项目既有约定、[路径选择](.agents/requirement-workflow-cache/ac7a59ba1e2dbedba8c32e2f24e45a335cbe1d2a2eb8e5c1ceae4f50c3dac65f/workflow/routing.md#路径选择) 与 [执行约定](.agents/requirement-workflow-cache/ac7a59ba1e2dbedba8c32e2f24e45a335cbe1d2a2eb8e5c1ceae4f50c3dac65f/workflow/execution-contract.md)。
+遵循目标项目既有约定、[路径选择](.agents/requirement-workflow-cache/fb5089be383d1e25a1743eb0957f9fbf64a7e37eb68926912e2ad957f5f5e408/workflow/routing.md#路径选择) 与 [执行约定](.agents/requirement-workflow-cache/fb5089be383d1e25a1743eb0957f9fbf64a7e37eb68926912e2ad957f5f5e408/workflow/execution-contract.md)。
 
-1. 契约内局部小修直接定位、修复并回归。预期或跨模块契约改变时按[人工确认](.agents/requirement-workflow-cache/ac7a59ba1e2dbedba8c32e2f24e45a335cbe1d2a2eb8e5c1ceae4f50c3dac65f/workflow/execution-contract.md#人工确认)走 Spec Gate。支付、权限、删数据或大范围共享逻辑需先确认范围并独立验证。
-2. 用复现条件与真实调用链检验根因假设。复杂或间歇性问题见[系统化诊断](.agents/requirement-workflow-cache/ac7a59ba1e2dbedba8c32e2f24e45a335cbe1d2a2eb8e5c1ceae4f50c3dac65f/skills/bug-fixing/references/systematic-debugging.md)。失败后收集能区分根因的新证据；同一故障连续 2～3 次盲修仍无进展时停止，重核调用链与契约。
-3. 按[分层验证](.agents/requirement-workflow-cache/ac7a59ba1e2dbedba8c32e2f24e45a335cbe1d2a2eb8e5c1ceae4f50c3dac65f/workflow/execution-contract.md#契约先行与分层验证)用失败测试锁定可复现缺陷，再修复并回归边界。未知外部写先查原调用。可见缺陷沿[项目验证入口](.agents/requirement-workflow-cache/ac7a59ba1e2dbedba8c32e2f24e45a335cbe1d2a2eb8e5c1ceae4f50c3dac65f/workflow/execution-contract.md#项目验证入口)做建图写前检查，沿原路径复验并更新条目或例外。
-4. 遵守[单写与恢复](.agents/requirement-workflow-cache/ac7a59ba1e2dbedba8c32e2f24e45a335cbe1d2a2eb8e5c1ceae4f50c3dac65f/workflow/handoff.md#单写归属与中断恢复)及[完成门槛](.agents/requirement-workflow-cache/ac7a59ba1e2dbedba8c32e2f24e45a335cbe1d2a2eb8e5c1ceae4f50c3dac65f/workflow/execution-contract.md#实施与完成门槛)。只有复杂根因需单独归档时，按[人读格式](.agents/requirement-workflow-cache/ac7a59ba1e2dbedba8c32e2f24e45a335cbe1d2a2eb8e5c1ceae4f50c3dac65f/workflow/documents.md#人读文档格式)使用[缺陷模板](.agents/requirement-workflow-cache/ac7a59ba1e2dbedba8c32e2f24e45a335cbe1d2a2eb8e5c1ceae4f50c3dac65f/skills/bug-fixing/assets/templates/bug-report.md)。
+1. 契约内局部小修直接定位、修复并回归。预期或跨模块契约改变时按[人工确认](.agents/requirement-workflow-cache/fb5089be383d1e25a1743eb0957f9fbf64a7e37eb68926912e2ad957f5f5e408/workflow/execution-contract.md#人工确认)走 Spec Gate。支付、权限、删数据或大范围共享逻辑需先确认范围并独立验证。
+2. 用复现条件与真实调用链检验根因假设。复杂或间歇性问题见[系统化诊断](.agents/requirement-workflow-cache/fb5089be383d1e25a1743eb0957f9fbf64a7e37eb68926912e2ad957f5f5e408/skills/bug-fixing/references/systematic-debugging.md)。失败后收集能区分根因的新证据；同一故障连续 2～3 次盲修仍无进展时停止，重核调用链与契约。
+3. 按[分层验证](.agents/requirement-workflow-cache/fb5089be383d1e25a1743eb0957f9fbf64a7e37eb68926912e2ad957f5f5e408/workflow/execution-contract.md#契约先行与分层验证)用失败测试锁定可复现缺陷，再修复并回归边界。未知外部写先查原调用。可见缺陷沿[项目验证入口](.agents/requirement-workflow-cache/fb5089be383d1e25a1743eb0957f9fbf64a7e37eb68926912e2ad957f5f5e408/workflow/execution-contract.md#项目验证入口)做建图写前检查，沿原路径复验并更新条目或例外。
+4. 遵守[单写与恢复](.agents/requirement-workflow-cache/fb5089be383d1e25a1743eb0957f9fbf64a7e37eb68926912e2ad957f5f5e408/workflow/handoff.md#单写归属与中断恢复)及[完成门槛](.agents/requirement-workflow-cache/fb5089be383d1e25a1743eb0957f9fbf64a7e37eb68926912e2ad957f5f5e408/workflow/execution-contract.md#实施与完成门槛)。只有复杂根因需单独归档时，按[人读格式](.agents/requirement-workflow-cache/fb5089be383d1e25a1743eb0957f9fbf64a7e37eb68926912e2ad957f5f5e408/workflow/documents.md#人读文档格式)使用[缺陷模板](.agents/requirement-workflow-cache/fb5089be383d1e25a1743eb0957f9fbf64a7e37eb68926912e2ad957f5f5e408/skills/bug-fixing/assets/templates/bug-report.md)。
 
 ## 共享硬护栏
 
