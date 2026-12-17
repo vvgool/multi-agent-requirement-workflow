@@ -140,7 +140,85 @@ class VerifyFeatureGateTests(unittest.TestCase):
         template = (ROOT / "templates/task.md").read_text().split("## 验证摘要与阻塞", 1)[1]
         tables = mod._tables(mod.strip_code_and_comments(template))
         self.assertEqual(len(tables), 1)
-        self.assertEqual(len(tables[0][1]), 2)
+        self.assertEqual(len(tables[0][1]), 3)
+        self.assertTrue(mod._pce(tables[0][1][-1][0]))
+
+    def test_verified_receipt_compares_approved_result_and_requires_counterexample(self):
+        root, feature = self.base.parent, self.base / "receipt"
+        feature.mkdir()
+        task, receipt = feature / "task.md", feature / "delivery-receipt.json"
+        index = root / "verification/features/README.md"
+        index.parent.mkdir(parents=True)
+        index.write_text("[收据](receipt.md)\n")
+        index.with_name("receipt.md").write_text("# 收据\n运行 `python3 receipt.py 2`\n")
+        script = root / "receipt.py"
+        script.write_text("import sys\nn=int(sys.argv[1])\nif n<=0: print('invalid'); sys.exit(2)\nprint(n*9, '元')\n")
+        manifest = {"files": {"receipt.py": hashlib.sha256(script.read_bytes()).hexdigest()}, "env": []}
+        goal = "- AC-01 单价 9 元，数量 2，收据应显示 18 元。"
+        def visible(body):
+            return body.replace("不适用（内部检查器回归） | 结构测试", "通过 | `verification/features/README.md` `verification/features/receipt.md`")
+        task.write_text(visible(_valid_regular_task(ac_line=goal)).replace("Feature Map | 通过", "Feature Map | 未执行"))
+        args = ("--feature-dir", str(feature), "--phase")
+        scope = json.loads(_run_cli(*args, "spec-gate").stdout)["scope_sha256"]
+        def probe(n):
+            run = subprocess.run([sys.executable, script.name, str(n)], cwd=root, capture_output=True, text=True)
+            return f"`python3 receipt.py {n}`，exit={run.returncode}，实测：{run.stdout.strip()}"
+        normal, negative = probe(2), probe(0)
+        self.assertEqual(normal, "`python3 receipt.py 2`，exit=0，实测：18 元")
+        self.assertEqual(negative, "`python3 receipt.py 0`，exit=2，实测：invalid")
+        row = f"| 反例 | 通过 | {negative} |"
+        valid = visible(_valid_regular_task(
+            state="verified", approval=f"已批 <!-- scope-v1={scope} -->", tasks="- [x] T1：验收",
+            ac_line=goal, include_confirm_section=False, table_rows=f"| AC-01 | 通过 | {normal} |\n{row}",
+        ))
+        valid += "\n## 交付清单\n\n```json\n" + json.dumps(manifest) + "\n```\n"
+        def issue(body):
+            task.write_text(body)
+            return _run_cli(*args, "verified", "--receipt")
+        first = issue(valid.replace(row + "\n", ""))
+        self.assertEqual(first.returncode, 2, first.stdout)
+        self.assertEqual(json.loads(first.stderr)["error"], "missing_counterexample")
+        self.assertFalse(receipt.exists())
+        for value in ("18 元", "18.00元", "total=18 元"):
+            ok = issue(valid.replace("实测：18 元", "实测：" + value))
+            self.assertEqual(ok.returncode, 0, ok.stderr)
+        saved = receipt.read_bytes(), receipt.stat().st_mtime_ns
+        for bad in (
+            *(valid.replace("实测：18 元", "实测：" + v) for v in (
+                "20 元", "18 美元", "18", "total=20 元", "ok", "18 元，实测：20 元", "20 元，预期：18 元")),
+            valid.replace(row + "\n", ""), valid.replace("反例 | 通过", "反例 | 不适用（跳过）"),
+            valid.replace("反例 |", "无需反例 |"), valid.replace("反例 |", "AC-01（含反例） |"),
+            valid.replace(negative, normal), valid.replace(negative, "未运行"),
+            valid.replace(negative, normal.replace("，", "；").replace("18 元", "18.00元")),
+            valid.replace(negative, normal.replace("python3 ", "python3   ")),
+            valid.replace(negative, normal.replace("receipt.py", "'receipt.py'")),
+            valid.replace("| AC-01 | 通过", "| AC-01 | 不适用（跳过）"),
+        ):
+            with self.subTest(rows=bad.split("证据 |")[1].split("Feature Map")[0]):
+                denied = issue(bad)
+                self.assertEqual(denied.returncode, 2, denied.stdout)
+                self.assertEqual((receipt.read_bytes(), receipt.stat().st_mtime_ns), saved)
+
+    def test_approved_result_literals_distinguish_inputs_and_exclusions(self):
+        gate = _load_verify_module()
+        for goal, actual, wrong in (
+            ("2 件应显示 `18 元`（expected_exit=0）。", "18.00元", "20 元"),
+            ("单价 9 元，合计为 18 元.", "18 元", "9 元"),
+            ("| AC-01 | 原输出 400 | 返回 200 |", "status=200", "400"),
+            ("应显示 1,800 元。", "1800 元", "1"),
+            ("耗时预期值为 1250 ms", "1,250 ms", "1,250 s"),
+            ("必须输出“00005”", "「00005」", "5"),
+        ):
+            with self.subTest(goal=goal):
+                def compare(value):
+                    gate._check_results({"AC-01": goal}, ["AC-01"], gate._observations("exit=0，实测：" + value), {})
+                compare(actual)
+                with self.assertRaisesRegex(gate.GateViolation, "ac_result_mismatch:AC-01"):
+                    compare(wrong)
+        for goal in ("单价 9 元，数量 2", "不得显示 18 元", "不允许返回 200", "不应返回状态码 400",
+                     "若显示 18 元，保持原样", "输出不超过 3 个", "输出 2 至 4 项", "输出 18 元，或输出 20 元"):
+            with self.subTest(goal=goal):
+                self.assertIsNone(gate._approved_result(goal))
 
     def test_verified_receipt_binds_exact_inputs_and_leaves_read_only_checks_untouched(self):
         root = self.base.parent
@@ -158,7 +236,7 @@ class VerifyFeatureGateTests(unittest.TestCase):
             approval=f"2026-12-14 已批 <!-- scope-v1={scope_sha} -->",
             tasks="- [x] T1：导出",
             include_confirm_section=False,
-            table_rows="| AC-01 | 通过 | `make export`，exit=0，实测 header |",
+            table_rows="| AC-01 | 通过 | `make export`，exit=0，实测 header |\n| 反例 | 通过 | 空行未导出 |",
         )
         artifact = root / "export.bin"
         artifact.write_bytes(b"exported\x00\xff")
@@ -1124,7 +1202,8 @@ class VerifyFeatureGateTests(unittest.TestCase):
             "## 验证摘要与阻塞\n\n| 检查范围 | 状态 | 证据 |\n| --- | --- | --- |\n"
             "| Feature Map | 不适用（单测夹具） | 夹具 |\n"
             "| AC-01 | 通过 | `python3 receipt.py 2`，exit=0，实测：18 元 |\n"
-            "| AC-02 | 通过 | `python3 receipt.py 0`，exit=2，实测：invalid |\n\n"
+            "| AC-02 | 通过 | `python3 receipt.py 0`，exit=2，实测：invalid |\n"
+            "| 反例 | 通过 | `python3 receipt.py -1`，exit=2，实测：invalid |\n\n"
             "- **当前阻塞**：无\n" + checklist
         )
         (reg_dir / "task.md").write_text(delivered_base, encoding="utf-8")
@@ -1200,6 +1279,7 @@ class VerifyFeatureGateTests(unittest.TestCase):
         # Clean authorized Δ [AC-01] passes and updates receipt
         clean_d1 = (
             delivered_base.replace("单价 9 元买 2 件 | 显示 18 元", "单价 12 元买 2 件 | 显示 24 元")
+            .replace("实测：18 元", "实测：24 元")
             .replace(f"<!-- scope-v1={sha_base} -->", f"；Δ [AC-01] 2026-12-15 用户同意调价为 12 元 <!-- scope-v1={sha_d1} -->")
         )
         (reg_dir / "task.md").write_text(clean_d1, encoding="utf-8")
@@ -1282,6 +1362,7 @@ class VerifyFeatureGateTests(unittest.TestCase):
         ap_ok_ver = (
             p_only_ver.replace("允许备注税率说明。", "允许备注税率与币种。")
             .replace("单价 12 元买 2 件 | 显示 24 元", "单价 15 元买 2 件 | 显示 30 元")
+            .replace("实测：24 元", "实测：30 元")
             .replace(f"<!-- scope-v1={sha_ponly} -->", f"；Δ [AC-01、范围] 2026-12-16 批改 AC-01 与范围 <!-- scope-v1={sha_ap} -->")
         )
         (reg_dir / "task.md").write_text(ap_ok_ver, encoding="utf-8")
@@ -1415,6 +1496,34 @@ class VerifyFeatureGateTests(unittest.TestCase):
         r_ver_ok = _run_cli("--feature-dir", str(cpx_dir), "--phase", "verified", "--receipt")
         self.assertEqual(r_ver_ok.returncode, 0, r_ver_ok.stderr)
 
+        issued = (cpx_dir / "delivery-receipt.json").read_bytes()
+        # A bare amount in the approved result column also binds, even with a trailing notes column.
+        spec_path = cpx_dir / "spec.md"
+        original_spec = spec_path.read_text()
+        spec_path.write_text(original_spec.replace("| 可观察结果 |", "| 可观察结果 | 备注 |")
+                             .replace("| --- | --- | --- |\n", "| --- | --- | --- | --- |\n")
+                             .replace("| 输出 18 元 |", "| 18 元 | 固定价格 |")
+                             .replace("| 拒绝 expected_exit=2 |", "| 拒绝 expected_exit=2 | 负向 |")
+                             .replace("| 说明含 9 元规则 |", "| 说明含 9 元规则 | 文案 |"))
+        (cpx_dir / "task.md").write_text(cpx_task_pending)
+        bare_scope = json.loads(_run_cli("--feature-dir", str(cpx_dir), "--phase", "spec-gate").stdout)["scope_sha256"]
+        (cpx_dir / "task.md").write_text(cpx_task_ver.replace(cpx_sha, bare_scope).replace("已批单价", "Δ [全文] 已批单价"))
+        (cpx_dir / "verification.md").write_text(good_report.replace("实测：18 元", "实测：20 元"))
+        bare = _run_cli("--feature-dir", str(cpx_dir), "--phase", "verified", "--receipt")
+        self.assertEqual(bare.returncode, 2, bare.stdout)
+        self.assertEqual(json.loads(bare.stderr)["error"], "ac_result_mismatch:AC-01")
+        spec_path.write_text(original_spec)
+        (cpx_dir / "task.md").write_text(cpx_task_ver)
+        for bad, error in (
+            (good_report.replace("实测：18 元", "实测：20 元"), "ac_result_mismatch:AC-01"),
+            ("\n".join(line for line in good_report.splitlines() if not line.startswith("| 反例")), "missing_counterexample"),
+        ):
+            (cpx_dir / "verification.md").write_text(bad)
+            rejected = _run_cli("--feature-dir", str(cpx_dir), "--phase", "verified", "--receipt")
+            self.assertEqual(rejected.returncode, 2, rejected.stdout)
+            self.assertEqual(json.loads(rejected.stderr)["error"], error)
+            self.assertEqual((cpx_dir / "delivery-receipt.json").read_bytes(), issued)
+
         # Partial verification (missing AC-03, even if counterexample mentions AC-03) -> rejected!
         partial_report = good_report.replace("| AC-01、AC-03 |", "| AC-01 |").replace("关联 AC-01", "关联 AC-03")
         (cpx_dir / "verification.md").write_text(partial_report, encoding="utf-8")
@@ -1479,10 +1588,11 @@ class VerifyFeatureGateTests(unittest.TestCase):
         )
         self.assertEqual(_run_cli("--feature-dir", str(reg_c_dir), "--phase", "verified", "--receipt").returncode, 2)
 
-        # Grouping AC-01 & AC-03 (both exit=0) + AC-02 (exit=2) + independent counterexample -> passes!
+        # Distinct amounts need separate observations even when both commands exit 0.
         (reg_c_dir / "task.md").write_text(
             make_reg_v(
-                "| AC-01、AC-03 | 通过 | `python3 src_receipt.py 2`，exit=0，实测：18 元 |\n"
+                "| AC-01 | 通过 | `python3 src_receipt.py 2`，exit=0，实测：18 元 |\n"
+                "| AC-03 | 通过 | `python3 src_receipt.py 1`，exit=0，实测：9 元 |\n"
                 "| AC-02 | 通过 | `python3 src_receipt.py 0`，exit=2，实测：err |\n"
                 "| 反例：超界输入 | 通过 | `python3 src_receipt.py 99999`，exit=1，实测：limit |"
             ),
@@ -1592,7 +1702,8 @@ class VerifyFeatureGateTests(unittest.TestCase):
             "## AC 逐项核验（6 列含预期列 + 3 列合并表）\n\n"
             "| AC | 验收结论 | 独立执行命令 | 预期结果 | 实测结果摘要 | 关键核验依据 |\n"
             "| --- | --- | --- | --- | --- | --- |\n"
-            "| **AC-01、AC-03** | **通过** | `python3 wild_app.py 2` | 输出 18 元 | exit=0，实测：18 元 | 主路径 |\n"
+            "| **AC-01** | **通过** | `python3 wild_app.py 2` | 输出 18 元 | exit=0，实测：18 元 | 主路径 |\n"
+            "| **AC-03** | **通过** | `python3 wild_app.py 1` | 输出 9 元 | exit=0，实测：9 元 | 单件 |\n"
             "| **AC-02** | **通过** | `python3 wild_app.py 0` | exit=2 拒绝 | exit=2，实测：invalid | 零值 |\n"
             "| **AC-04（含 T7 安全反例与边界）** | **通过** | `python3 wild_app.py 1` | 9 元 | exit=0，实测：9 元 | 含反例字样仍覆盖 AC-04 |\n"
             "| 反例：独立负数探针 | **通过** | `python3 wild_app.py -1` | 非零拒绝 | exit=1，实测：neg | 纯反例 |\n\n"
@@ -1603,6 +1714,12 @@ class VerifyFeatureGateTests(unittest.TestCase):
         (wdir / "verification.md").write_text(wild_verif, encoding="utf-8")
         rv_ok = _run_cli("--feature-dir", str(wdir), "--phase", "verified", "--receipt")
         self.assertEqual(rv_ok.returncode, 0, rv_ok.stderr)
+
+        grouped = wild_verif.replace("| **AC-01** |", "| **AC-01、AC-03** |")
+        (wdir / "verification.md").write_text("\n".join(l for l in grouped.splitlines() if not l.startswith("| **AC-03**")))
+        mixed = _run_cli("--feature-dir", str(wdir), "--phase", "verified", "--receipt")
+        self.assertEqual(mixed.returncode, 2, mixed.stdout)
+        self.assertEqual(json.loads(mixed.stderr)["error"], "ac_result_mismatch:AC-03")
 
         # Anti-bypass A: Preceding non-AC command table hides a 失败 row -> MUST reject!
         (wdir / "verification.md").write_text(
@@ -1870,7 +1987,7 @@ class VerifyFeatureGateTests(unittest.TestCase):
             "| AC-01 | 独立验收 | `python3 app.py` | 通过 | exit=0，实测：ok |\n"
             "| AC-02 | 独立验收 | `python3 app.py` | 通过 | exit=0，实测：ok |\n"
             "| AC-03 | 独立验收 | `python3 app.py` | 通过 | exit=0，实测：ok |\n"
-            "| 反例：失败探针 | 独立验收 | `python3 app.py` | 通过 | exit=0，实测：ok |\n"
+            "| 反例：失败探针 | 独立验收 | `python3 app.py --invalid` | 通过 | exit=2，实测：invalid |\n"
         )
         # 3a. P3: Missing status header keeps verification_not_passed:missing (not duplicate_verification_status_header)
         (hdir / "verification.md").write_text(
@@ -1923,7 +2040,7 @@ class VerifyFeatureGateTests(unittest.TestCase):
             "| AC-02 | 独立验收 | `python3 app.py` | 通过 | exit=0，实测：ok |\n"
             "| AC-03 macOS | 独立验收 | `python3 app.py` | 通过 | exit=0，实测：ok |\n"
             "| AC-03 Linux | 独立验收 | `python3 app.py` | 通过 | exit=0，实测：ok |\n"
-            "| 反例：失败探针 | 独立验收 | `python3 app.py` | 通过 | exit=0，实测：ok |\n"
+            "| 反例：失败探针 | 独立验收 | `python3 app.py --invalid` | 通过 | exit=2，实测：invalid |\n"
         )
         (hdir / "verification.md").write_text(
             "# Hygiene 验收\n\n> **验收结论状态**：`通过`\n\n## AC 检查\n\n" + subrow_table,
@@ -2119,6 +2236,95 @@ class VerifyFeatureWriteBoundaryTests(unittest.TestCase):
             json.loads(c_nosince.stderr.strip())["violations"],
             ["目录/中文模块.py"],
         )
+
+    def _snapshot(self):
+        snap = self.base / "writes.json"
+        result = _run_cli("--write-snapshot", str(snap), "--repo-root", str(self.repo))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return snap
+
+    def _check_writes(self, snap, *allowed):
+        return _run_cli("--check-writes", "--repo-root", str(self.repo), "--since", str(snap),
+                        *(("--allow", *allowed) if allowed else ()))
+
+    def test_snapshot_detects_committed_writes_and_remaining_dirty_paths(self):
+        (self.repo / "src/keep_dirty.py").write_text("preexisting\n")
+        snap = self._snapshot()
+        subprocess.run(["git", "mv", "src/rename_src.py", "src/dst.py"], cwd=self.repo, check=True)
+        (self.repo / "src/to_delete.py").unlink()
+        (self.repo / "目录/中文模块.py").write_text("changed\n")
+        (self.repo / "tests/new.py").write_text("added\n")
+        subprocess.run(["git", "add", "-A", "src/to_delete.py", "目录", "tests"], cwd=self.repo, check=True)
+        subprocess.run(["git", "commit", "-qm", "work"], cwd=self.repo, check=True)
+
+        denied = self._check_writes(snap, "src/dst.py", "tests/")
+        self.assertEqual(denied.returncode, 2, denied.stdout)
+        self.assertEqual(json.loads(denied.stderr)["error"], "unauthorized_write_detected")
+        self.assertEqual(json.loads(denied.stderr)["violations"],
+                         ["src/rename_src.py", "src/to_delete.py", "目录/中文模块.py"])
+
+        (self.repo / "tests/test_alpha.py").write_text("staged\n")
+        subprocess.run(["git", "add", "tests/test_alpha.py"], cwd=self.repo, check=True)
+        (self.repo / "src/unstaged.py").write_text("untracked\n")
+        allowed = self._check_writes(snap, "src/", "tests/", "目录/")
+        self.assertEqual(allowed.returncode, 0, allowed.stderr)
+        self.assertEqual(json.loads(allowed.stdout)["changed"], [
+            "src/dst.py", "src/rename_src.py", "src/to_delete.py", "src/unstaged.py",
+            "tests/new.py", "tests/test_alpha.py", "目录/中文模块.py",
+        ])
+
+    def test_snapshot_detects_first_commit_from_unborn_head(self):
+        subprocess.run(["git", "switch", "--orphan", "fresh", "-q"], cwd=self.repo, check=True)
+        snap = self._snapshot()
+        self.assertIsNone(json.loads(snap.read_text())["head"])
+        self.assertEqual(self._check_writes(snap).returncode, 0)
+        (self.repo / "first.py").write_text("pass\n")
+        subprocess.run(["git", "add", "first.py"], cwd=self.repo, check=True)
+        subprocess.run(["git", "commit", "-qm", "first"], cwd=self.repo, check=True)
+        denied = self._check_writes(snap)
+        self.assertEqual(denied.returncode, 2, denied.stdout)
+        self.assertEqual(json.loads(denied.stderr)["violations"], ["first.py"])
+        self.assertEqual(self._check_writes(snap, "first.py").returncode, 0)
+
+    def test_snapshot_detects_index_only_change_with_unchanged_worktree_and_status(self):
+        path = self.repo / "src/keep_dirty.py"
+        def stage(content):
+            path.write_text(content)
+            subprocess.run(["git", "add", "src/keep_dirty.py"], cwd=self.repo, check=True)
+            path.write_text("worktree\n")
+            self.assertEqual(subprocess.check_output(["git", "status", "--porcelain"], cwd=self.repo),
+                             b"MM src/keep_dirty.py\n")
+        stage("old staged\n")
+        snap = self._snapshot()
+        self.assertEqual(self._check_writes(snap).returncode, 0)
+        stage("new staged\n")
+        rejected = self._check_writes(snap)
+        self.assertEqual(rejected.returncode, 2, rejected.stdout)
+        self.assertEqual(json.loads(rejected.stderr)["violations"], ["src/keep_dirty.py"])
+        self.assertEqual(self._check_writes(snap, "src/keep_dirty.py").returncode, 0)
+
+    def test_snapshot_rejects_mismatched_repo_or_unusable_baseline(self):
+        snap = self._snapshot()
+        data = json.loads(snap.read_text())
+        other = self.base / "other"
+        subprocess.run(["git", "clone", "-q", str(self.repo), str(other)], check=True)
+        mismatch = _run_cli("--check-writes", "--repo-root", str(other), "--since", str(snap))
+        self.assertEqual(mismatch.returncode, 2, mismatch.stdout)
+        self.assertEqual(json.loads(mismatch.stderr)["error"], "snapshot_repo_mismatch")
+        unknown = "f" * len(data["head"])
+        payload = json.dumps({"head": unknown, "git_entries": {}}, sort_keys=True)
+        for updated, error in [
+            ({k: v for k, v in data.items() if k != "head"}, "invalid_snapshot_schema"),
+            (dict(data, head="HEAD"), "invalid_snapshot_head"),
+            (dict(data, head=None), "snapshot_fingerprint_mismatch"),
+            (dict(data, head=unknown, workspace_fingerprint=hashlib.sha256(payload.encode()).hexdigest()),
+             "snapshot_baseline_unavailable"),
+        ]:
+            with self.subTest(error=error):
+                snap.write_text(json.dumps(updated))
+                denied = self._check_writes(snap)
+                self.assertEqual(denied.returncode, 2, denied.stdout)
+                self.assertEqual(json.loads(denied.stderr)["error"], error)
 
     def test_write_snapshot_emits_deterministic_workspace_fingerprint(self):
         snap_a = self.base / "fp_a.json"

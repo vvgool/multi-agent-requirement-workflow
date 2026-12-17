@@ -68,13 +68,21 @@ jobs:
           python -B "$gate" --check-feature-map --repo-root . --index "$index" --entry "$entry" --prewrite
           cat > receipt.py <<'PY'
           import sys
-          print(f"{9 * int(sys.argv[1])} 元")
+          quantity = int(sys.argv[1])
+          if quantity <= 0:
+              print("invalid_quantity")
+              sys.exit(2)
+          print(f"{9 * quantity} 元")
           PY
           observed="$(python receipt.py 2)"
           status=$?
           test "$observed" = '18 元'
+          negative_status=0
+          negative_observed="$(python receipt.py 0)" || negative_status=$?
+          test "$negative_status" -eq 2
+          test "$negative_observed" = 'invalid_quantity'
           mkdir -p verification/features agent-features/receipt
-          printf '%s\n' '# 收据合计' '从项目根运行 `python receipt.py 2`，单价 9 元，预期 18 元。' > "$entry"
+          printf '%s\n' '# 收据合计' '从项目根运行 `python receipt.py 2`，单价 9 元，预期 18 元。' '`python receipt.py 0` 应输出 invalid_quantity 并退出 2。' > "$entry"
           printf '%s\n' '[收据合计](receipt.md)' > "$index"
           cat > agent-features/receipt/task.md <<'TASK'
           # 收据合计 CI 冒烟
@@ -116,6 +124,7 @@ jobs:
           TASK
           printf '| Feature Map | 通过 | `%s` `%s` |\n' "$index" "$entry" >> agent-features/receipt/task.md
           printf '| AC-01 | 通过 | `python receipt.py 2`，exit=%s，实测：%s |\n' "$status" "$observed" | tee -a agent-features/receipt/task.md
+          printf '| 反例：零数量 | 通过 | `python receipt.py 0`，exit=%s，实测：%s |\n' "$negative_status" "$negative_observed" | tee -a agent-features/receipt/task.md
           printf '\n- **当前阻塞**：无\n' >> agent-features/receipt/task.md
           python - <<'PYTHON'
           import hashlib, json, pathlib

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only Protocol 5 structural, topological, tree-purity, and size invariants verification (v3.4.2, stdlib only)."""
+"""Check Protocol 5 structure, links and tree purity, and report sizes (v3.4.2, stdlib only)."""
 
 import sys
 
@@ -34,14 +34,6 @@ ENTRY_FILES = [
     "skills/setup-requirement-workflow/assets/templates/role-body.md",
     "skills/setup-requirement-workflow/assets/templates/project-entry-light.md",
 ]
-
-MAX_PACKAGE_FILES = 48
-MAX_PACKAGE_BYTES = 200000
-MAX_RULE_DOC_BYTES = 60000
-MAX_ROLE_BYTES = 6000
-MAX_ENTRY_LINES = 16
-MAX_ENTRY_BYTES = 2000
-MAX_AGENT_LINES = 20
 
 FORBIDDEN_RUNTIME_HASH_TERMS = (
     "package_digest",
@@ -264,7 +256,7 @@ def check(root: Path, baseline: Path = None, *, require_smaller: bool = False) -
                 and all(old not in meta_text for old in ("1.0.", "v1.", "2.0.", "v2."))
             ), f"version_mismatch: {meta_name}"
 
-    # 2. Tree Purity & Upper-bound Entry / Package Budgets
+    # 2. Check tree purity and report package, role and entry sizes.
     pkg_files = list(_iter_package_files(root))
     pkg_file_count = len(pkg_files)
     pkg_total_bytes = sum(p.stat().st_size for p in pkg_files)
@@ -272,19 +264,15 @@ def check(root: Path, baseline: Path = None, *, require_smaller: bool = False) -
     pkg_script_bytes = pkg_total_bytes - pkg_doc_bytes
     compiled_roles = ih._build_roles(root, ["codex", "claude-code", "opencode"], "0" * 64)
     max_role_bytes = max(len(v) for v in compiled_roles.values())
-    assert pkg_file_count <= MAX_PACKAGE_FILES, f"package_files_exceeded: {pkg_file_count}"
+    agents = {rel: body for rel, body in texts.items() if rel.startswith("agents/")}
+    for rel, body in agents.items():
+        if rel != "agents/coordinator-agent.md":
+            assert "SKILL.md" not in body, f"subagent_self_reread_forbidden: {rel}"
 
-    for rel, body in texts.items():
-        if rel.startswith("agents/"):
-            line_cnt = len(body.splitlines())
-            assert line_cnt <= MAX_AGENT_LINES, f"agent_lines_exceeded: {rel} ({line_cnt})"
-            if rel != "agents/coordinator-agent.md":
-                assert "SKILL.md" not in body, f"subagent_self_reread_forbidden: {rel}"
-
-    entry = texts["skills/setup-requirement-workflow/assets/templates/project-entry-light.md"]
+    entry_path = "skills/setup-requirement-workflow/assets/templates/project-entry-light.md"
+    entry = texts[entry_path]
     entry_lines = entry.splitlines()
-    entry_bytes = len(entry.encode("utf-8"))
-    assert len(entry_lines) <= MAX_ENTRY_LINES, f"entry_lines_exceeded: {len(entry_lines)}"
+    entry_bytes = (root / entry_path).stat().st_size
     assert "```" not in entry, "entry_forbids_inline_code_blocks"
     assert not re.search(r"\]\((?:workflow|skills|agents|templates)/", entry), (
         "entry_forbids_consumer_relative_links"
@@ -529,18 +517,12 @@ def check(root: Path, baseline: Path = None, *, require_smaller: bool = False) -
     ]:
         assert f"]({pointer})" in body, f"professional_delegation_pointer_missing: {path}"
 
-    # Report the specific broken rule before an incidental size increase.
-    assert entry_bytes <= MAX_ENTRY_BYTES, f"entry_bytes_exceeded: {entry_bytes}"
-    assert max_role_bytes <= MAX_ROLE_BYTES, f"role_bytes_exceeded: {max_role_bytes}"
-    assert pkg_doc_bytes <= MAX_RULE_DOC_BYTES, f"rule_doc_bytes_exceeded: {pkg_doc_bytes}"
-    assert pkg_total_bytes <= MAX_PACKAGE_BYTES, f"package_bytes_exceeded: {pkg_total_bytes}"
-
     before = (
         sum((baseline / p).stat().st_size for p in ENTRY_FILES)
         if baseline is not None
         else None
     )
-    after = sum(len(t.encode("utf-8")) for t in texts.values())
+    after = sum((root / p).stat().st_size for p in ENTRY_FILES)
     if require_smaller:
         assert before is not None, "size_baseline_required"
         assert after < before, f"rule_size_not_reduced: {before} -> {after}"
@@ -551,6 +533,7 @@ def check(root: Path, baseline: Path = None, *, require_smaller: bool = False) -
         entry_files=len(texts),
         entry_lines=len(entry_lines),
         entry_bytes=entry_bytes,
+        max_agent_lines=max(len(body.splitlines()) for body in agents.values()),
         max_role_bytes=max_role_bytes,
         package_file_count=pkg_file_count,
         package_total_bytes=pkg_total_bytes,

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 import sys
 sys.dont_write_bytecode = True
-import argparse, fnmatch, hashlib, json, os, re, runpy, subprocess, tempfile, unicodedata
+import argparse, fnmatch, hashlib, json, os, re, runpy, shlex, subprocess, tempfile, unicodedata
+from decimal import Decimal
 from pathlib import Path
 from urllib.parse import unquote
 
@@ -251,7 +252,7 @@ def expand_ac_refs(text):
  sn = set()
  return [x for x in res if not (x in sn or sn.add(x))]
 
-def declared_acs(norm_scope, *, complex_mode=True):
+def declared_acs(norm_scope, *, complex_mode=True, result_cells=None):
  lns, td, bd, ti, bi, fc, fl, ce_sub, i = norm_scope.splitlines(), {}, {}, set(), set(), "", 0, False, 0
  while i < len(lns):
   ln = lns[i]
@@ -261,12 +262,15 @@ def declared_acs(norm_scope, *, complex_mode=True):
    elif re.match(r"^ {0,3}#{1,6}[ \t]+", ln):
     ce_sub = "反例" in ln
    elif not ce_sub and ln.strip().startswith("|") and (tb := _tbl_blk(lns, i))[1]:
+    cols = [j for j, h in enumerate(tb[1][0][1]) if j and re.fullmatch(r"(?:可观察|预期|期望)?(?:结果|输出|值)|预期|expected", _pln(h), re.I)]
     for ridx, cells in tb[1][2:]:
      c0 = _unq(_pln(cells[0]))
      acs = expand_ac_refs(c0)
      if len(acs) == 1 and (re.match(r"^AC-?\d+(?=$|[\s:：、，,（(\[·—–-])", c0) or re.search(r"[，,/\s]" + re.escape(acs[0]) + r"$", c0)):
       _req((cid := acs[0]) not in td, f"duplicate_ac_declaration:{cid}")
       td[cid] = lns[ridx]
+      if result_cells is not None and len(cols) == 1 and cols[0] < len(cells):
+       result_cells[cid] = cells[cols[0]]
       ti.add(ridx)
     i = tb[0]
     continue
@@ -290,9 +294,9 @@ def declared_acs(norm_scope, *, complex_mode=True):
  _req(bool(decls), "missing_spec_ac" if complex_mode else "missing_regular_ac")
  return decls, re.sub(r"\n{3,}", "\n\n", "\n".join(ln for k, ln in enumerate(lns) if k not in aidx)).strip("\n")
 
-def _scope_info(kind, scope_md):
+def _scope_info(kind, scope_md, *, result_cells=None):
  norm = normalize_scope(scope_md)
- decls, prose = declared_acs(norm, complex_mode=(kind == "complex"))
+ decls, prose = declared_acs(norm, complex_mode=(kind == "complex"), result_cells=result_cells)
  return (_h256(f"v1\n{kind}\n{norm}"), {k: _h256(f"v1\n{k}\n{v}") for k, v in decls.items()}, _h256(f"v1\nprose\n{prose}")), decls
 def scope_digests(kind, scope_md):
  return _scope_info(kind, scope_md)[0]
@@ -349,10 +353,67 @@ def _obs_ok(act_s, obs_s, exp):
   return False
  tl = cmd.string[cmd.end() :] if obs_s is None else obs_s
  return (len(exp) == 1 and _robs(tl, exp)) if exp is not None else (len(cds := EXIT_RE.findall(tl)) == 1 and _robs(tl, {cds[0]}))
+
+# Only a positive, single literal result in the approved AC is machine comparable.
+# Inputs, inequalities and free prose remain the responsibility of the project test.
+RESULT_RE = re.compile(r"(?:显示|输出|返回|合计|结果|预期值?|期望值?|状态码)\s*(?:应为|为|是|[:：=])?\s*")
+NUMBER_RE = re.compile(r"([+-]?\d+(?:\.\d+)?)\s*([a-zA-Z%°/]+|[元角分件次条个项行秒页张天人倍]|毫秒|分钟|小时|字节|美元|公里)?")
+GROUPED_NUMBER = re.compile(r'(?<![\d,])\d{1,3}(?:,\d{3})+(?!\d)')
+
+def _ungroup(text):
+ return GROUPED_NUMBER.sub(lambda m: m[0].replace(",", ""), text)
+
+def _literal(value):
+ value = _unq(value)
+ if m := NUMBER_RE.fullmatch(value):
+  return Decimal(m[1]), m[2]
+ if len(value) > 2 and (value[0], value[-1]) in {('"', '"'), ("“", "”"), ("「", "」")}:
+  return value[1:-1]
+
+def _approved_result(decl, cell=None):
+ # In a table the scenario column can itself mention a previous output.
+ text = cell if cell is not None else (_cells(decl)[-1] if decl.startswith("|") else decl)
+ text = re.sub(r"[(（]?\s*`?expected_exit=-?\d+`?\s*[)）]?", "", text.replace("**", ""))
+ if cell is not None and (bare := _literal(_ungroup(text).strip().rstrip("。."))) is not None:
+  return bare
+ values = set()
+ for clause in re.split(r"[，,；;。\n]", _ungroup(text)):
+  clause = clause.strip().removesuffix(".")
+  if re.search(r"若|如果|假如|(?:不|未|禁止|避免|无需|无须|原先|原本|曾)(?:再|得|可|应|能|允许|应该|会)?\s*(?:显示|输出|返回|合计|结果|预期|期望|状态码)", clause):
+   continue
+  for marker in RESULT_RE.finditer(clause):
+   if (value := _literal(clause[marker.end():])) is not None:
+    values.add(value)
+ return next(iter(values)) if len(values) == 1 else None
+
+def _observations(record):
+ values = []
+ for text in OBS_RE.findall(EXIT_RE.sub("", _ungroup(record))):
+  actual = re.sub(r"^[\w.-]+\s*[=:：]\s*", "", _unq(text))
+  values.append(_literal(actual) or actual)
+ return tuple(values)
+
+def _action_key(action, fallback):
+ if not action or action.re is UI_RE:
+  return action[0] if action else fallback
+ command = _unq(action[0])
+ try:
+  return tuple(shlex.split(command))
+ except ValueError:
+  return command
+
+def _check_results(decls, refs, observations, result_cells):
+ for ac in refs:
+  expected = _approved_result(decls[ac], result_cells.get(ac))
+  if expected is None:
+   continue
+  _req(len(observations) == 1, f"ambiguous_ac_result:{ac}")
+  _req(observations[0] == expected, f"ac_result_mismatch:{ac}")
+
 def _cst(v):
  return _unq(re.sub(r"^\*{1,2}|\*{1,2}$", "", _unq(v).strip()).strip())
 def _pce(lb):
- return ("反例" in (c := _pln(lb))) and not bool(re.match(r"^AC-?\d+(?![A-Za-z0-9_-])", c))
+ return bool(re.match(r"^(?:独立|自选|高风险)*反例(?:$|[\s:：#（(\d-])", _pln(lb)))
 def _utbls(s2):
  tb = [t for t in _tables(s2) if not (t[0] and re.fullmatch(r"AC", _pln(t[0][0]), re.I))]
  return [t for t in tb if t[0] and re.search(r"单元|任务|\bunit\b", t[0][0], re.I)] or tb
@@ -468,7 +529,7 @@ def _hygiene_warnings(fd, cl, decls=None, *, v34=True, state=None):
    warns.append(f"verification_evidence_format_risk:{','.join(risks[:5])}")
  return warns
 
-def check_unit_and_ac_coverage(phase, decls, utbls, trows, rep, *, feature_dir, root, fbase, complex_mode, visible_map, enforce_v34, has_units=True):
+def check_unit_and_ac_coverage(phase, decls, utbls, trows, rep, *, feature_dir, root, fbase, complex_mode, visible_map, enforce_v34, has_units=True, result_cells=None):
  if not enforce_v34:
   return
  ds, exs = set(decls), {k: (m[1] if (m := re.search(r"\bexpected_exit=(-?\d+)\b", v)) else "0") for k, v in decls.items()}
@@ -492,7 +553,11 @@ def check_unit_and_ac_coverage(phase, decls, utbls, trows, rep, *, feature_dir, 
    _req(not (uk := sorted(set(expand_ac_refs(r[0])) - ds)), f"unknown_ac_reference:{','.join(uk)}")
  if phase != "verified":
   return
- cov, rst = set(), {}
+ cov, rst, main, counter = set(), {}, set(), set()
+ def _require_paths():
+  _req(not (uv := sorted(ds - cov)), f"unverified_ac:{','.join(uv)}")
+  _req(bool(main), "missing_passed_ac")
+  _req(bool(counter - main), "missing_counterexample")
  def _cr(lb, act_s, st, ev_s, inl, chk_st=False):
   ulb, rf, ce = _unq(lb), expand_ac_refs(lb), _pce(lb)
   _req(not (uk := sorted(set(rf) - ds)), f"unknown_ac_reference:{','.join(uk)}")
@@ -510,10 +575,20 @@ def check_unit_and_ac_coverage(phase, decls, utbls, trows, rep, *, feature_dir, 
    if visible_map and (ce or rf):
     mc = re.search(r"\bexpected_exit=(-?\d+)\b", lb + " " + ev_s) if ce else None
     _req(_obs_ok(ev_s if inl else act_s, None if inl else ev_s, ({mc[1]} if mc else None) if ce else {exs[a] for a in rf}), f"invalid_counterexample_evidence:{ulb}" if ce else f"invalid_ac_evidence:{','.join(rf)}")
-   if not ce:
-    cov.update(rf)
-    for a in rf:
-     rst.setdefault(a, set()).add("通过")
+   if not (ce or rf):
+    return
+   action = _act(ev_s if inl else act_s)
+   record = action.string[action.end():] if inl and action else ev_s
+   observations = _observations(record)
+   evidence = (_action_key(action, act_s), tuple(EXIT_RE.findall(record)), observations or record.strip())
+   if ce:
+    counter.add(evidence)
+    return
+   _check_results(decls, rf, observations, result_cells or {})
+   main.add(evidence)
+   cov.update(rf)
+   for a in rf:
+    rst.setdefault(a, set()).add("通过")
   else:
    _req(not ce, "counterexample_not_passed")
    cov.update(rf)
@@ -523,7 +598,7 @@ def check_unit_and_ac_coverage(phase, decls, utbls, trows, rep, *, feature_dir, 
   for sc, st_c, ev_c, *_ in trows:
    if _unq(sc) != "Feature Map":
     _cr(sc, "", _cst(st_c), ev_c.strip(), True)
-  _req(not (uv := sorted(ds - cov)), f"unverified_ac:{','.join(uv)}")
+  _require_paths()
   return
  cands, act_cands = _verif_tables(rep)
  _req(bool(cands), "missing_verification_detail_table")
@@ -543,7 +618,7 @@ def check_unit_and_ac_coverage(phase, decls, utbls, trows, rep, *, feature_dir, 
  for a, sts in rst.items():
   _req(len(sts) == 1, f"verification_detail_conflict:{a}")
  _req(not (dups := _verif_ac_dups(rep)), f"duplicate_verification_ac_row:{','.join(dups)}")
- _req(not (uv := sorted(ds - cov)), f"unverified_ac:{','.join(uv)}")
+ _require_paths()
  for sc, st_c, *_ in trows:
   if _unq(sc) != "Feature Map" and not _pce(sc):
    tk = "通过" if _cst(st_c) == "通过" else "不适用"
@@ -883,9 +958,9 @@ def verify_feature_dir(fd, phase="verified", *, archive=False, receipt=False, sc
   if phase == "spec-gate" and state == "pending_req_approval" and not has_u:
    res["scope_sha256"] = None
   else:
-   digs = None
+   digs, result_cells = None, {}
    try:
-    digs, dmap = _scope_info("complex" if cpx else "regular", extract_scope_section(raw_sp if cpx else raw, complex_mode=cpx))
+    digs, dmap = _scope_info("complex" if cpx else "regular", extract_scope_section(raw_sp if cpx else raw, complex_mode=cpx), result_cells=result_cells)
    except GateViolation:
     if v34:
      raise
@@ -893,9 +968,9 @@ def verify_feature_dir(fd, phase="verified", *, archive=False, receipt=False, sc
     res["scope_sha256"], res["ac_sha256"], res["prose_sha256"] = digs
     if phase == "spec-gate" and (pg := _prev_gate(fd / REC)) is not None:
      res["delta"] = _delta_diff(pg, digs)
-    check_unit_and_ac_coverage(phase, dmap, utbls, vtbls[0][1], vc, feature_dir=fd, root=root, fbase=fb, complex_mode=cpx, visible_map=vis, enforce_v34=v34, has_units=has_u)
-   if phase == "verified" and v34:
-    _chk_ap_tok(s_toks, digs, ap[0], ap_raw, fd, True)
+    if phase == "verified" and v34:
+     _chk_ap_tok(s_toks, digs, ap[0], ap_raw, fd, True)
+    check_unit_and_ac_coverage(phase, dmap, utbls, vtbls[0][1], vc, feature_dir=fd, root=root, fbase=fb, complex_mode=cpx, visible_map=vis, enforce_v34=v34, has_units=has_u, result_cells=result_cells)
   if phase == "verified":
    _chk_dlist(raw, cl, root, fd, inp, body, set(dmap) if (v34 and dmap) else None)
   if receipt:
@@ -971,16 +1046,21 @@ def _dig(p):
 
 def _git_entries(rr, skip):
  _req(rr.exists() and rr.is_dir(), f"repo_root_not_found:{rr}")
- pr = _git(rr, "status", "-z", "--porcelain=v1", "-uall")
+ pr = _git(rr, "status", "-z", "--porcelain=v2", "-uall")
  _req(pr.returncode == 0, f"git_status_failed:{pr.stderr.decode('utf-8', 'replace').strip()}")
  rrr = rr.resolve()
  srel, toks, out, i = _rel(skip, rrr) if skip is not None else None, [t for t in pr.stdout.split(b"\x00") if t], {}, 0
  while i < len(toks):
   tok, i = toks[i], i + 1
-  _req(len(tok) >= 4 and tok[2:3] == b" ", f"malformed_git_status_token:{tok!r}")
-  xy, raw_r = tok[:2].decode("ascii", "replace"), tok[3:].decode()
+  # Porcelain v2 includes the staged blob and modes even when XY stays MM.
+  # Split only the fixed fields so spaces and newlines in paths survive.
+  kind = tok[:1]
+  prefix = {b"?": 1, b"1": 8, b"2": 9, b"u": 10}.get(kind)
+  _req(prefix and len(fields := tok.split(b" ", prefix)) == prefix + 1, f"malformed_git_status_token:{tok!r}")
+  xy = "??" if kind == b"?" else fields[1].decode("ascii").replace(".", " ")
+  raw_r = fields[-1].decode()
   rp, orig = _nfc(raw_r), None
-  if "R" in xy or "C" in xy:
+  if kind == b"2":
    _req(i < len(toks), f"missing_rename_source_for:{rp}")
    orig, i = _nfc(toks[i].decode()), i + 1
   if srel is not None and rp == srel and orig is None:
@@ -989,6 +1069,8 @@ def _git_entries(rr, skip):
   if not dk.is_symlink() and not dk.exists():
    dk = rr / rp
   out[rp] = {**_dig(dk), "status": xy, "orig_path": orig}
+  if kind != b"?" and xy[0] != " ":
+   out[rp]["index"] = b" ".join(fields[3:10] if kind == b"u" else [fields[4], fields[7]]).decode("ascii")
  return out
 
 def _feat_files(rr, fdir, skip):
@@ -1016,8 +1098,37 @@ def _allowed(rp, pats):
    return True
  return False
 
+def _snapshot_head(rr):
+ head = _git(rr, "--no-replace-objects", "rev-parse", "--verify", "HEAD^{commit}", text=True)
+ if head.returncode == 0:
+  return head.stdout.strip()
+ # Only a branch without a first commit has a valid empty baseline.
+ branch = _git(rr, "symbolic-ref", "-q", "HEAD", text=True)
+ _req(branch.returncode == 0 and branch.stdout.startswith("refs/heads/") and
+      _git(rr, "show-ref", "--verify", "--quiet", branch.stdout.strip()).returncode == 1, "snapshot_head_unavailable")
+ return None
+
+def _snapshot_fingerprint(head, entries):
+ return _h256(_jd({"head": head, "git_entries": entries}, sort_keys=True))
+
+def _committed_paths(rr, old, new):
+ if old == new:
+  return set()
+ _req(new is not None, "snapshot_head_unavailable")
+ if old is None:
+  paths = _git(rr, "--no-replace-objects", "ls-tree", "-r", "-z", "--full-tree", "--name-only", new, "--")
+ else:
+  _req(len(old) == len(new) and _git(rr, "--no-replace-objects", "cat-file", "-t", old).stdout == b"commit\n",
+       "snapshot_baseline_unavailable")
+  # Treat a rename as deletion + addition so both paths need authorization.
+  paths = _git(rr, "--no-replace-objects", "diff", "--no-ext-diff", "--no-renames", "--no-relative",
+               "--ignore-submodules=none", "--name-only", "-z", old, new, "--")
+ _req(paths.returncode == 0, "snapshot_diff_failed")
+ return {_nfc(p.decode()) for p in paths.stdout.split(b"\0") if p}
+
 def check_writes(rr, sp, fd, pats):
  sk = _leaf(sp) if sp else None
+ head = _snapshot_head(rr) if sp else None
  cg, chg = _git_entries(rr, sk), set()
  if not sp:
   for p, inf in cg.items():
@@ -1028,9 +1139,16 @@ def check_writes(rr, sp, fd, pats):
    sn = json.loads(sp.read_text("utf-8"))
   except (UnicodeDecodeError, json.JSONDecodeError) as exc:
    raise GateViolation(f"invalid_snapshot:{exc}") from exc
-  _req(isinstance(sn, dict) and "git_entries" in sn, "invalid_snapshot_schema")
-  og, of = sn.get("git_entries", {}), sn.get("feature_files", {})
+  _req(isinstance(sn, dict) and sn.get("version") == 1 and "head" in sn and
+       isinstance(sn.get("git_entries"), dict) and isinstance(sn.get("feature_files"), dict) and
+       (sn.get("feature_dir") is None or isinstance(sn["feature_dir"], str)), "invalid_snapshot_schema")
+  _req(sn.get("repo_root") == _nfc(str(rr.resolve())), "snapshot_repo_mismatch")
+  old, og, of = sn["head"], sn["git_entries"], sn["feature_files"]
+  _req(old is None or (isinstance(old, str) and re.fullmatch(r"[0-9a-f]{40}(?:[0-9a-f]{24})?", old)), "invalid_snapshot_head")
+  _req(sn.get("workspace_fingerprint") == _snapshot_fingerprint(old, og), "snapshot_fingerprint_mismatch")
+  chg.update(_committed_paths(rr, old, head))
   cf = _feat_files(rr, fd or (Path(sn["feature_dir"]) if sn.get("feature_dir") else None), sk)
+  _req(head == _snapshot_head(rr), "snapshot_head_changed")
   for p in set(cg) | set(og):
    if (ci := cg.get(p)) != (oi := og.get(p)):
     chg.add(_nfc(p))
@@ -1056,12 +1174,12 @@ def main(argv=None):
   if a.write_snapshot:
    _req(a.repo_root and not a.since and not a.allow, "invalid_arguments:snapshot")
    sk = _leaf(a.write_snapshot)
+   hd = _snapshot_head(a.repo_root)
    ge, ff = _git_entries(a.repo_root, sk), _feat_files(a.repo_root, a.feature_dir, sk)
+   _req(hd == _snapshot_head(a.repo_root), "snapshot_head_changed")
    a.write_snapshot.parent.mkdir(parents=True, exist_ok=True)
    sn = _nfc(str(a.write_snapshot))
-   hp = _git(a.repo_root, "rev-parse", "HEAD", text=True)
-   hd = hp.stdout.strip() if hp.returncode == 0 else None
-   fp = _h256(_jd({"head": hd, "git_entries": ge}, sort_keys=True))
+   fp = _snapshot_fingerprint(hd, ge)
    a.write_snapshot.write_text(_jd({"version": 1, "repo_root": _nfc(str(a.repo_root.resolve())), "feature_dir": _nfc(str(a.feature_dir)) if a.feature_dir else None, "head": hd, "workspace_fingerprint": fp, "git_entries": ge, "feature_files": ff}, sort_keys=True) + "\n", "utf-8")
    res = {"ok": True, "mode": "write-snapshot", "snapshot": sn, "head": hd, "workspace_fingerprint": fp, "git_entry_count": len(ge), "feature_file_count": len(ff)}
   elif a.check_writes:

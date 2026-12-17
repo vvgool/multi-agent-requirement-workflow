@@ -61,22 +61,9 @@ class RuleLoadingTests(unittest.TestCase):
                     f"third_party_pyyaml_import_forbidden: {py_path}",
                 )
 
-        self.assertEqual(RULES.MAX_PACKAGE_FILES, 48)
-        self.assertEqual(RULES.MAX_PACKAGE_BYTES, 200000)
-        self.assertEqual(RULES.MAX_RULE_DOC_BYTES, 60000)
-        self.assertEqual(RULES.MAX_ROLE_BYTES, 6000)
-        self.assertEqual(RULES.MAX_ENTRY_LINES, 16)
-        self.assertEqual(RULES.MAX_ENTRY_BYTES, 2000)
         result = RULES.check(self.root)
         self.assertEqual(result["framework"]["protocol_version"], 5)
         self.assertEqual(result["framework"]["version"], "3.4.2")
-        self.assertLessEqual(result["entry_lines"], RULES.MAX_ENTRY_LINES)
-        self.assertLessEqual(result["entry_bytes"], RULES.MAX_ENTRY_BYTES)
-        self.assertLessEqual(result["max_role_bytes"], RULES.MAX_ROLE_BYTES)
-        self.assertEqual(result["package_file_count"], 48)
-        self.assertLessEqual(result["package_file_count"], RULES.MAX_PACKAGE_FILES)
-        self.assertLessEqual(result["package_total_bytes"], RULES.MAX_PACKAGE_BYTES)
-        self.assertLessEqual(result["package_doc_bytes"], RULES.MAX_RULE_DOC_BYTES)
         self.assertEqual(
             result["package_doc_bytes"] + result["package_script_bytes"],
             result["package_total_bytes"],
@@ -116,7 +103,7 @@ class RuleLoadingTests(unittest.TestCase):
                     with self.assertRaisesRegex(AssertionError, "missing_cache_command_policy"):
                         RULES.check(self.root)
 
-    def test_version_sync_and_upper_bound_package_limits(self):
+    def test_version_sync_and_required_license(self):
         for rel in ("README.md", "AGENTS.md"):
             with self.subTest(stale_version_in=rel):
                 path = self.root / rel
@@ -128,15 +115,6 @@ class RuleLoadingTests(unittest.TestCase):
                 finally:
                     path.write_text(original, encoding="utf-8")
 
-        p = self.root / "workflow/extra-drift-0.md"
-        p.write_text("# extra\n", encoding="utf-8")
-        try:
-            with self.assertRaisesRegex(AssertionError, "package_files_exceeded"):
-                RULES.check(self.root)
-        finally:
-            if p.exists():
-                p.unlink()
-
         lic = self.root / "LICENSE"
         orig_lic = lic.read_bytes()
         lic.unlink()
@@ -146,33 +124,48 @@ class RuleLoadingTests(unittest.TestCase):
         finally:
             lic.write_bytes(orig_lic)
 
-        doc_target = self.root / "workflow/config.md"
-        orig_doc = doc_target.read_text(encoding="utf-8")
-        try:
-            doc_target.write_text(orig_doc + "\n" + ("规" * 1000), encoding="utf-8")
-            with self.assertRaisesRegex(AssertionError, "rule_doc_bytes_exceeded"):
-                RULES.check(self.root)
-        finally:
-            doc_target.write_text(orig_doc, encoding="utf-8")
+    def test_size_growth_is_measured_without_rejecting_valid_rules(self):
+        before = RULES.check(self.root)
+        extra = self.root / "workflow/extra.md"
+        extra.write_text("补充说明。\n" * 5000, encoding="utf-8")
+        agent = self.root / "agents/testing-agent.md"
+        addition = "\n补充行为示例。\n" * 100 + ("验" * before["max_role_bytes"])
+        agent.write_text(agent.read_text(encoding="utf-8") + addition, encoding="utf-8")
+        entry = self.root / "skills/setup-requirement-workflow/assets/templates/project-entry-light.md"
+        marker = "<!-- requirement-workflow:end -->"
+        entry.write_text(
+            entry.read_text(encoding="utf-8").replace(marker, "入口说明。\n" * 20 + marker),
+            encoding="utf-8",
+        )
+        self._sync_agents_managed_block()
 
-        role_skill = self.root / "skills/acceptance-testing/SKILL.md"
-        orig_skill = role_skill.read_text(encoding="utf-8")
-        try:
-            role_skill.write_text(orig_skill + "\n" + ("验" * 400), encoding="utf-8")
-            with self.assertRaisesRegex(AssertionError, "role_bytes_exceeded"):
-                RULES.check(self.root)
-        finally:
-            role_skill.write_text(orig_skill, encoding="utf-8")
+        after = RULES.check(self.root)
+        self.assertEqual(after["package_file_count"], before["package_file_count"] + 1)
+        self.assertGreater(after["package_doc_bytes"], before["package_doc_bytes"] + extra.stat().st_size)
+        self.assertEqual(after["package_script_bytes"], before["package_script_bytes"])
+        self.assertEqual(after["package_total_bytes"], after["package_doc_bytes"] + after["package_script_bytes"])
+        self.assertEqual(after["entry_lines"], before["entry_lines"] + 20)
+        self.assertEqual(after["entry_bytes"], entry.stat().st_size)
+        expected_lines = max(
+            len(p.read_text(encoding="utf-8").splitlines()) for p in (self.root / "agents").glob("*.md")
+        )
+        self.assertEqual(after["max_agent_lines"], expected_lines)
+        self.assertGreater(after["max_role_bytes"], before["max_role_bytes"])
 
-        py_target = self.root / "skills/acceptance-testing/scripts/verify_feature.py"
-        orig_py = py_target.read_text(encoding="utf-8")
-        try:
-            py_target.write_text(orig_py + "\n# " + ("x" * 6000) + "\n", encoding="utf-8")
-            res_py = RULES.check(self.root)
-            self.assertLessEqual(res_py["package_doc_bytes"], RULES.MAX_RULE_DOC_BYTES)
-            self.assertLessEqual(res_py["max_role_bytes"], RULES.MAX_ROLE_BYTES)
-        finally:
-            py_target.write_text(orig_py, encoding="utf-8")
+        extra.write_text("[broken](missing.md)\n", encoding="utf-8")
+        with self.assertRaisesRegex(AssertionError, "linked_rule_missing"):
+            RULES.check(self.root)
+
+    def test_python_growth_only_changes_script_and_package_totals(self):
+        before = RULES.check(self.root)
+        target = self.root / "skills/acceptance-testing/scripts/verify_feature.py"
+        growth = b"\n# " + b"x" * 210000 + b"\n"
+        target.write_bytes(target.read_bytes() + growth)
+        after = RULES.check(self.root)
+        for key in ("package_script_bytes", "package_total_bytes"):
+            self.assertEqual(after[key], before[key] + len(growth))
+        for key in ("package_doc_bytes", "max_role_bytes"):
+            self.assertEqual(after[key], before[key])
 
     def test_managed_block_drift_and_tree_purity_enforced(self):
         agents_path = self.root / "AGENTS.md"
@@ -239,10 +232,8 @@ class RuleLoadingTests(unittest.TestCase):
             with self.assertRaisesRegex(AssertionError, "linked_anchor_missing"):
                 RULES.check(self.root)
 
-            title, intro, sections = orig_routing.split("\n\n", 2)
             example = "示例：`[假链接](missing.md#bad)`\n```md\n[代码块假链接](missing2.md#bad)\n```"
-            self.assertLessEqual(len(example.encode()), len(intro.encode()))
-            routing.write_text("\n\n".join((title, example, sections)), encoding="utf-8")
+            routing.write_text(orig_routing + "\n" + example, encoding="utf-8")
             RULES.check(self.root)
         finally:
             routing.write_text(orig_routing, encoding="utf-8")
@@ -367,7 +358,7 @@ class RuleLoadingTests(unittest.TestCase):
                 finally:
                     p.write_text(orig, encoding="utf-8")
 
-    def test_runtime_hash_dead_words_self_reread_and_entry_limits(self):
+    def test_runtime_hash_dead_words_self_reread_and_entry_structure(self):
         for rel, bad_text in (
             ("agents/testing-agent.md", "\n每次启动运行 scripts/package_digest.py 计算哈希\n"),
             ("skills/setup-requirement-workflow/assets/templates/role-body.md", "\n读取 codex-bootstrap.local.json 回执\n"),
@@ -388,10 +379,6 @@ class RuleLoadingTests(unittest.TestCase):
             agent_path.write_text(orig_agent + "\n先读 SKILL.md 再执行\n", encoding="utf-8")
             with self.assertRaisesRegex(AssertionError, "subagent_self_reread_forbidden"):
                 RULES.check(self.root)
-
-            agent_path.write_text(orig_agent + "\n" * 20, encoding="utf-8")
-            with self.assertRaisesRegex(AssertionError, "agent_lines_exceeded"):
-                RULES.check(self.root)
         finally:
             agent_path.write_text(orig_agent, encoding="utf-8")
 
@@ -399,19 +386,6 @@ class RuleLoadingTests(unittest.TestCase):
         orig_entry = entry_path.read_text(encoding="utf-8")
         orig_agents = (self.root / "AGENTS.md").read_text(encoding="utf-8")
         try:
-            entry_path.write_text(orig_entry + "\n" * 10, encoding="utf-8")
-            self._sync_agents_managed_block()
-            with self.assertRaisesRegex(AssertionError, "entry_lines_exceeded"):
-                RULES.check(self.root)
-
-            entry_path.write_text(
-                orig_entry.replace("<!-- requirement-workflow:end -->", "填充" * 60 + "\n<!-- requirement-workflow:end -->"),
-                encoding="utf-8",
-            )
-            self._sync_agents_managed_block()
-            with self.assertRaisesRegex(AssertionError, "entry_bytes_exceeded"):
-                RULES.check(self.root)
-
             entry_path.write_text(
                 orig_entry.replace("禁混用外部通用规格工作流 Skill，保留领域/工具 Skill。", "[路由](workflow/routing.md)"),
                 encoding="utf-8",
@@ -459,16 +433,22 @@ class RuleLoadingTests(unittest.TestCase):
                 finally:
                     path.write_text(original, encoding="utf-8")
 
+    def test_crlf_entry_uses_disk_bytes_on_both_sides_of_comparison(self):
+        entry = self.root / "skills/setup-requirement-workflow/assets/templates/project-entry-light.md"
+        entry.write_bytes(entry.read_text(encoding="utf-8").replace("\n", "\r\n").encode())
+        result = RULES.check(self.root, self.root)
+        self.assertEqual(result["entry_bytes"], entry.stat().st_size)
+        self.assertEqual(result["selected_rule_utf8_bytes"]["delta"], 0)
+        with self.assertRaisesRegex(AssertionError, "rule_size_not_reduced"):
+            RULES.check(self.root, self.root, require_smaller=True)
+
     def test_equal_or_larger_rules_only_fail_when_reduction_is_requested(self):
         baseline = Path(self.scratch.name).resolve() / "baseline"
         shutil.copytree(self.root, baseline)
         rules = self.root / "skills/feature-development/SKILL.md"
         rules.write_text(rules.read_text(encoding="utf-8") + "\n补充说明。\n", encoding="utf-8")
         result = RULES.check(self.root, baseline)
-        self.assertGreater(
-            result["selected_rule_utf8_bytes"]["after"],
-            result["selected_rule_utf8_bytes"]["before"],
-        )
+        self.assertEqual(result["selected_rule_utf8_bytes"]["delta"], len("\n补充说明。\n".encode()))
         with self.assertRaisesRegex(AssertionError, "rule_size_not_reduced"):
             RULES.check(self.root, baseline, require_smaller=True)
 

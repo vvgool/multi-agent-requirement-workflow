@@ -32,7 +32,7 @@ class ReceiptOwnershipTests(unittest.TestCase):
         scope_sha = json.loads(_run_cli("--feature-dir", str(self.item), "--phase", "verified").stdout)["scope_sha256"]
         guide.unlink()
         task = _valid_regular_task(state="verified", approval=f"已批 <!-- scope-v1={scope_sha} -->", tasks="- [x] T1 完成",
-                                   include_confirm_section=False, table_rows="| AC-01 | 通过 | exit=0 |")
+                                   include_confirm_section=False, table_rows="| AC-01 | 通过 | exit=0 |\n| 反例 | 通过 | 空行未导出 |")
         (self.item / "task.md").write_text(task + "\n## 交付清单\n\n```json\n" + json.dumps(checklist) + "\n```\n")
         self.receipt = self.item / "delivery-receipt.json"
 

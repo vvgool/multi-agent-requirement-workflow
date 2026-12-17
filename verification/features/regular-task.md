@@ -1,5 +1,10 @@
 # 常规需求从呈批到交付
 
+在仓根用 Python 3.11 运行 `python3 -B -m unittest discover -s tests -p test_verify_feature.py`，可复核写集与正式签发的两类反例。
+
+- 在临时 Git 仓用 `--write-snapshot` 取基线，越界改动提交至工作区干净后，再用 `--check-writes --since` 限定允许路径。仍须退出 2，列出违规路径。改名需同时授权两端。无首提交、混合未提交改动和错误仓库也在用例中。
+- 用实际收据命令生成 2 件合计 18 元与零数量拒绝的证据。常规任务和复杂报告均须有独立反例。将实测改成 20 元、删除反例或把主路径复制为反例，签发应退出 2，不新建或覆盖原回执。通过的完整安装样例见 [CI 冒烟](../../.github/workflows/verify.yml)。
+
 从源码仓根运行 `python3 -B -m unittest discover -s tests -p test_verify_feature.py -k regular`。常规事项只有 task.md 时，待批与收口都应成功并返回 `complex:false`。正文可说明“无需另建 spec.md 或 verification.md”，也可引用业务文件 `docs/spec.md`。在“文档”字段声明同目录文件，或用 Markdown 链接引用同目录规格或报告时，缺少规格须退出 2 并指出缺失文件。
 
 旧模板的“目标与验收标准（AC）”字段可单独引用 `spec.md#1-目标边界与验收标准`。删掉规格时，呈批和收口都应退出 2，报 `missing_spec_md`。
