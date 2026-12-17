@@ -19,9 +19,9 @@
 
 契约内低风险小修零建档直通回归；持续事项沿同一事项目录流转（`pending_approval | ready_to_implement | verified | pending_req_approval | blocked`）。超大模糊需求可先在 `pending_req_approval` 锁边界（未拆单元时不生成签发摘要）。
 
-1. 先查代码、配置与现有数据流；无实质分歧只给推荐方案与理由，影响范围或验收的分叉合并入 `## 本次请确认`。
-2. 常规只写 `task.md`，复杂或状态性事项贯通写 `spec.md` 并过异体四项审查；两路均跑 [verify_feature.py](../skills/acceptance-testing/scripts/verify_feature.py) `--feature-dir <目录> --phase spec-gate`（输出 `scope_sha256`、`ac_sha256` 及相对旧回执的 `delta`），发起单次 `Spec Gate` 并停在 `pending_approval`。
-3. 需原型定 AC 时可走隔离 `Spike`（禁支付、权限、删数据及非幂等写，禁标 `verified`），收敛后回到同一 `Spec Gate`。
+1. **取证与推荐**　对照用户原话查调用代码、配置和原始输入，只补影响目标的遗漏约束。证据足够就直接推荐。仅当证据不足、结果能改变选型且成本低时，呈批前在授权内主动做最小对照。优先复用只读驱动，用同一组能暴露差异的输入先核对不变行为，再比较用户关心的最终指标。足以决策或继续无判别价值即停。用实际依据说明推荐及适用条件，未证实的假设注明影响，能保守满足目标就继续。只把影响范围或验收的未决产品取舍合并入 `## 本次请确认`。
+2. **探索边界**　结合耗时、资源、环境准备和副作用判断成本。成本高、需新授权或涉及支付、权限变更、删数据、发布等高危或非幂等写时不启动。未知外部写禁止重放。只读零写入，仅出规格只写指定文档，两者均禁写原型。确需原型定 AC 或选型才走 `Spike`，仅用自建隔离临时目录，不改正式源码。无法隔离或清理就不启动。正常和异常退出均只清理自产物，清理失败报告路径并停止。原型禁标 `verified`，不能替代独立验收。
+3. 按实际变更分级。常规只写 `task.md`，复杂或状态性事项贯通写 `spec.md` 并过异体四项审查。两路均跑 [verify_feature.py](../skills/acceptance-testing/scripts/verify_feature.py) `--feature-dir <目录> --phase spec-gate`（输出 `scope_sha256`、`ac_sha256` 及相对旧回执的 `delta`），发起单次 `Spec Gate` 并停在 `pending_approval`。
 4. 优先用宿主原生问答取得明确授权；参数澄清、AI 审查及异步受理 `accepted:true` 均不算批准。获批同次转 `ready_to_implement`、删 `## 本次请确认`，并在 `批准记录` 记下日期、可区分对错的原话/约束及同行 `<!-- scope-v1=<64hex> -->`（用户仅答“同意”时补写已批约束简述并区分原话；改选备选方案则先改正文重跑 `spec-gate` 取新摘要）。改变已批约定须在批准行尾部追加 `Δ [<授权AC或范围/全文>]` 并更新唯一现行 `scope-v1`。高危或大范围共享变更须先确认范围；未知外部写先查原调用，幂等未明保持 `blocked`。
 
 ## 静音连续巡航与抗偏航
