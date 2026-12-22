@@ -10,7 +10,7 @@
 
 ## 单写归属与中断恢复
 
-主会话唯一单写 `task.md`；审查与验收只读业务源码，`verification.md` 由主会话或获授权的独立 `testing` 会话单写。并行单元须接口固定且写集无交集，派发前后用[写集快照](execution-contract.md#长跑抗偏航与机械门禁)核验，定稿由 [verify_feature.py](../skills/acceptance-testing/scripts/verify_feature.py) 原子签发回执。
+主会话单写 `task.md`；审查与验收只读源码、禁自审自签。单独运行由冷启动 `testing` 单写 `verification.md`。外部只读审查/终审**仅当请求由用户或编排层明确附带外部原文裁定与唯一消息/记录编号时生效**（禁自称、推演或用同会话/普通澄清充数；否则一律派冷启动 `testing`）：外部审过免重内审，外部终审据编号原样归档 `verification.md`（禁改结论）。并行单元接口固定、写集互斥，派发前后用[写集快照](execution-contract.md#长跑抗偏航与机械门禁)核验，定稿由 [verify_feature.py](../skills/acceptance-testing/scripts/verify_feature.py) 签发回执。
 
 | 返回方 | 必报内容 | 结论枚举 |
 | --- | --- | --- |

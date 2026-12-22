@@ -163,6 +163,55 @@ def _slns(rl, cl, m):
  nx = re.search(r"^ {0,3}#{1,2}[ \t]+", cl[m.end() :], re.M)
  return rl[st : cl.count("\n", 0, m.end() + nx.start()) if nx else len(rl)]
 
+ANCHOR_OUT_RE = re.compile(r"^[ \t]*(?:>[ \t]*)*(?:(?:[-*+]|\d+[.)])[ \t]+|#{1,6}[ \t]+|\|[ \t]*)?[*`]*(?:目标锚点|Goal[ \t]+Anchor|原始痛点|本次必达|禁切红线)[*`]*(?:[（(][^）)\n]*[）)])?[ \t]*(?:[:：|]|$)", re.M | re.I)
+OS_JUNK = {".DS_Store", "Thumbs.db"}
+
+def _outside_sec1_issues(raw_sp):
+ cl = strip_code_and_comments(_lf_norm(raw_sp))
+ h2s = list(re.finditer(r"^ {0,3}##[ \t]+(.+?)[ \t]*$", cl, re.M))
+ i1 = next((i for i, m in enumerate(h2s) if re.match(r"^1\.", m[1].strip())), None)
+ i2 = next((i for i, m in enumerate(h2s) if re.match(r"^2\.", m[1].strip())), None)
+ fb_i = None
+ if i1 is not None:
+  s1_end = h2s[i1 + 1].start() if i1 + 1 < len(h2s) else len(cl)
+  if not re.search(r"\bAC-?\d+\b", cl[h2s[i1].end() : s1_end]):
+   fbs = [i for i, m in enumerate(h2s) if re.match(r"^\d+\.[ \t]*验收标准", m[1].strip())]
+   if len(fbs) == 1:
+    fb_i = fbs[0]
+ slices = [("pre", cl[: h2s[0].start()] if h2s else cl)]
+ for i, m in enumerate(h2s):
+  if i == i1:
+   continue
+  end = h2s[i + 1].start() if i + 1 < len(h2s) else len(cl)
+  slices.append((i, cl[m.start() : end]))
+ ga_out, ac_out = False, False
+ for tag, body in slices:
+  if not ga_out and ANCHOR_OUT_RE.search(body):
+   ga_out = True
+  if ac_out or tag == fb_i:
+   continue
+  lns, i, ce = body.splitlines(), 0, False
+  while i < len(lns):
+   ln = lns[i]
+   if re.match(r"^ {0,3}#{1,6}[ \t]+", ln):
+    ce = "反例" in ln
+   elif not ce and ln.strip().startswith("|") and (tb := _tbl_blk(lns, i))[1]:
+    h0 = _pln(tb[1][0][1][0])
+    skip_tbl = (tag == i2) and (bool(re.search(r"单元|任务|\bunit\b", h0, re.I)) or bool(re.fullmatch(r"AC", h0, re.I)))
+    if not skip_tbl:
+     for _, cells in tb[1][2:]:
+      c0 = _unq(_pln(cells[0]))
+      if re.match(r"^AC-?\d+(?=$|[\s:：、，,（(\[·—–-])", c0):
+       ac_out = True
+       break
+    i = tb[0]
+    continue
+   elif not ce and (dm := ACD_RE.match(ln)):
+    if not (len(_safe_ac_refs(re.split(r"[:：·]", ln, maxsplit=1)[0])) > 1 and re.match(r"^[ \t]*(?:[/、,，与和]|(?:\.{2,3}|[-–—~～])[ \t]*(?:AC-?)?\d)", ln[dm.end() :].lstrip("*` "))):
+     ac_out = True
+   i += 1
+ return [x for x, hit in (("goal_anchor_outside_section1", ga_out), ("ac_outside_section1", ac_out)) if hit]
+
 def extract_scope_section(raw_md, *, complex_mode):
  nr = _lf_norm(raw_md)
  cl, rl = strip_code_and_comments(nr), nr.splitlines()
@@ -503,8 +552,10 @@ def _verif_ev_risks(vc, decls):
       risks.append(tag)
  return risks
 
-def _hygiene_warnings(fd, cl, decls=None, *, v34=True, state=None):
+def _hygiene_warnings(fd, cl, decls=None, *, v34=True, state=None, raw_sp=""):
  warns = _dep_inversions(cl)
+ if raw_sp:
+  warns.extend(_outside_sec1_issues(raw_sp))
  vp = fd / VER
  if not (vp.is_file() and not vp.is_symlink()):
   return warns
@@ -779,7 +830,8 @@ def _fbase(cfg, root):
  return ow
 
 def _git(rr, *args, **kw):
- return subprocess.run(["git", "-C", str(rr), *args], capture_output=True, **kw)
+ env = {**os.environ, "GIT_OPTIONAL_LOCKS": "0", **(kw.pop("env", None) or {})}
+ return subprocess.run(["git", "-C", str(rr), *args], capture_output=True, env=env, **kw)
 
 def _ret_own(root, feat, ps, exp):
  gd = root / "AGENTS.md"
@@ -852,7 +904,7 @@ def _chk_ap_tok(s_toks, digs, ap_txt, ap_raw, fd, req_one):
   check_delta_scope(ap_raw, fd / REC, digs)
  return s_toks[0]
 
-def verify_feature_dir(fd, phase="verified", *, archive=False, receipt=False, scope_only=False):
+def verify_feature_dir(fd, phase="verified", *, archive=False, receipt=False, scope_only=False, since_snap=None, since_rev=None):
  _req(not receipt or (phase == "verified" and not archive and not scope_only), "receipt_requires_verified_delivery")
  inp = {} if receipt else None
  _req(not fd.is_symlink(), f"symlink_rejected:{fd.name}")
@@ -890,7 +942,7 @@ def verify_feature_dir(fd, phase="verified", *, archive=False, receipt=False, sc
   res = {**base, "scope_sha256": digs[0], "ac_sha256": digs[1], "prose_sha256": digs[2], "approval_scope_v1": ap_sha, "scope_matches_approval": True if ap_sha else None}
   if (pg := _prev_gate(fd / REC)) is not None:
    res["delta"] = _delta_diff(pg, digs)
-  if ws := _hygiene_warnings(fd, cl, dmap_sc, v34=bool(s_toks), state=state):
+  if ws := _hygiene_warnings(fd, cl, dmap_sc, v34=bool(s_toks), state=state, raw_sp=raw_sp if cpx else ""):
    res["warnings"] = ws
   return res
  v34 = (not archive) and (phase == "spec-gate" or receipt or bool(s_toks))
@@ -955,6 +1007,9 @@ def verify_feature_dir(fd, phase="verified", *, archive=False, receipt=False, sc
   vis = any(_unq(r[1]) == "通过" for r in ds)
   if phase == "verified" and vis and not v34:
    _req(business_evidence(vtbls[0][1], body, vc), "missing_business_ac_evidence")
+  if phase == "spec-gate" and cpx:
+   for issue in _outside_sec1_issues(raw_sp):
+    raise GateViolation(issue)
   if phase == "spec-gate" and state == "pending_req_approval" and not has_u:
    res["scope_sha256"] = None
   else:
@@ -971,10 +1026,13 @@ def verify_feature_dir(fd, phase="verified", *, archive=False, receipt=False, sc
     if phase == "verified" and v34:
      _chk_ap_tok(s_toks, digs, ap[0], ap_raw, fd, True)
     check_unit_and_ac_coverage(phase, dmap, utbls, vtbls[0][1], vc, feature_dir=fd, root=root, fbase=fb, complex_mode=cpx, visible_map=vis, enforce_v34=v34, has_units=has_u, result_cells=result_cells)
+  deleted = []
   if phase == "verified":
-   _chk_dlist(raw, cl, root, fd, inp, body, set(dmap) if (v34 and dmap) else None)
+   vcnt, deleted = _chk_dlist(raw, cl, root, fd, inp, body, set(dmap) if (v34 and dmap) else None, fbase=fb, since_snap=since_snap, since_rev=since_rev)
+   if since_snap is not None or since_rev is not None:
+    res["verified_files"] = vcnt
   if receipt:
-   res["receipt"] = _w_rec(fd, root, res, inp, own)
+   res["receipt"] = _w_rec(fd, root, res, inp, own, deleted=deleted)
  return res
 
 def _ufields(pairs):
@@ -984,26 +1042,109 @@ def _ufields(pairs):
   r[k] = v
  return r
 
-def _chk_dlist(raw, cl, root, feat, inp, crit, dset=None):
- hs = list(re.finditer(r"^ {0,3}##[ \t]+交付清单[ \t]*$", cl, re.M))
- if not hs and inp is None:
-  return
- _req(len(hs) == 1, "expected_one_delivery_checklist")
- sec = re.sub(r"^(?:[ \t]*\n)*", "", "\n".join(raw.splitlines()[cl.count("\n", 0, hs[0].start()) + 1 :]))
- _req((blk := re.match(r"^ {0,3}(`{3,}|~{3,})json[ \t]*\n(.*?)\n {0,3}\1[ \t]*(?:\n|$)", sec, re.S)) is not None, "invalid_checklist_block")
+def _is_sibling_feature(root, rel, feat, fbase):
+ if fbase is None:
+  return False
+ cand = Path(os.path.normpath(str(root / rel)))
+ return cand.is_relative_to(fbase) and cand != fbase and not cand.is_relative_to(feat)
+
+def _load_valid_receipt(rp):
+ if not rp.is_file() or rp.is_symlink():
+  return None
  try:
-  dt = json.loads(blk[2], object_pairs_hook=_ufields)
- except json.JSONDecodeError as exc:
-  raise GateViolation(f"invalid_checklist_json:{exc.msg}") from exc
- _req(isinstance(dt, dict) and set(dt) == {"files", "env"}, "invalid_checklist_fields")
- fls, env = dt["files"], dt["env"]
- _req(isinstance(fls, dict) and fls, "empty_checklist_files")
+  rec = json.loads(rp.read_bytes())
+ except Exception:
+  return None
+ return rec if isinstance(rec, dict) and isinstance(rec.get("sha256"), dict) and rec["sha256"] else None
+
+def _verify_receipt_disk(root, feat, rec):
+ for nm, dg in rec["sha256"].items():
+  rel = Path(nm)
+  _req(nm == rel.as_posix() and not rel.is_absolute() and ".." not in rel.parts and isinstance(dg, str) and bool(H64(dg)), f"invalid_checklist_file:{nm}")
+  p = root / rel
+  _req(not p.is_symlink() and p.is_file() and p.resolve().is_relative_to(root), f"checklist_digest_mismatch:{nm}")
+  _req(_h256(p.read_bytes()) == dg, f"checklist_digest_mismatch:{nm}")
+ dels = rec.get("deleted", [])
+ _req(isinstance(dels, list), "invalid_receipt")
+ for nm in dels:
+  rel = Path(nm)
+  _req(isinstance(nm, str) and nm == rel.as_posix() and not rel.is_absolute() and ".." not in rel.parts, f"invalid_checklist_file:{nm}")
+  p = root / rel
+  _req(not p.exists() and not p.is_symlink(), f"checklist_digest_mismatch:{nm}")
+
+def _collect_since_files(root, feat, *, fbase=None, since_snap=None, since_rev=None):
+ skip = _leaf(since_snap) if since_snap is not None else None
+ chg = _changed_since_snapshot(root, since_snap, feat) if since_snap is not None else _changed_since_rev(root, since_rev)
+ ge = _git_entries(root, skip)
+ out, deleted, untracked_ext = {}, [], []
+ for nm in sorted(chg):
+  rel = Path(nm)
+  if rel.is_absolute() or ".." in rel.parts or ".git" in rel.parts or rel.name in OS_JUNK:
+   continue
+  if _is_sibling_feature(root, rel, feat, fbase):
+   continue
+  p = root / rel
+  if skip is not None and _leaf(p) == skip:
+   continue
+  if p == feat / REC or Path(os.path.normpath(str(p))).is_relative_to(root / CACHE):
+   continue
+  if not p.exists() and not p.is_symlink():
+   deleted.append(rel.as_posix())
+   continue
+  if p.is_symlink() or not p.is_file():
+   continue
+  rl = p.resolve()
+  if not rl.is_relative_to(root) or rl.is_relative_to(root / CACHE) or rl == feat / REC:
+   continue
+  if (inf := ge.get(nm)) and inf.get("status") == "??" and not rl.is_relative_to(feat):
+   untracked_ext.append(rel.as_posix())
+   continue
+  out[_rpos(rl, root)] = _h256(p.read_bytes())
+ _req(not untracked_ext, f"untracked_files_outside_feature:{','.join(sorted(untracked_ext))}")
+ if since_rev is not None and not out and not deleted:
+  raise GateViolation("no_changes_since_rev")
+ return out, sorted(deleted)
+
+def _chk_dlist(raw, cl, root, feat, inp, crit, dset=None, *, fbase=None, since_snap=None, since_rev=None):
+ auto = (since_snap is not None) or (since_rev is not None)
+ hs = list(re.finditer(r"^ {0,3}##[ \t]+交付清单[ \t]*$", cl, re.M))
+ if not hs and inp is None and not auto:
+  if (rec := _load_valid_receipt(feat / REC)) is not None and isinstance(rec.get("gate"), dict) and "verified_files" in rec["gate"]:
+   _verify_receipt_disk(root, feat, rec)
+  return 0, []
+ fls, env, use_rec = {}, [], False
+ if hs or not auto:
+  _req(len(hs) == 1, "expected_one_delivery_checklist")
+  sec = re.sub(r"^(?:[ \t]*\n)*", "", "\n".join(raw.splitlines()[cl.count("\n", 0, hs[0].start()) + 1 :]))
+  _req((blk := re.match(r"^ {0,3}(`{3,}|~{3,})json[ \t]*\n(.*?)\n {0,3}\1[ \t]*(?:\n|$)", sec, re.S)) is not None, "invalid_checklist_block")
+  try:
+   dt = json.loads(blk[2], object_pairs_hook=_ufields)
+  except json.JSONDecodeError as exc:
+   raise GateViolation(f"invalid_checklist_json:{exc.msg}") from exc
+  if auto:
+   _req(isinstance(dt, dict) and set(dt) <= {"files", "env"} and "env" in dt, "invalid_checklist_fields")
+   fls, env = dt.get("files", {}), dt["env"]
+   _req(isinstance(fls, dict), "invalid_checklist_fields")
+  else:
+   _req(isinstance(dt, dict) and set(dt) <= {"files", "env"} and "env" in dt, "invalid_checklist_fields")
+   has_f = "files" in dt
+   fls, env = dt.get("files", {}), dt["env"]
+   _req(isinstance(fls, dict), "invalid_checklist_fields")
+   if not fls:
+    if inp is None and (rec := _load_valid_receipt(feat / REC)) is not None:
+     use_rec = True
+    else:
+     _req(has_f, "invalid_checklist_fields")
+     raise GateViolation("empty_checklist_files")
  _req(isinstance(env, list), "invalid_checklist_env")
  app = dset if dset is not None else set(AC_ID.findall(crit))
  for cd in env:
   _req(isinstance(cd, dict) and set(cd) == {"ac", "source", "expected"} and all(isinstance(v, str) and v.strip() and not PH_RE.search(v) for v in cd.values()), "invalid_checklist_env")
   ids = expand_ac_refs(cd["ac"]) if dset is not None else re.split(r"[、,，\s]+", cd["ac"].strip())
   _req(bool(ids) and set(ids) <= app, "unknown_checklist_ac")
+ if use_rec:
+  _verify_receipt_disk(root, feat, _load_valid_receipt(feat / REC))
+  return 0, []
  for nm, dg in fls.items():
   rel = Path(nm)
   _req(nm == rel.as_posix() and not rel.is_absolute() and ".." not in rel.parts and isinstance(dg, str) and bool(H64(dg)), f"invalid_checklist_file:{nm}")
@@ -1012,8 +1153,19 @@ def _chk_dlist(raw, cl, root, feat, inp, crit, dset=None):
   _req((act := _h256(p.read_bytes())) == dg, f"checklist_digest_mismatch:{nm}")
   if inp is not None:
    _req(inp.setdefault(p, act) == act, f"gate_input_changed:{nm}")
+ merged, deleted = dict(fls), []
+ if auto:
+  auto_fls, deleted = _collect_since_files(root, feat, fbase=fbase, since_snap=since_snap, since_rev=since_rev)
+  for nm, act in auto_fls.items():
+   if nm in fls:
+    _req(fls[nm] == act, f"checklist_digest_mismatch:{nm}")
+   if inp is not None:
+    _req(inp.setdefault(root / nm, act) == act, f"gate_input_changed:{nm}")
+   merged[nm] = act
+  _req(bool(merged) or bool(deleted), "empty_checklist_files")
+ return len(merged), deleted
 
-def _w_rec(feat, root, res, inp, own):
+def _w_rec(feat, root, res, inp, own, *, deleted=None):
  tg = feat / REC
  _req(not tg.is_symlink(), f"symlink_rejected:{tg.name}")
  fps = {}
@@ -1023,7 +1175,8 @@ def _w_rec(feat, root, res, inp, own):
   fps[rel] = dg
  if own and own["source"] == "git":
   _req(project_root(feat, "verified", expected=own)[:2] == (root, own), "receipt_ownership_changed")
- dt = (_jd({"schema_version": 2, "task": _rpos(feat / "task.md", root), "gate": res, "sha256": fps, **({"ownership": own} if own else {})}, indent=2, sort_keys=True) + "\n").encode()
+ payload = {"schema_version": 2, "task": _rpos(feat / "task.md", root), "gate": res, "sha256": fps, **({"deleted": sorted(deleted)} if deleted else {}), **({"ownership": own} if own else {})}
+ dt = (_jd(payload, indent=2, sort_keys=True) + "\n").encode()
  if tg.exists():
   _req(tg.is_file(), f"invalid_receipt_target:{tg.name}")
   if tg.read_bytes() == dt:
@@ -1126,34 +1279,50 @@ def _committed_paths(rr, old, new):
  _req(paths.returncode == 0, "snapshot_diff_failed")
  return {_nfc(p.decode()) for p in paths.stdout.split(b"\0") if p}
 
-def check_writes(rr, sp, fd, pats):
- sk = _leaf(sp) if sp else None
- head = _snapshot_head(rr) if sp else None
+def _changed_since_snapshot(rr, sp, fd):
+ sk = _leaf(sp)
+ head = _snapshot_head(rr)
  cg, chg = _git_entries(rr, sk), set()
+ _req(sp.is_file(), f"snapshot_not_found:{sp}")
+ try:
+  sn = json.loads(sp.read_text("utf-8"))
+ except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+  raise GateViolation(f"invalid_snapshot:{exc}") from exc
+ _req(isinstance(sn, dict) and sn.get("version") == 1 and "head" in sn and
+      isinstance(sn.get("git_entries"), dict) and isinstance(sn.get("feature_files"), dict) and
+      (sn.get("feature_dir") is None or isinstance(sn["feature_dir"], str)), "invalid_snapshot_schema")
+ _req(sn.get("repo_root") == _nfc(str(rr.resolve())), "snapshot_repo_mismatch")
+ old, og, of = sn["head"], sn["git_entries"], sn["feature_files"]
+ _req(old is None or (isinstance(old, str) and re.fullmatch(r"[0-9a-f]{40}(?:[0-9a-f]{24})?", old)), "invalid_snapshot_head")
+ _req(sn.get("workspace_fingerprint") == _snapshot_fingerprint(old, og), "snapshot_fingerprint_mismatch")
+ chg.update(_committed_paths(rr, old, head))
+ cf = _feat_files(rr, fd or (Path(sn["feature_dir"]) if sn.get("feature_dir") else None), sk)
+ _req(head == _snapshot_head(rr), "snapshot_head_changed")
+ for p in set(cg) | set(og):
+  if (ci := cg.get(p)) != (oi := og.get(p)):
+   chg.add(_nfc(p))
+   chg.update(_nfc(str(it["orig_path"])) for it in (ci, oi) if isinstance(it, dict) and it.get("orig_path"))
+ chg.update(_nfc(fp) for fp in (set(cf) | set(of)) if cf.get(fp) != of.get(fp))
+ return chg
+
+def _changed_since_rev(rr, rev):
+ _req(isinstance(rev, str) and bool(rev.strip()), "invalid_since_rev:empty")
+ pr = _git(rr, "--no-replace-objects", "rev-parse", "--verify", f"{rev}^{{commit}}", text=True)
+ _req(pr.returncode == 0, f"invalid_since_rev:{rev}")
+ old, head = pr.stdout.strip(), _snapshot_head(rr)
+ chg = set(_committed_paths(rr, old, head))
+ for p, inf in _git_entries(rr, None).items():
+  chg.update([p, *([inf["orig_path"]] if inf.get("orig_path") else [])])
+ _req(head == _snapshot_head(rr), "snapshot_head_changed")
+ return chg
+
+def check_writes(rr, sp, fd, pats):
  if not sp:
-  for p, inf in cg.items():
+  chg = set()
+  for p, inf in _git_entries(rr, None).items():
    chg.update([p, *([inf["orig_path"]] if inf.get("orig_path") else [])])
  else:
-  _req(sp.is_file(), f"snapshot_not_found:{sp}")
-  try:
-   sn = json.loads(sp.read_text("utf-8"))
-  except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-   raise GateViolation(f"invalid_snapshot:{exc}") from exc
-  _req(isinstance(sn, dict) and sn.get("version") == 1 and "head" in sn and
-       isinstance(sn.get("git_entries"), dict) and isinstance(sn.get("feature_files"), dict) and
-       (sn.get("feature_dir") is None or isinstance(sn["feature_dir"], str)), "invalid_snapshot_schema")
-  _req(sn.get("repo_root") == _nfc(str(rr.resolve())), "snapshot_repo_mismatch")
-  old, og, of = sn["head"], sn["git_entries"], sn["feature_files"]
-  _req(old is None or (isinstance(old, str) and re.fullmatch(r"[0-9a-f]{40}(?:[0-9a-f]{24})?", old)), "invalid_snapshot_head")
-  _req(sn.get("workspace_fingerprint") == _snapshot_fingerprint(old, og), "snapshot_fingerprint_mismatch")
-  chg.update(_committed_paths(rr, old, head))
-  cf = _feat_files(rr, fd or (Path(sn["feature_dir"]) if sn.get("feature_dir") else None), sk)
-  _req(head == _snapshot_head(rr), "snapshot_head_changed")
-  for p in set(cg) | set(og):
-   if (ci := cg.get(p)) != (oi := og.get(p)):
-    chg.add(_nfc(p))
-    chg.update(_nfc(str(it["orig_path"])) for it in (ci, oi) if isinstance(it, dict) and it.get("orig_path"))
-  chg.update(_nfc(fp) for fp in (set(cf) | set(of)) if cf.get(fp) != of.get(fp))
+  chg = _changed_since_snapshot(rr, sp, fd)
  _req(not (v := sorted(p for p in chg if not _allowed(p, pats))), "unauthorized_write_detected", violations=v)
  return {"ok": True, "mode": "check-writes", "changed": sorted(chg), "violations": []}
 
@@ -1162,6 +1331,7 @@ def main(argv=None):
   p = _Parser(prog="verify_feature.py")
   for fl in ("--feature-dir", "--write-snapshot", "--repo-root", "--since", "--index", "--entry"):
    p.add_argument(fl, type=Path)
+  p.add_argument("--since-rev", type=str)
   p.add_argument("--phase", choices=("spec-gate", "verified"))
   for fl in ("--check-ownership", "--check-scope", "--check-writes", "--check-feature-map", "--prewrite", "--check-archive", "--receipt"):
    p.add_argument(fl, action="store_true")
@@ -1170,9 +1340,11 @@ def main(argv=None):
   _req(sum(map(bool, [a.phase, a.write_snapshot, a.check_writes, a.check_feature_map, a.check_archive, a.check_ownership, a.check_scope])) == 1, "invalid_arguments:mode")
   _req(a.check_feature_map or not (a.index or a.entry or a.prewrite), "invalid_arguments:map")
   _req(not a.receipt or a.phase == "verified", "receipt_requires_verified_delivery")
-  nw = not (a.since or a.allow or a.repo_root)
+  _req(not (a.since and a.since_rev), "invalid_arguments:since_conflict")
+  _req(not a.since_rev or a.phase == "verified", "invalid_arguments:since_rev")
+  nw = not (a.since or a.since_rev or a.allow or a.repo_root)
   if a.write_snapshot:
-   _req(a.repo_root and not a.since and not a.allow, "invalid_arguments:snapshot")
+   _req(a.repo_root and not a.since and not a.since_rev and not a.allow, "invalid_arguments:snapshot")
    sk = _leaf(a.write_snapshot)
    hd = _snapshot_head(a.repo_root)
    ge, ff = _git_entries(a.repo_root, sk), _feat_files(a.repo_root, a.feature_dir, sk)
@@ -1186,11 +1358,12 @@ def main(argv=None):
    _req(bool(a.repo_root), "invalid_arguments:repo_root")
    res = check_writes(a.repo_root, a.since, a.feature_dir, a.allow)
   elif a.check_feature_map:
-   _req(a.repo_root and a.index and a.entry and not (a.since or a.feature_dir) and (a.prewrite or not a.allow), "invalid_arguments:map")
+   _req(a.repo_root and a.index and a.entry and not (a.since or a.since_rev or a.feature_dir) and (a.prewrite or not a.allow), "invalid_arguments:map")
    res = check_map(a.repo_root, a.index, a.entry, a.prewrite, a.allow)
   else:
-   _req(a.feature_dir and nw, "invalid_arguments:feature")
-   res = check_ownership(a.feature_dir) if a.check_ownership else (verify_feature_dir(a.feature_dir, scope_only=True) if a.check_scope else verify_feature_dir(a.feature_dir, a.phase or "verified", archive=a.check_archive, receipt=a.receipt))
+   ok_args = (not (a.allow or a.repo_root)) if a.phase == "verified" else nw
+   _req(a.feature_dir and ok_args, "invalid_arguments:feature")
+   res = check_ownership(a.feature_dir) if a.check_ownership else (verify_feature_dir(a.feature_dir, scope_only=True) if a.check_scope else verify_feature_dir(a.feature_dir, a.phase or "verified", archive=a.check_archive, receipt=a.receipt, since_snap=a.since, since_rev=a.since_rev))
   sys.stdout.write(_jd(res) + "\n")
   return 0
  except GateViolation as exc:

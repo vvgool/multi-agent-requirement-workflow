@@ -18,7 +18,7 @@
 
 ## 专长与按需派发
 
-复杂事项意图清晰时由主会话或单个 `development` 角色贯通起草 `spec.md`，仅派 **1 个**未参与起草的独立 `testing` 会话做四项审查（禁串行拉起 `product → development → testing`）；仅重大业务分叉或复杂领域建模按需派 `product`。审查与最终验收必用不同独立会话（见[宿主适配](host-adapters.md#业务派发与降级路径)与[最小派发](handoff.md)）。
+意图清晰由主会话或单个 `development` 贯通起草 `spec.md`（重大分叉按需派 `product`，禁串行 `product → development → testing`）。独立规格审查 1 次即止，审查与验收必用不同冷启动会话，双模承接与归属见[宿主适配](host-adapters.md#业务派发与降级路径)与[最小派发](handoff.md#单写归属与中断恢复)。
 
 ## 路径切换
 

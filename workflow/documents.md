@@ -6,7 +6,7 @@
 | --- | --- |
 | 局部小修 | 直接返回改动与回归结果，零建档、零派发 |
 | 常规 | 主会话单写 `<features_dir>/<事项>/task.md`（状态、批准摘要、目标与 AC、任务、验证表与交付清单） |
-| 复杂 | `task.md` 管状态与勾选；`spec.md` 管规格契约与单元写集；`verification.md` 由独立验收单写 |
+| 复杂 | `task.md` 管状态与勾选；`spec.md` 管规格契约与单元写集；`verification.md` 归属见[最小派发](handoff.md#单写归属与中断恢复) |
 
 任务与规格 `T` 编号一致且唯一（支持 `T1..T3`），实施单元并集须覆盖全部声明 AC（纯写事项目录验收产物的单元自动归为验收单元）。复选框仅用于 `task.md` 任务列表；仅 `pending_req_approval` 可暂缓拆单元。
 
@@ -14,11 +14,11 @@
 
 首屏 30 秒可读，删空节与占位符。阶段状态限 `pending_approval | ready_to_implement | verified | pending_req_approval | blocked`。
 
-- `task.md` 待批将必答取舍合并入 `## 本次请确认`（无实质分歧只写推荐方案与理由），常规事项唯一目标节用 `## 目标、AC 与文档` 或 `## 目标与 AC` 逐条列 `AC-xx`；获批记原话/约束、日期与同行 `<!-- scope-v1=... -->`，删确认节。单元过获批验证后勾 `[x]`（必需真实环境未过留 `[ ]`，进展记摘要；返修失效撤勾）。
-- `spec.md` 首屏写问题与选定方案；`§1 目标、边界与验收标准` 列 `F/AC` 及不可破架构红线，`§2 架构取舍、接口契约与单元切分` 列数据流/禁止项、签名与单元写集（正当内部优化由主会话在验收前同步 `§2`；派发独立验收时须同传可取回的批准版 `§2` 基线，已入库传批准提交，首次未入库/忽略时附批准会话的 `§2` 原文或完整契约与禁止项），严禁状态头与复选框。
-- 验证状态限 `通过 | 失败 | 未执行 | 阻塞 | 不适用（原因）`。正式交付在明细表中分别记录主路径 AC 与自选 `反例`。`Feature Map: 通过` 时逐行写操作、退出码与实测值。复杂事项 `task.md` 可汇总指向 `verification.md`，由后者逐项核对。报告原位更新单表，返修前旧失败写在表外，禁拼旧表或旁路报告。报告结论限 `通过 | 有条件通过 | 未完成 | 阻塞`。
-- 收口时 `task.md ≤ 100` 行，呈批与交付分别跑通 [verify_feature.py](../skills/acceptance-testing/scripts/verify_feature.py) 的 `--phase spec-gate` 与 `--phase verified --receipt`。
+- `task.md` 待批将必答取舍合并入 `## 本次请确认`（无实质分歧写推荐与理由），常规目标节用 `## 目标、AC 与文档` 或 `## 目标与 AC` 列 `AC-xx`；获批记原话/约束、日期与同行 `<!-- scope-v1=... -->`，删确认节。过验勾 `[x]`（必需真机未过留 `[ ]`；返修撤勾）。
+- `spec.md` `§1` 顶部写原生 3 行目标锚点（原始痛点 / 本次必达 / 禁切红线，唯一真源自动受 `scope-v1` 锁定，禁移出 `§1` 或复制到 `task.md`/`verification.md`）；`§2` 列数据流/禁止项、签名与单元写集（内部优化验收前同步并附批准版基线），禁状态头与复选框。
+- 验证状态限 `通过 | 失败 | 未执行 | 阻塞 | 不适用（原因）`。明细表分列主路径 AC 与自选 `反例`（`Feature Map: 通过` 写操作、退出码与实测值）。复杂事项 `task.md` 指向 `verification.md`，原位更新单表禁拼旧表；结论限 `通过 | 有条件通过 | 未完成 | 阻塞`（口径见[验收门槛](../skills/acceptance-testing/references/completion-gate.md)）。
+- 收口 `task.md ≤ 100` 行，跑通 [verify_feature.py](../skills/acceptance-testing/scripts/verify_feature.py) `--phase spec-gate` 与 `--phase verified --receipt`（配 `--since`/`--since-rev` 时 `files` 可留空 `{}`）。
 
 ## Delta 差量续改与归档
 
-同事项原位续改，禁建版本目录。接手遇业务回退先标明原结论适用范围；仅在改变已批外部约定或目标节公共约束时转 `pending_approval` 呈批差量，获批保留历史批准并在批准行**尾部追加** `Δ [<授权AC或范围/全文>]` 与新 `scope-v1`（见[执行约定](execution-contract.md)）。仅跨模块流转或状态转换时画 Mermaid 图，单步逻辑用短句或短代码。
+同事项原位续改，禁建版本目录。回退先标原结论适用范围；仅改已批外部约定或公共约束时转 `pending_approval` 呈批，获批保留历史并在批准行**尾部追加** `Δ [<授权AC或范围/全文>]` 与新 `scope-v1`（见[执行约定](execution-contract.md)）。仅跨模块或状态转换画 Mermaid 图。

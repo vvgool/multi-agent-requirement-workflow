@@ -11,9 +11,9 @@
 | 交付或接手 | 实际验过哪个版本与入口、证据在哪、还剩什么限制？功能通过与发布状态分开写明。 |
 | 续改 | 上轮结论仍适用于哪些范围？本次改哪几项、哪几条需重确认？ |
 
-独立验收者从项目根对照原始目标与批准记录独立推导预期，实跑主路径与自选高风险反例（若原始目标与规格冲突，先核对已批依据，禁自行降低标准）。定稿填写 `交付清单`（`files` 列受验路径与 SHA-256，回执已含文件免重复；`env` 列关联 AC、只读取值来源与预期），执行 `verify_feature.py --feature-dir <目录> --phase verified --receipt` 原子签发 `delivery-receipt.json`。
+独立验收者对照原始目标与批准记录实跑主路径与自选反例（常绿与发布分层见[验收门槛](../skills/acceptance-testing/references/completion-gate.md)）。定稿跑 `verify_feature.py --feature-dir <目录> --phase verified --receipt` 签发 `delivery-receipt.json`（推荐配 `--since`/`--since-rev <开工前基线>` 自动采哈希，多提交用开工前 commit/分支基线、禁盲传 `HEAD~1`，`task.md` 仅留 `env` 或关键入口；无基线填 `files`）。
 
-纯接手核对事项路径、伴随文档有无与选中地图，首批同轮复算清单与回执摘要并查 `env` 实值：匹配即接收，免跑 `verified` 与业务命令；旧目录同批跑 `--check-ownership --feature-dir <目录>`（缺回执返 `missing_delivery_receipt`）。不符仅复核受影响 AC；归属失效停用。无 `scope-v1` 旧事项只读兼容；旧已批重签先核实等价，再用只读 `--phase verified` 或 `--check-scope` 取摘要写入批准行后签发，禁退回待批或降级。
+纯接手核对事项路径、伴随文档与地图，首批复算清单/回执摘要并查 `env` 实值：匹配即接收，免跑 `verified` 与业务命令；旧目录加跑 `--check-ownership --feature-dir <目录>`（缺回执返 `missing_delivery_receipt`）。不符仅复核受影响 AC；归属失效停用。旧无 `scope-v1` 事项只读兼容，重签核实等价后取摘要写入批准行签发，禁退回待批。
 
 ## 人工确认
 

@@ -2060,6 +2060,266 @@ class VerifyFeatureGateTests(unittest.TestCase):
         r_ok = _run_cli("--feature-dir", str(hdir), "--phase", "verified", "--receipt")
         self.assertEqual(r_ok.returncode, 0, r_ok.stderr)
 
+    def test_scope_v1_compat_and_outside_section1_anchor_or_ac_blocking(self):
+        root = self.base.parent
+        fdir = self.base / "sec1-guard"
+        fdir.mkdir(parents=True)
+        (root / "mod.py").write_text("print('ok')\n", encoding="utf-8")
+        base_spec = (
+            "# 原始标题\n\n"
+            "## 1. 目标、边界与验收标准\n\n"
+            "- **原始痛点**：旧接口遗漏边界。\n"
+            "- **本次必达**：统一入口并锁定红线。\n"
+            "- **禁切红线**：绝不改写历史 SQL。\n\n"
+            "| AC | 场景 | 可观察结果 |\n| --- | --- | --- |\n"
+            "| AC-01 | 正常执行 | 输出 ok |\n"
+            "| AC-02 | 非法输入 | 拒绝 expected_exit=2 |\n\n"
+            "## 2. 架构取舍、接口契约与单元切分\n\n"
+            "**方案、数据流与禁止项**：内部辅助函数可重构。\n\n"
+            "| 单元与依赖 | 允许写集 | AC | 验证方式 |\n| --- | --- | --- |\n"
+            "| T1 | `mod.py` | AC-01、AC-02 | `python3 mod.py` |\n"
+            "| T2（依赖 T1） | `verification.md` | AC-01..02 | 独立实跑 |\n"
+        )
+        task_sg = (
+            "# 原始标题\n\n> **阶段状态**：`pending_approval`\n> **批准记录**：待确认\n\n"
+            "## 目标、AC 与文档\n见 [spec.md](spec.md) 与 [verification.md](verification.md)。\n\n"
+            "## 任务进度\n- [ ] T1 [AC-01、AC-02]：实现\n- [ ] T2 [依赖 T1] [AC-01..02]：独立验收\n\n"
+            "## 验证摘要与阻塞\n\n| 检查范围 | 状态 | 证据 |\n| --- | --- | --- |\n"
+            "| Feature Map | 不适用（内部单测） | 单测 |\n| AC-01..02 | 未执行 | 待测 |\n\n- **当前阻塞**：无\n"
+        )
+        (fdir / "spec.md").write_text(base_spec, encoding="utf-8")
+        (fdir / "task.md").write_text(task_sg, encoding="utf-8")
+        sg = _run_cli("--feature-dir", str(fdir), "--phase", "spec-gate")
+        self.assertEqual(sg.returncode, 0, sg.stderr)
+        sha = json.loads(sg.stdout)["scope_sha256"]
+
+        task_impl = task_sg.replace("`pending_approval`", "`ready_to_implement`").replace("待确认", f"已批 <!-- scope-v1={sha} -->")
+        (fdir / "task.md").write_text(task_impl, encoding="utf-8")
+
+        # C1: internal optimization in §2 does NOT break scope-v1
+        (fdir / "spec.md").write_text(base_spec.replace("内部辅助函数可重构", "抽取内部纯函数优化"), encoding="utf-8")
+        c1 = _run_cli("--check-scope", "--feature-dir", str(fdir))
+        self.assertEqual(c1.returncode, 0, c1.stderr)
+        self.assertTrue(json.loads(c1.stdout)["scope_matches_approval"])
+
+        # C5: editing H1 title before ## 1. does NOT break scope-v1
+        (fdir / "spec.md").write_text(base_spec.replace("# 原始标题", "# 修订后标题"), encoding="utf-8")
+        c5 = _run_cli("--check-scope", "--feature-dir", str(fdir))
+        self.assertEqual(c5.returncode, 0, c5.stderr)
+        self.assertTrue(json.loads(c5.stdout)["scope_matches_approval"])
+
+        # C2 / C3 / C4 / pre: moving 禁切红线 outside ## 1. MUST fail spec-gate (exit=2) and warn non-blockingly in --check-scope (exit=0)
+        no_redline_s1 = base_spec.replace("- **禁切红线**：绝不改写历史 SQL。\n", "")
+        moved_cases = [
+            ("pre", "- **禁切红线**：绝不改写历史 SQL。\n\n" + no_redline_s1),
+            ("sec0", no_redline_s1.replace("## 1.", "## 0. 前置\n\n- **禁切红线**：绝不改写历史 SQL。\n\n## 1.")),
+            ("sec2", no_redline_s1 + "\n- **禁切红线**：绝不改写历史 SQL。\n"),
+            ("sec3", no_redline_s1 + "\n## 3. 附录\n\n- **禁切红线**：绝不改写历史 SQL。\n"),
+            ("blockquote_pre", "> **禁切红线**：绝不改写历史 SQL。\n\n" + no_redline_s1),
+            ("blockquote_sec3", no_redline_s1 + "\n## 3. 附录\n\n> > **禁切红线**：绝不改写历史 SQL。\n"),
+        ]
+        for label, bad_spec in moved_cases:
+            with self.subTest(moved=label):
+                (fdir / "spec.md").write_text(bad_spec, encoding="utf-8")
+                (fdir / "task.md").write_text(task_sg, encoding="utf-8")
+                r_sg = _run_cli("--feature-dir", str(fdir), "--phase", "spec-gate")
+                self.assertEqual(r_sg.returncode, 2, r_sg.stdout)
+                self.assertEqual(json.loads(r_sg.stderr)["error"], "goal_anchor_outside_section1")
+                # In --check-scope (e.g. legacy archived item), non-blocking warning and exit=0!
+                r_cs = _run_cli("--check-scope", "--feature-dir", str(fdir))
+                self.assertEqual(r_cs.returncode, 0, r_cs.stderr)
+                self.assertIn("goal_anchor_outside_section1", json.loads(r_cs.stdout).get("warnings", []))
+
+        # Standalone AC declared in ## 3. (when ## 1. already has ACs) MUST fail spec-gate (exit=2) and warn in --check-scope
+        ac_out_spec = base_spec + "\n## 3. 补充验收\n\n- AC-03：偷偷塞在第三节的验收标准\n"
+        (fdir / "spec.md").write_text(ac_out_spec, encoding="utf-8")
+        (fdir / "task.md").write_text(task_sg, encoding="utf-8")
+        r_ac_sg = _run_cli("--feature-dir", str(fdir), "--phase", "spec-gate")
+        self.assertEqual(r_ac_sg.returncode, 2)
+        self.assertEqual(json.loads(r_ac_sg.stderr)["error"], "ac_outside_section1")
+        r_ac_cs = _run_cli("--check-scope", "--feature-dir", str(fdir))
+        self.assertEqual(r_ac_cs.returncode, 0, r_ac_cs.stderr)
+        self.assertIn("ac_outside_section1", json.loads(r_ac_cs.stdout).get("warnings", []))
+
+    def test_verified_receipt_since_filters_untracked_delete_only_and_readonly_loop(self):
+        root = self.base.parent
+        subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+        subprocess.run(["git", "config", "user.email", "dev@example.com"], cwd=root, check=True)
+        subprocess.run(["git", "config", "user.name", "Dev"], cwd=root, check=True)
+        (root / "base.py").write_text("x = 1\n", encoding="utf-8")
+        (root / "obsolete.py").write_text("old = True\n", encoding="utf-8")
+        subprocess.run(["git", "add", "."], cwd=root, check=True)
+        subprocess.run(["git", "commit", "-q", "-m", "base"], cwd=root, check=True)
+        base_rev = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
+
+        fdir = self.base / "auto-receipt"
+        fdir.mkdir()
+        snap = self.base / "before.snap.json"
+        self.assertEqual(
+            _run_cli("--write-snapshot", str(snap), "--repo-root", str(root), "--feature-dir", str(fdir)).returncode,
+            0,
+        )
+
+        # Create 25 changed files and stage/commit them; also add OS junk & sibling feature noise
+        created = []
+        for i in range(25):
+            fp = root / "pkg" / f"mod_{i:02d}.py"
+            fp.parent.mkdir(parents=True, exist_ok=True)
+            fp.write_text(f"VAL = {i}\n", encoding="utf-8")
+            created.append(fp)
+        subprocess.run(["git", "add", "pkg/"], cwd=root, check=True)
+        subprocess.run(["git", "commit", "-q", "-m", "add pkg"], cwd=root, check=True)
+        (root / ".DS_Store").write_bytes(b"junk")
+        (root / "pkg/Thumbs.db").write_bytes(b"junk")
+        sibling = self.base / "other-feature"
+        sibling.mkdir()
+        (sibling / "task.md").write_text("# sibling\n", encoding="utf-8")
+
+        pending = _valid_regular_task(
+            state="pending_approval",
+            approval="待确认",
+            tasks="- [ ] T1：批量实现与验收",
+            ac_line="- AC-01 批量模块正常输出 ok",
+        )
+        (fdir / "task.md").write_text(pending, encoding="utf-8")
+        sha = json.loads(_run_cli("--feature-dir", str(fdir), "--phase", "spec-gate").stdout)["scope_sha256"]
+
+        ver_base = _valid_regular_task(
+            state="verified",
+            approval=f"2026-12-21 已批 <!-- scope-v1={sha} -->",
+            tasks="- [x] T1：批量实现与验收",
+            include_confirm_section=False,
+            ac_line="- AC-01 批量模块正常输出 ok",
+            table_rows="| AC-01 | 通过 | `python3 pkg/mod_00.py`，exit=0，实测：ok |\n| 反例 | 通过 | `python3 -c 'exit(2)'`，exit=2，实测：err |",
+        )
+        empty_files_task = ver_base + '\n## 交付清单\n\n```json\n{"files": {}, "env": []}\n```\n'
+        (fdir / "task.md").write_text(empty_files_task, encoding="utf-8")
+
+        # Without receipt and without --since, empty files MUST still fail!
+        r_no_rec = _run_cli("--feature-dir", str(fdir), "--phase", "verified")
+        self.assertEqual(r_no_rec.returncode, 2)
+        self.assertEqual(json.loads(r_no_rec.stderr)["error"], "empty_checklist_files")
+
+        # P0-3: untracked file outside feature dir MUST be rejected (not silently absorbed!)
+        rogue = root / "rogue_untracked.tmp"
+        rogue.write_text("oops\n", encoding="utf-8")
+        r_rogue = _run_cli("--feature-dir", str(fdir), "--phase", "verified", "--receipt", "--since-rev", base_rev)
+        self.assertEqual(r_rogue.returncode, 2, r_rogue.stdout)
+        self.assertEqual(json.loads(r_rogue.stderr)["error"], "untracked_files_outside_feature:rogue_untracked.tmp")
+        rogue.unlink()
+
+        # Sign via --since-rev <base_rev> with files: {} -> exit=0, OS junk & sibling excluded, all 25 files hashed!
+        r_rev = _run_cli("--feature-dir", str(fdir), "--phase", "verified", "--receipt", "--since-rev", base_rev)
+        self.assertEqual(r_rev.returncode, 0, r_rev.stderr)
+        rec = json.loads((fdir / "delivery-receipt.json").read_text("utf-8"))
+        for fp in created:
+            rel = fp.relative_to(root).as_posix()
+            self.assertEqual(rec["sha256"].get(rel), hashlib.sha256(fp.read_bytes()).hexdigest())
+        self.assertNotIn(".DS_Store", rec["sha256"])
+        self.assertNotIn("pkg/Thumbs.db", rec["sha256"])
+        self.assertNotIn("agent-features/other-feature/task.md", rec["sha256"])
+
+        # P0-2 full loop: --check-ownership exit=0 -> plain --phase verified exit=0 -> tamper file -> exit=2!
+        self.assertEqual(_run_cli("--check-ownership", "--feature-dir", str(fdir)).returncode, 0)
+        r_plain_ok = _run_cli("--feature-dir", str(fdir), "--phase", "verified")
+        self.assertEqual(r_plain_ok.returncode, 0, r_plain_ok.stderr)
+
+        (root / "pkg/mod_00.py").write_text("VAL = 999\n", encoding="utf-8")
+        r_tamper = _run_cli("--feature-dir", str(fdir), "--phase", "verified")
+        self.assertEqual(r_tamper.returncode, 2, r_tamper.stdout)
+        self.assertEqual(json.loads(r_tamper.stderr)["error"], "checklist_digest_mismatch:pkg/mod_00.py")
+        (root / "pkg/mod_00.py").write_text("VAL = 0\n", encoding="utf-8")
+
+        # Also works via --since <snap.json> and rejects conflicting --since + --since-rev
+        r_snap = _run_cli("--feature-dir", str(fdir), "--phase", "verified", "--receipt", "--since", str(snap))
+        self.assertEqual(r_snap.returncode, 0, r_snap.stderr)
+        r_conf = _run_cli("--feature-dir", str(fdir), "--phase", "verified", "--receipt", "--since", str(snap), "--since-rev", base_rev)
+        self.assertEqual(r_conf.returncode, 2)
+        self.assertEqual(json.loads(r_conf.stderr)["error"], "invalid_arguments:since_conflict")
+
+        # Commit feature dir & verify --since-rev HEAD with 0 net changes returns no_changes_since_rev
+        (root / ".DS_Store").unlink()
+        (root / "pkg/Thumbs.db").unlink()
+        shutil.rmtree(sibling)
+        snap.unlink()
+        subprocess.run(["git", "add", "."], cwd=root, check=True)
+        subprocess.run(["git", "commit", "-q", "-m", "commit feature"], cwd=root, check=True)
+        r_zero = _run_cli("--feature-dir", str(fdir), "--phase", "verified", "--receipt", "--since-rev", "HEAD")
+        self.assertEqual(r_zero.returncode, 2, r_zero.stdout)
+        self.assertEqual(json.loads(r_zero.stderr)["error"], "no_changes_since_rev")
+
+        # P1-2: Pure delete-only change records deleted: [...] and verifies cleanly!
+        pre_del = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
+        subprocess.run(["git", "rm", "-q", "obsolete.py"], cwd=root, check=True)
+        subprocess.run(["git", "commit", "-q", "-m", "delete obsolete"], cwd=root, check=True)
+        r_del = _run_cli("--feature-dir", str(fdir), "--phase", "verified", "--receipt", "--since-rev", pre_del)
+        self.assertEqual(r_del.returncode, 0, r_del.stderr)
+        rec_del = json.loads((fdir / "delivery-receipt.json").read_text("utf-8"))
+        self.assertEqual(rec_del.get("deleted"), ["obsolete.py"])
+        self.assertEqual(_run_cli("--feature-dir", str(fdir), "--phase", "verified").returncode, 0)
+        # Recreating deleted file MUST be caught by plain --phase verified!
+        (root / "obsolete.py").write_text("revived\n", encoding="utf-8")
+        r_revived = _run_cli("--feature-dir", str(fdir), "--phase", "verified")
+        self.assertEqual(r_revived.returncode, 2)
+        self.assertEqual(json.loads(r_revived.stderr)["error"], "checklist_digest_mismatch:obsolete.py")
+
+    def test_native_spec_template_three_line_goal_anchor_is_locked_by_scope_v1(self):
+        root = self.base.parent
+        fdir = self.base / "native-anchor"
+        fdir.mkdir(parents=True)
+        (root / "app.py").write_text("print('ok')\n", encoding="utf-8")
+        tpl = (ROOT / "templates/spec.md").read_text(encoding="utf-8")
+        for label in ("原始痛点", "本次必达", "禁切红线"):
+            self.assertIn(f"- **{label}**", tpl)
+        filled = (
+            tpl.replace("{{事项名称}}", "原生目标锚点锁定验证")
+            .replace("{{原始诉求与真实卡点}}", "顶部目标锚点易被悄悄改写")
+            .replace("{{合入后可实测结果与核心方案}}", "三行锚点落入 scope-v1 锁定")
+            .replace("{{不可破架构/业务底线与必达边界}}", "严禁删除或弱化回滚边界")
+            .replace("{{业务能力}}", "核心能力")
+            .replace("{{正常输入}}", "正常请求")
+            .replace("{{预期输出或状态变化}}", "输出 ok")
+            .replace("{{关键边界或反例}}", "非法参数")
+            .replace("{{拒绝或恢复结果，非零退出注 expected_exit=2}}", "拒绝 expected_exit=2")
+            .replace("{{先查现有可信数据；写清 SSOT、唯一写入者、禁止捷径（硬编码绕路/冗余缓存），跨模块流转或状态转换画 Mermaid；内部优化须由主会话在验收前同步本节}}", "保持单一真源")
+            .replace("{{关键接口签名、数据结构与异常契约}}", "run() -> int")
+            .replace("{{业务与测试路径}}", "app.py")
+            .replace("{{失败用例与修复复验}}", "python3 app.py")
+            .replace("{{独立会话主路径与自选反例}}", "独立复跑主路径与反例")
+        )
+        self.assertNotIn("{{", filled)
+        (fdir / "spec.md").write_text(filled, encoding="utf-8")
+        task_sg = (
+            "# 原生目标锚点锁定验证\n\n> **阶段状态**：`pending_approval`\n> **批准记录**：待确认\n\n"
+            "## 目标、AC 与文档\n见 [spec.md](spec.md) 与 [verification.md](verification.md)。\n\n"
+            "## 任务进度\n- [ ] T1 [AC-01、AC-02]：实现\n- [ ] T2 [依赖 T1] [AC-01、AC-02]：独立验收\n\n"
+            "## 验证摘要与阻塞\n\n| 检查范围 | 状态 | 证据 |\n| --- | --- | --- |\n"
+            "| Feature Map | 不适用（模板锁定测试） | 单测 |\n| AC-01、AC-02 | 未执行 | 待跑 |\n\n- **当前阻塞**：无\n"
+        )
+        (fdir / "task.md").write_text(task_sg, encoding="utf-8")
+        sg = _run_cli("--feature-dir", str(fdir), "--phase", "spec-gate")
+        self.assertEqual(sg.returncode, 0, sg.stderr)
+        sha = json.loads(sg.stdout)["scope_sha256"]
+        (fdir / "task.md").write_text(
+            task_sg.replace("`pending_approval`", "`ready_to_implement`").replace("待确认", f"已批 <!-- scope-v1={sha} -->"),
+            encoding="utf-8",
+        )
+        cs_ok = _run_cli("--check-scope", "--feature-dir", str(fdir))
+        self.assertEqual(cs_ok.returncode, 0, cs_ok.stderr)
+        self.assertTrue(json.loads(cs_ok.stdout)["scope_matches_approval"])
+
+        # Mutating 1 character in ANY of the 3 native Goal Anchor lines MUST trigger approval_scope_mismatch
+        for old_s, new_s in (
+            ("顶部目标锚点易被悄悄改写", "顶部目标锚点易被悄悄改了"),
+            ("三行锚点落入 scope-v1 锁定", "三行锚点落入 scope-v1 保护"),
+            ("严禁删除或弱化回滚边界", "严禁删除或弱化回滚限制"),
+        ):
+            with self.subTest(mutated=old_s):
+                (fdir / "spec.md").write_text(filled.replace(old_s, new_s, 1), encoding="utf-8")
+                bad = _run_cli("--check-scope", "--feature-dir", str(fdir))
+                self.assertEqual(bad.returncode, 2)
+                self.assertEqual(json.loads(bad.stderr)["error"], "approval_scope_mismatch")
+
 class VerifyFeatureWriteBoundaryTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
