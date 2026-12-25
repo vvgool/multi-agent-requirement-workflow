@@ -820,6 +820,96 @@ def check_map(root, index, entry, prewrite, alw, inp=None):
   _req(bool(ct.strip()) and not PH_RE.search(ct), f"empty_map_entry:{entry}")
  return {"ok": True, "mode": "check-feature-map", "index": str(index), "entry": str(entry), "prewrite": prewrite}
 
+VOL_LINK_RE = re.compile(r"(?:^|/)\.cache(?:/|$)|^/(?:private/)?tmp(?:/|$)|^/var/folders(?:/|$)", re.I)
+DOCTOR_HDR_RE = re.compile(r"(?im)^ {0,3}#{1,6}[ \t]+.*(?:doctor|健康预检|健康检查)")
+BT_PATH_RE = re.compile(r"`([A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)+\.[A-Za-z0-9]{1,8})`")
+
+def _md_anchors(raw_text):
+ stripped = strip_code_and_comments(raw_text, strip_inline_code=False)
+ anchors, counts = set(), {}
+ for m in re.finditer(r"(?m)^ {0,3}#{1,6}[ \t]+(.+?)[ \t]*#*$", stripped):
+  raw = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", m[1]).replace("`", "").strip().lower()
+  raw = re.sub(r"[ \t]+", "-", raw)
+  slug = "".join(ch for ch in raw if ch in {"-", "_"} or unicodedata.category(ch)[0] in {"L", "N", "M"})
+  if not slug:
+   continue
+  seen = counts.get(slug, 0)
+  anchors.add(slug if seen == 0 else f"{slug}-{seen}")
+  counts[slug] = seen + 1
+ return anchors
+
+def _mlines_targets(raw):
+ pr = _mprose(raw)
+ mk = CI_RE.sub(lambda m: re.sub(r"[^\n]", "~", m[0]), pr)
+ key = lambda lb: " ".join(lb.split()).casefold()
+ defs = {}
+ for m in DEFN_RE.finditer(mk):
+  defs.setdefault(key(m[1]), m[2] or m[3])
+ for orig, ln in zip(pr.splitlines(), mk.splitlines()):
+  if not DEFN_RE.fullmatch(ln):
+   yield orig, [d for m in LINK_RE.finditer(ln) if (d := m[3] or m[4] or defs.get(key(m[5] or m[2]))) and not m[1]]
+
+def audit_map(root, index=None):
+ root = root.resolve()
+ _req(root.is_dir(), f"repo_root_not_found:{root}")
+ idx = _mpath(root, index) if index is not None else _sel_idx(root)
+ _req(idx.is_file(), f"missing_feature_map_index:{idx}")
+ idx_rel = _rpos(idx, root)
+ idx_raw, idx_cl, _ = _read_md(idx, idx_rel)
+ map_dir = idx.parent
+ siblings = sorted(p for p in map_dir.glob("*.md") if p.is_file() and not p.is_symlink() and p.resolve() != idx.resolve())
+ errors, warnings, anchor_cache, checked_links = [], [], {}, 0
+ for sib in siblings:
+  if not _links_to(idx_raw, map_dir, sib.resolve()):
+   errors.append({"code": "orphan_feature_map", "file": _rpos(sib, root), "detail": f"not linked from {idx_rel}"})
+ top_dirs = {p.name for p in root.iterdir() if p.is_dir() and not p.name.startswith(".")}
+ def _get_anchors(p):
+  rp = p.resolve()
+  if rp not in anchor_cache:
+   anchor_cache[rp] = _md_anchors(_lf_norm(rp.read_bytes().decode("utf-8")))
+  return anchor_cache[rp]
+ scanned = [idx, *siblings]
+ idx_has_doctor = bool(DOCTOR_HDR_RE.search(idx_cl))
+ any_sub_has_doctor = False
+ for fp in scanned:
+  rel = _rpos(fp, root)
+  raw, cl, _ = _read_md(fp, rel)
+  if fp.resolve() != idx.resolve() and DOCTOR_HDR_RE.search(cl):
+   any_sub_has_doctor = True
+  seen_stale = set()
+  for orig, targets in _mlines_targets(raw):
+   for raw_t in targets:
+    if re.match(r"^[A-Za-z][A-Za-z0-9+.-]*:", raw_t) or raw_t.startswith("<") or "{" in raw_t:
+     continue
+    checked_links += 1
+    file_part, sep, frag = raw_t.partition("#")
+    dec_file = unquote(file_part)
+    if dec_file and VOL_LINK_RE.search(dec_file):
+     errors.append({"code": "volatile_map_link", "file": rel, "target": raw_t})
+     continue
+    if dec_file:
+     dest = Path(dec_file).resolve() if Path(dec_file).is_absolute() else (fp.parent / dec_file).resolve()
+    else:
+     dest = fp.resolve()
+    if not dest.is_relative_to(root) or not dest.exists():
+     errors.append({"code": "broken_map_link", "file": rel, "target": raw_t})
+     continue
+    if sep and frag and dest.is_file() and dest.suffix.lower() == ".md":
+     anchor = unquote(frag).lower()
+     if anchor not in _get_anchors(dest):
+      errors.append({"code": "broken_map_anchor", "file": rel, "target": raw_t})
+   for m in BT_PATH_RE.finditer(orig):
+    tok = m[1]
+    if tok not in seen_stale and tok.split("/", 1)[0] in top_dirs and not (root / tok).exists():
+     seen_stale.add(tok)
+     warnings.append({"code": "stale_backtick_path", "file": rel, "path": tok})
+ if not idx_has_doctor and not any_sub_has_doctor:
+  warnings.insert(0, {"code": "missing_doctor_section", "file": idx_rel})
+ payload = {"ok": len(errors) == 0, "mode": "audit-feature-map", "index": idx_rel, "scanned_maps": len(scanned), "checked_links": checked_links, "errors": errors, "warnings": warnings}
+ if errors:
+  raise GateViolation("feature_map_audit_failed", **{k: v for k, v in payload.items() if k != "ok"})
+ return payload
+
 def _fbase(cfg, root):
  ws = cfg.get("workspace", {})
  _req(isinstance(ws, dict), f"invalid_workspace:{root}")
@@ -1020,7 +1110,7 @@ def verify_feature_dir(fd, phase="verified", *, archive=False, receipt=False, sc
   vis = any(_unq(r[1]) == "通过" for r in ds)
   if phase == "verified" and vis and not v34:
    _req(business_evidence(vtbls[0][1], body, vc), "missing_business_ac_evidence")
-  if phase == "spec-gate" and cpx:
+  if cpx and (phase == "spec-gate" or (phase == "verified" and v34)):
    for issue in _outside_sec1_issues(raw_sp):
     raise GateViolation(issue)
   if phase == "spec-gate" and state == "pending_req_approval" and not has_u:
@@ -1346,12 +1436,12 @@ def main(argv=None):
    p.add_argument(fl, type=Path)
   p.add_argument("--since-rev", type=str)
   p.add_argument("--phase", choices=("spec-gate", "verified"))
-  for fl in ("--check-ownership", "--check-scope", "--check-writes", "--check-feature-map", "--prewrite", "--check-archive", "--receipt"):
+  for fl in ("--check-ownership", "--check-scope", "--check-writes", "--check-feature-map", "--audit-feature-map", "--prewrite", "--check-archive", "--receipt"):
    p.add_argument(fl, action="store_true")
   p.add_argument("--allow", nargs="+", action="extend", default=[])
   a = p.parse_args(argv)
-  _req(sum(map(bool, [a.phase, a.write_snapshot, a.check_writes, a.check_feature_map, a.check_archive, a.check_ownership, a.check_scope])) == 1, "invalid_arguments:mode")
-  _req(a.check_feature_map or not (a.index or a.entry or a.prewrite), "invalid_arguments:map")
+  _req(sum(map(bool, [a.phase, a.write_snapshot, a.check_writes, a.check_feature_map, a.audit_feature_map, a.check_archive, a.check_ownership, a.check_scope])) == 1, "invalid_arguments:mode")
+  _req(a.check_feature_map or (a.audit_feature_map and not (a.entry or a.prewrite)) or not (a.index or a.entry or a.prewrite), "invalid_arguments:map")
   _req(not a.receipt or a.phase == "verified", "receipt_requires_verified_delivery")
   _req(not (a.since and a.since_rev), "invalid_arguments:since_conflict")
   _req(not a.since_rev or a.phase == "verified", "invalid_arguments:since_rev")
@@ -1375,6 +1465,9 @@ def main(argv=None):
   elif a.check_feature_map:
    _req(a.repo_root and a.index and a.entry and not (a.since or a.since_rev or a.feature_dir) and (a.prewrite or not a.allow), "invalid_arguments:map")
    res = check_map(a.repo_root, a.index, a.entry, a.prewrite, a.allow)
+  elif a.audit_feature_map:
+   _req(a.repo_root and not (a.entry or a.prewrite or a.since or a.since_rev or a.feature_dir or a.allow), "invalid_arguments:map")
+   res = audit_map(a.repo_root, a.index)
   else:
    ok_args = (not a.allow) if a.phase == "verified" else nw
    _req(a.feature_dir and ok_args, "invalid_arguments:feature")

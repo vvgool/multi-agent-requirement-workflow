@@ -35,12 +35,8 @@ def main():
         parser.error("assertions required; do not use -O")
     root = args.source_root.resolve()
     raw_scratch = args.scratch.absolute()
+    linked = raw_scratch.is_symlink()
     scratch = raw_scratch.resolve()
-    current = raw_scratch
-    linked = False
-    while current != current.parent:
-        linked |= current.is_symlink()
-        current = current.parent
     if (
         linked
         or not scratch.is_dir()

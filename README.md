@@ -1,6 +1,6 @@
-# Multi-Agent Requirement Workflow（v3.4.6 / 协议 5）
+# Multi-Agent Requirement Workflow（v3.5.0 / 协议 5）
 
-面向 Codex、Claude Code、OpenCode 与 `agents-md` 规则宿主（Zed、Cursor、Windsurf、Antigravity 等，兼容 `--hosts zed`）的纯净运行包、单次 `Spec Gate` 与确定性门禁协作框架（`3.4.6` / `protocol_version: 5`，100% Python 标准库）。
+面向 Codex、Claude Code、OpenCode 与 `agents-md` 规则宿主（Zed、Cursor、Windsurf、Antigravity 等，兼容 `--hosts zed`）的纯净运行包、单次 `Spec Gate` 与确定性门禁协作框架（`3.5.0` / `protocol_version: 5`，100% Python 标准库）。
 
 ## 一次完整请求示例（首屏速览）
 
@@ -13,6 +13,7 @@
 
 - **纯净运行包与单轮自举**：仅 `framework.yaml`、`LICENSE` 及 `agents/ skills/ workflow/ templates/` 入包，支持 `self` 单轮自举与 `self | git` 缺缓存 `restore`。
 - **子角色预编译内联**　安装时将缓存路径、角色职责与 Skill 内联进具名子角色，启动时无需重读原文件。
+- **生命周期按需技能与分层上下文预算**：小中改变更影响面实证（[`blast-radius`](skills/blast-radius/SKILL.md)）、重复缺陷机械化加固（[`defect-hardening`](skills/defect-hardening/SKILL.md)）、验证地图防漂移巡检（[`verification-maintenance`](skills/verification-maintenance/SKILL.md)）与性能压测清单（[`benchmark-checklist`](skills/acceptance-testing/references/benchmark-checklist.md)）均按需加载（常驻冷启动零膨胀）。
 - **范围一致性与覆盖门禁（`verify_feature.py`）**　绑定呈批摘要与逐项 `AC` 差量，按单元写集核验实施覆盖与验收明细。`--write-snapshot` 和 `--check-writes --since` 核对跨提交及工作区的净变化。历史回执可只读接手。
 
 ## 安装、自举与恢复
@@ -42,6 +43,6 @@ python3 -B scripts/verify-rule-loading.py --source-root .
 python3 -B scripts/verify-host-adapters.py --source-root . --scratch /path/to/empty_dir
 ```
 
-`verify-rule-loading.py` 校验规则结构、链接和包目录。入口和角色的行数、预编译角色大小、包文件数与字节数仅作统计。传入 `--baseline-root` 可查看选定规则的字节变化，只有显式追加 `--require-smaller` 才要求相对基线缩减。
+`verify-rule-loading.py` 校验规则结构、链接、包目录、按需 Skill Frontmatter 与可达性，以及按上下文加载路径分层的预算红线（严格约束 Always-On 入口与预编译子角色字节，不对包文件总数、按需文档与可执行脚本设僵化上限）。传入 `--baseline-root` 可查看选定规则的字节变化，只有显式追加 `--require-smaller` 才要求相对基线缩减。
 
 遵循 [MIT License](LICENSE)。

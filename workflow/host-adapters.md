@@ -16,7 +16,7 @@
 包摘要仅统计 `framework.yaml`、`LICENSE` 及 `agents/ skills/ workflow/ templates/`。业务仓提交配置、锁、受管块与预编译角色，忽略 `.agents/requirement-workflow-cache/<sha256>/`，日常零核包开销。[setup Skill](../skills/setup-requirement-workflow/SKILL.md)
 
 - `self`（`location: .`，`revision: self`）：缺缓存从根运行 `python3 -B skills/setup-requirement-workflow/scripts/install_helper.py restore --source-root . --target-root .`。
-- `git`：按锁 URL 与 40 位提交检出至临时目录后运行 `restore --source-root <临时目录> --target-root .`。
+- `git`：优先零参数自动从本机全局 CAS（`~/.cache/multi-agent-requirement-workflow/<sha256>`）与同仓主 worktree 恢复（`restore --target-root .`），均未命中再按锁 URL 与 40 位提交检出恢复。
 - `manual`（`revision: null`）：缺缓存报 `framework_cache_missing`，禁自动恢复。
 
 ## 业务派发与降级路径

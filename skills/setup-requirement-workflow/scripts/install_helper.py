@@ -112,10 +112,27 @@ def _fmt_lock(fw, sha, kd, loc, rev):
  return f"schema_version: 1\npackage:\n  name: {fw['name']}\n  version: {fw['version']}\n  protocol_version: {PROTOCOL_VERSION}\n  sha256: {sha}\nsource:\n  kind: {kd}\n  location: {loc}\n  revision: {'null' if rev is None else rev}\n".encode()
 def _bad_art(p):
  _req(p.name not in FORBIDDEN and p.suffix not in {".pyc", ".pyo"}, f"bytecode or system artifact rejected: {p}")
+def _no_sym_root(raw_path):
+ p = Path(os.path.abspath(os.fspath(raw_path)))
+ _req(not (os.path.lexists(p) and stat.S_ISLNK(p.lstat().st_mode)), f"symlink_rejected:{p}")
+ return p.resolve()
+def _no_sym_under(root, p):
+ root_real = root.resolve()
+ abs_p = Path(os.path.abspath(os.fspath(p))) if p.is_absolute() else Path(os.path.abspath(os.fspath(root_real / p)))
+ try:
+  rel = abs_p.relative_to(root_real)
+ except ValueError:
+  try:
+   rel = abs_p.relative_to(Path(os.path.abspath(os.fspath(root))))
+  except ValueError:
+   raise HelperError(f"symlink_rejected:{p}")
+ cur = root_real
+ for part in rel.parts:
+  _req(part != "..", f"symlink_rejected:{p}")
+  cur = cur / part
+  _req(not (os.path.lexists(cur) and stat.S_ISLNK(cur.lstat().st_mode)), f"symlink_rejected:{cur}")
 def _no_sym(p):
- cur = p.absolute()
- for pt in (*reversed(cur.parents), cur):
-  _req(not (os.path.lexists(pt) and stat.S_ISLNK(pt.lstat().st_mode)), f"symlink_rejected:{pt}")
+ _no_sym_root(p)
 
 def compute_digest(root):
  _req(stat.S_ISDIR(root.lstat().st_mode), "package root must be an ordinary directory")
@@ -286,7 +303,7 @@ def _clone_git_source(loc, rev, dest):
   raise HelperError(f"restore_failed:source_timeout:{loc}") from exc
 
 def stage_clean_package(source_root, dest, *, include_working_tree=False):
- _no_sym(source_root)
+ source_root = _no_sym_root(source_root)
  _req(source_root.is_dir(), "source_root_not_directory")
  tr = {e for e in subprocess.check_output(["git", "ls-files", "-z"], cwd=source_root, env=_git_env()).decode().split("\0") if e} if ((source_root / ".git").exists() and not include_working_tree) else None
  dest.mkdir(parents=True, exist_ok=True)
@@ -294,7 +311,7 @@ def stage_clean_package(source_root, dest, *, include_working_tree=False):
   rel = p.relative_to(source_root).as_posix()
   if not top and any(rel == px.rstrip("/") or rel.startswith(px) for px in EXCL):
    return
-  _no_sym(p)
+  _no_sym_under(source_root, p)
   _bad_art(p)
   m = p.lstat().st_mode
   if top:
@@ -419,13 +436,14 @@ def _build_roles(pkg_root, hosts, sha256):
  return out
 
 def _populate_cache(staged, target_root, expected_sha, *, prune_others=False):
+ target_root = target_root.resolve()
  par = target_root / CREL
  cdir = par / expected_sha
  def _ok():
-  _no_sym(cdir)
+  _no_sym_under(target_root, cdir)
   _req(cdir.is_dir() and compute_digest(cdir)["sha256"] == expected_sha, "framework_integrity_mismatch")
   return False
- _no_sym(cdir)
+ _no_sym_under(target_root, cdir)
  if cdir.exists():
   cr = _ok()
  else:
@@ -446,7 +464,7 @@ def _populate_cache(staged, target_root, expected_sha, *, prune_others=False):
   keep = {expected_sha} | _referenced_worktree_shas(target_root)
   for e in list(par.iterdir()):
    if e.name not in keep and HEX64.fullmatch(e.name):
-    _no_sym(e)
+    _no_sym_under(target_root, e)
     e.is_dir() and shutil.rmtree(e)
  return cr
 
@@ -458,13 +476,14 @@ def _jout(o):
 def cmd_digest(a):
  _req(a.expected_sha256 is None or bool(HEX64.fullmatch(a.expected_sha256)), "expected_sha256 must be 64 lowercase hex characters")
  if a.package_root is not None:
-  _no_sym(a.package_root)
-  res = compute_digest(a.package_root)
-  _read_fw(a.package_root)
+  pr = _no_sym_root(a.package_root)
+  res = compute_digest(pr)
+  _read_fw(pr)
  else:
+  src = _no_sym_root(a.source_root)
   with tempfile.TemporaryDirectory() as tmp:
-   st = Path(tmp) / "pkg"
-   inf = stage_clean_package(a.source_root.resolve(), st, include_working_tree=a.include_working_tree)
+   st = Path(tmp).resolve() / "pkg"
+   inf = stage_clean_package(src, st, include_working_tree=a.include_working_tree)
    fw = _read_fw(st)
    res = {"version": str(fw["version"]), "protocol_version": PROTOCOL_VERSION, "file_count": inf["file_count"], "total_bytes": sum(p.stat().st_size for p in st.rglob("*") if p.is_file()), "sha256": inf["sha256"]}
  if a.expected_sha256 is not None:
@@ -474,8 +493,93 @@ def cmd_digest(a):
  _jout(res)
  return 0
 
+def _strip_jsonc(text):
+ out, i, n, in_str, esc = [], 0, len(text), False, False
+ while i < n:
+  ch = text[i]
+  if in_str:
+   out.append(ch)
+   if esc:
+    esc = False
+   elif ch == "\\":
+    esc = True
+   elif ch == '"':
+    in_str = False
+   i += 1
+  elif ch == '"':
+   in_str = True
+   out.append(ch)
+   i += 1
+  elif ch == "/" and i + 1 < n and text[i + 1] == "/":
+   i += 2
+   while i < n and text[i] not in "\r\n":
+    i += 1
+  elif ch == "/" and i + 1 < n and text[i + 1] == "*":
+   end = text.find("*/", i + 2)
+   _req(end != -1, "opencode_config_invalid:unclosed_block_comment")
+   i = end + 2
+  else:
+   out.append(ch)
+   i += 1
+ s = "".join(out)
+ res, i, n, in_str, esc = [], 0, len(s), False, False
+ while i < n:
+  ch = s[i]
+  if in_str:
+   res.append(ch)
+   if esc:
+    esc = False
+   elif ch == "\\":
+    esc = True
+   elif ch == '"':
+    in_str = False
+   i += 1
+  elif ch == '"':
+   in_str = True
+   res.append(ch)
+   i += 1
+  elif ch == ",":
+   j = i + 1
+   while j < n and s[j] in " \t\r\n":
+    j += 1
+   if j < n and s[j] in "}]":
+    i += 1
+   else:
+    res.append(ch)
+    i += 1
+  else:
+   res.append(ch)
+   i += 1
+ return "".join(res)
+
+def _check_opencode_config(dst):
+ managed = {f"requirement-{lg}" for lg in ROLES}
+ for name in ("opencode.json", "opencode.jsonc"):
+  fp = dst / name
+  if not (fp.exists() or os.path.lexists(fp)):
+   continue
+  _no_sym_under(dst, fp)
+  _req(fp.is_file(), f"opencode_config_invalid:{name}")
+  try:
+   data = json.loads(_strip_jsonc(fp.read_text("utf-8")))
+  except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+   raise HelperError(f"opencode_config_invalid:{name}:{exc}") from exc
+  _req(isinstance(data, dict), f"opencode_config_invalid:{name}")
+  for key in ("agent", "agents"):
+   blk = data.get(key)
+   if blk is None:
+    continue
+   _req(isinstance(blk, dict), f"opencode_config_invalid:{name}:{key}")
+   for nm, cfg in blk.items():
+    if nm in managed:
+     if isinstance(cfg, dict) and (cfg.get("disable") is True or cfg.get("enabled") is False):
+      raise HelperError(f"opencode_role_disabled:{name}:{nm}")
+     raise HelperError(f"opencode_role_conflict:{name}:{nm}")
+
 def _sync_host_files(st, dst, hosts, sha, *, upg, ro):
  td, pl = st / TPL_REL, {}
+ if "opencode" in hosts:
+  _check_opencode_config(dst)
  for rel, tn, tok, bl, el in BLOCKS:
   if rel == "CLAUDE.md" and "claude-code" not in hosts:
    continue
@@ -483,8 +587,8 @@ def _sync_host_files(st, dst, hosts, sha, *, upg, ro):
   if ro and not fp.is_file():
    _req(rel != "AGENTS.md", "restore_failed:missing_agents_md")
    continue
-  if fp.exists():
-   _no_sym(fp)
+  if fp.exists() or os.path.lexists(fp):
+   _no_sym_under(dst, fp)
   orig = fp.read_bytes() if fp.exists() else b""
   m = _merge_block(orig, (td / tn).read_bytes(), tok, bl, el, upg=upg, ro=ro)
   if m != orig:
@@ -493,8 +597,8 @@ def _sync_host_files(st, dst, hosts, sha, *, upg, ro):
   cxp = dst / ".codex/config.toml"
   if ro:
    _req(cxp.is_file(), "restore_failed:missing_codex_config")
-  if cxp.exists():
-   _no_sym(cxp)
+  if cxp.exists() or os.path.lexists(cxp):
+   _no_sym_under(dst, cxp)
   ocx = cxp.read_bytes() if cxp.exists() else b""
   mcx = _merge_codex(st, ocx, (td / "codex-registry.toml").read_bytes(), upg=upg, ro=ro)
   if mcx != ocx:
@@ -502,13 +606,15 @@ def _sync_host_files(st, dst, hosts, sha, *, upg, ro):
  for rel, ct in _build_roles(st, hosts, sha).items():
   fp = dst / rel
   if ro:
+   _no_sym_under(dst, fp)
    _req(fp.is_file() and fp.read_bytes() == ct, f"adapter_modified:{rel}")
-  elif fp.exists():
-   _no_sym(fp)
+  elif fp.exists() or os.path.lexists(fp):
+   _no_sym_under(dst, fp)
    if fp.read_bytes() != ct:
     _req(upg, f"role_file_modified_without_upgrade:{rel}")
     pl[rel] = ct
   else:
+   _no_sym_under(dst, fp.parent)
    pl[rel] = ct
  return pl
 
@@ -516,8 +622,7 @@ def _res_base(sha, inf):
  return {"package_sha256": sha, "file_count": inf["file_count"], "cache_dir": f"{CREL}/{sha}"}
 
 def cmd_install(a):
- src, dst = a.source_root.resolve(), a.target_root.resolve()
- _no_sym(dst)
+ src, dst = _no_sym_root(a.source_root), _no_sym_root(a.target_root)
  _req(dst.is_dir(), "target_root_not_directory")
  hosts, sk, loc, sr = normalize_hosts(a.hosts), a.source_kind, a.source_location, a.source_revision
  if sk == "self":
@@ -535,12 +640,12 @@ def cmd_install(a):
  else:
   raise HelperError("invalid_source_metadata")
  with tempfile.TemporaryDirectory() as tmp:
-  st = Path(tmp) / "pkg"
+  st = Path(tmp).resolve() / "pkg"
   inf = stage_clean_package(src, st, include_working_tree=inc)
   sha, fw, pl = inf["sha256"], _read_fw(st), {}
   lp, lb = dst / LOCK, _fmt_lock(fw, sha, sk, loc, rev)
-  if lp.exists():
-   _no_sym(lp)
+  if lp.exists() or os.path.lexists(lp):
+   _no_sym_under(dst, lp)
    ex = (parse_simple_yaml(lp.read_text("utf-8")).get("package") or {}).get("sha256")
    _req(ex == sha or a.upgrade, "lock_mismatch_use_upgrade")
    if lp.read_bytes() != lb:
@@ -549,7 +654,7 @@ def cmd_install(a):
   else:
    pl[LOCK] = lb
   wfp = dst / "workflow.yaml"
-  _no_sym(wfp) if wfp.exists() else pl.setdefault("workflow.yaml", DEF_WF)
+  _no_sym_under(dst, wfp) if (wfp.exists() or os.path.lexists(wfp)) else pl.setdefault("workflow.yaml", DEF_WF)
   pl.update(_sync_host_files(st, dst, hosts, sha, upg=a.upgrade, ro=False))
   _populate_cache(st, dst, sha, prune_others=a.upgrade)
   _mirror_global_cache(st, sha)
@@ -561,12 +666,11 @@ def cmd_install(a):
   return 0
 
 def cmd_restore(a):
- dst = a.target_root.resolve()
- src = a.source_root.resolve() if a.source_root is not None else None
- _no_sym(dst)
+ dst = _no_sym_root(a.target_root)
+ src = _no_sym_root(a.source_root) if a.source_root is not None else None
  lp = dst / LOCK
  _req(lp.is_file(), "restore_failed:missing_workflow_lock")
- _no_sym(lp)
+ _no_sym_under(dst, lp)
  lk = parse_simple_yaml(lp.read_text("utf-8"))
  _req(lk.get("schema_version") == 1, "restore_blocked:invalid_lock_schema")
  pkg, sm = lk.get("package") or {}, lk.get("source") or {}
@@ -582,7 +686,8 @@ def cmd_restore(a):
   raise HelperError("restore_blocked:requires_canonical_git_or_self_lock")
  _req(isinstance(sha, str) and bool(HEX64.fullmatch(sha)), "restore_failed:invalid_lock_sha256")
  with tempfile.TemporaryDirectory() as tmp:
-  st = Path(tmp) / "pkg"
+  tmp_root = Path(tmp).resolve()
+  st = tmp_root / "pkg"
   inf, cache_source = None, None
   cands = [("local", dst / CREL / sha)]
   if mr := _find_worktree_main_root(dst):
@@ -602,7 +707,7 @@ def cmd_restore(a):
    elif src is not None:
     inf = stage_clean_package(src, st, include_working_tree=inc)
    else:
-    git_src = Path(tmp) / "git_src"
+    git_src = tmp_root / "git_src"
     _clone_git_source(loc, rev, git_src)
     inf = stage_clean_package(git_src, st, include_working_tree=False)
   fw = _read_fw(st)

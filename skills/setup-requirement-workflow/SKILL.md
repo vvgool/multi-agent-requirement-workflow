@@ -14,5 +14,5 @@ description: Install, restore, or upgrade the Protocol 5 workflow for Codex, Cla
      --source-kind <self|git|manual> --source-location <.|URL|标识> [--source-revision <40位SHA>]
    ```
 
-3. 恢复前验证受管块与预编译角色，再按[来源锁](../../workflow/host-adapters.md#安装期校验与日常零核包)补缓存。升级须先确认无在途子任务，安装命令追加 --upgrade。[升级保护](references/installation.md#确定性预编译恢复与升级保护)
+3. 恢复前验证受管块与预编译角色，再按[来源锁](../../workflow/host-adapters.md#安装期校验与日常零核包)依次查本机全局 CAS、同仓主 worktree 与锁源补缓存。升级须先确认无在途子任务，安装命令追加 --upgrade。[升级保护](references/installation.md#确定性预编译恢复与升级保护)
 4. 返回版本、SHA-256、宿主和变更文件。子角色激活另取原生调用证据，远程提交须另获授权。

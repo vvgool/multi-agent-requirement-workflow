@@ -2741,5 +2741,178 @@ class VerifyFeatureWriteBoundaryTests(unittest.TestCase):
             self.assertIn("repo_root_not_found", json.loads(r_bad_rr.stderr)["error"])
 
 
+class AuditFeatureMapTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.repo = Path(self.tmp.name).resolve() / "repo"
+        (self.repo / "src").mkdir(parents=True)
+        (self.repo / "src/app.py").write_text("print('ok')\n", encoding="utf-8")
+        (self.repo / "verification/features").mkdir(parents=True)
+        (self.repo / "verification/features/README.md").write_text(
+            "# Feature Map\n\n- [Receipt](receipt.md#doctor)\n",
+            encoding="utf-8",
+        )
+        (self.repo / "verification/features/receipt.md").write_text(
+            "# Receipt\n\n## Doctor\n\nRun `python3 src/app.py` (see [app](../../src/app.py)).\n",
+            encoding="utf-8",
+        )
+
+    def test_healthy_feature_map_passes_with_zero_errors_and_warnings(self):
+        res = _run_cli("--audit-feature-map", "--repo-root", str(self.repo))
+        self.assertEqual(res.returncode, 0, res.stderr)
+        out = json.loads(res.stdout)
+        self.assertTrue(out["ok"])
+        self.assertEqual(out["mode"], "audit-feature-map")
+        self.assertEqual(out["scanned_maps"], 2)
+        self.assertEqual(out["errors"], [])
+        self.assertEqual(out["warnings"], [])
+
+    def test_warnings_are_non_blocking_and_ignore_abbreviated_paths(self):
+        (self.repo / "verification/features/README.md").write_text(
+            "# Feature Map\n\n- [Receipt](receipt.md)\n- [Second](second.md)\n",
+            encoding="utf-8",
+        )
+        (self.repo / "verification/features/receipt.md").write_text(
+            "# Receipt\n\nCheck `src/deleted.py` and abbreviated `sub/helper.py`.\n",
+            encoding="utf-8",
+        )
+        (self.repo / "verification/features/second.md").write_text(
+            "# Second\n\nNo doctor section here either.\n",
+            encoding="utf-8",
+        )
+        res = _run_cli("--audit-feature-map", "--repo-root", str(self.repo))
+        self.assertEqual(res.returncode, 0, res.stderr)
+        out = json.loads(res.stdout)
+        self.assertEqual(out["errors"], [])
+        # Missing Doctor across all maps reports exactly ONE index-level warning (no per-map spam).
+        doc_warns = [w for w in out["warnings"] if w["code"] == "missing_doctor_section"]
+        self.assertEqual(doc_warns, [{"code": "missing_doctor_section", "file": "verification/features/README.md"}])
+        codes = {(w["code"], w.get("path")) for w in out["warnings"]}
+        self.assertIn(("stale_backtick_path", "src/deleted.py"), codes)
+        self.assertNotIn(("stale_backtick_path", "sub/helper.py"), codes)
+
+        # Adding ## Doctor to the index eliminates missing_doctor_section warnings for all sub-maps.
+        (self.repo / "verification/features/README.md").write_text(
+            "# Feature Map\n\n## Doctor\n\nRun health check.\n\n- [Receipt](receipt.md)\n- [Second](second.md)\n",
+            encoding="utf-8",
+        )
+        res_idx_doc = _run_cli("--audit-feature-map", "--repo-root", str(self.repo))
+        self.assertEqual(res_idx_doc.returncode, 0, res_idx_doc.stderr)
+        out_idx_doc = json.loads(res_idx_doc.stdout)
+        self.assertEqual([w for w in out_idx_doc["warnings"] if w["code"] == "missing_doctor_section"], [])
+
+    def test_verified_phase_blocks_goal_anchor_and_ac_outside_sec1_while_preserving_archive(self):
+        # Build minimal Protocol 5 repo with a complex verified feature whose spec.md smuggles §3 Goal Anchor / bare AC.
+        repo = Path(self.tmp.name).resolve() / "ver_sec1_repo"
+        (repo / "agent-features/feat").mkdir(parents=True)
+        (repo / "app.py").write_text("print('ok')\n", encoding="utf-8")
+        app_sha = hashlib.sha256((repo / "app.py").read_bytes()).hexdigest()
+        (repo / "workflow.yaml").write_text("schema_version: 1\nworkspace:\n  features_dir: agent-features\n", encoding="utf-8")
+        (repo / "workflow.lock.yaml").write_text(
+            "schema_version: 1\npackage:\n  name: multi-agent-requirement-workflow\n  version: 3.5.0\n"
+            f"  protocol_version: 5\n  sha256: {'a' * 64}\nsource:\n  kind: manual\n  location: local\n  revision: null\n",
+            encoding="utf-8",
+        )
+        base_spec = (
+            "# Feature\n\n## 1. 目标、边界与验收标准\n\n"
+            "- **原始痛点**：痛点\n- **本次必达**：必达\n- **禁切红线**：红线\n\n"
+            "| AC | 场景 | 结果 |\n| --- | --- | --- |\n| AC-01 | 正常 | ok |\n\n"
+            "## 2. 架构取舍、接口契约与单元切分\n\n"
+            "| 单元 | 允许写集 | AC | 验证 |\n| --- | --- | --- | --- |\n"
+            "| T1 | `app.py` | AC-01 | 单测 |\n| T2 | `verification.md` | AC-01 | 验收 |\n"
+        )
+        (repo / "agent-features/feat/spec.md").write_text(base_spec, encoding="utf-8")
+        (repo / "agent-features/feat/verification.md").write_text(
+            "# 验收\n\n> **验收结论状态**：通过\n\n"
+            "| 检查范围 | 动作 | 状态 | 证据 |\n| --- | --- | --- | --- |\n"
+            "| AC-01 | `python3 app.py` | 通过 | exit=0，实测：ok |\n"
+            "| 反例：空输入 | `python3 app.py ''` | 通过 | exit=0，实测：ok |\n",
+            encoding="utf-8",
+        )
+        # First compute scope_sha256 cleanly.
+        (repo / "agent-features/feat/task.md").write_text(
+            "# Feature\n\n> **阶段状态**：`pending_approval`\n> **批准记录**：待确认\n\n"
+            "## 本次请确认\n- 推荐\n\n## 目标、AC 与文档\n见 [spec.md](spec.md)\n\n"
+            "## 任务进度\n- [ ] T1 [AC-01]：实现\n- [ ] T2 [依赖 T1] [AC-01]：验收\n\n"
+            "## 验证摘要与阻塞\n\n| 检查范围 | 状态 | 证据 |\n| --- | --- | --- |\n"
+            "| Feature Map | 不适用（测试） | 无 |\n| AC-01 | 未执行 | 待测 |\n\n- **当前阻塞**：无\n",
+            encoding="utf-8",
+        )
+        r_sg = _run_cli("--phase", "spec-gate", "--repo-root", str(repo), "--feature-dir", "agent-features/feat")
+        self.assertEqual(r_sg.returncode, 0, r_sg.stderr)
+        scope_sha = json.loads(r_sg.stdout)["scope_sha256"]
+
+        (repo / "agent-features/feat/task.md").write_text(
+            f"# Feature\n\n> **阶段状态**：`verified`\n> **批准记录**：已批 <!-- scope-v1={scope_sha} -->\n\n"
+            "## 目标、AC 与文档\n见 [spec.md](spec.md) 与 [verification.md](verification.md)\n\n"
+            "## 任务进度\n- [x] T1 [AC-01]：实现\n- [x] T2 [依赖 T1] [AC-01]：验收\n\n"
+            "## 验证摘要与阻塞\n\n| 检查范围 | 状态 | 证据 |\n| --- | --- | --- |\n"
+            "| Feature Map | 不适用（测试） | 无 |\n| AC-01 | 通过 | 见 verification.md |\n\n"
+            "- **当前阻塞**：无\n\n## 交付清单\n\n```json\n"
+            + json.dumps({"files": {"app.py": app_sha}, "env": []})
+            + "\n```\n",
+            encoding="utf-8",
+        )
+        # Clean spec passes verified.
+        self.assertEqual(
+            _run_cli("--phase", "verified", "--repo-root", str(repo), "--feature-dir", "agent-features/feat").returncode,
+            0,
+        )
+
+        # Post-approval smuggling of Goal Anchor or bare AC in §3 MUST be blocked by --phase verified!
+        for extra_sec, exp_err in (
+            ("\n## 3. 附录\n- **原始痛点**：私自篡改\n", "goal_anchor_outside_section1"),
+            ("\n## 3. 附录\n- AC-99 私自偷加验收项\n", "ac_outside_section1"),
+        ):
+            with self.subTest(err=exp_err):
+                (repo / "agent-features/feat/spec.md").write_text(base_spec + extra_sec, encoding="utf-8")
+                r_bad = _run_cli("--phase", "verified", "--repo-root", str(repo), "--feature-dir", "agent-features/feat")
+                self.assertEqual(r_bad.returncode, 2)
+                self.assertEqual(json.loads(r_bad.stderr)["error"], exp_err)
+                # --check-archive remains 100% compatible for historical archives.
+                r_arch = _run_cli("--check-archive", "--repo-root", str(repo), "--feature-dir", "agent-features/feat")
+                self.assertEqual(r_arch.returncode, 0, r_arch.stderr)
+
+    def test_hard_errors_block_broken_link_anchor_volatile_link_and_orphan_map(self):
+        # 1. Broken local link
+        (self.repo / "verification/features/receipt.md").write_text(
+            "# Receipt\n\n## Doctor\n\nSee [missing](../../src/nope.py).\n",
+            encoding="utf-8",
+        )
+        r1 = _run_cli("--audit-feature-map", "--repo-root", str(self.repo))
+        self.assertEqual(r1.returncode, 2)
+        self.assertEqual(json.loads(r1.stderr)["errors"][0]["code"], "broken_map_link")
+
+        # 2. Broken anchor
+        (self.repo / "verification/features/receipt.md").write_text(
+            "# Receipt\n\n## Doctor\n\nSee [bad anchor](README.md#no-such-heading).\n",
+            encoding="utf-8",
+        )
+        r2 = _run_cli("--audit-feature-map", "--repo-root", str(self.repo))
+        self.assertEqual(r2.returncode, 2)
+        self.assertEqual(json.loads(r2.stderr)["errors"][0]["code"], "broken_map_anchor")
+
+        # 3. Volatile .cache/ link
+        (self.repo / "verification/features/receipt.md").write_text(
+            "# Receipt\n\n## Doctor\n\nSee [driver](../../.cache/run/test.mts).\n",
+            encoding="utf-8",
+        )
+        r3 = _run_cli("--audit-feature-map", "--repo-root", str(self.repo))
+        self.assertEqual(r3.returncode, 2)
+        self.assertEqual(json.loads(r3.stderr)["errors"][0]["code"], "volatile_map_link")
+
+        # 4. Orphan map in verification/features/ not linked from README.md
+        (self.repo / "verification/features/receipt.md").write_text(
+            "# Receipt\n\n## Doctor\n\nHealthy.\n", encoding="utf-8"
+        )
+        (self.repo / "verification/features/orphan.md").write_text(
+            "# Orphan\n\n## Doctor\n\nUnlinked.\n", encoding="utf-8"
+        )
+        r4 = _run_cli("--audit-feature-map", "--repo-root", str(self.repo))
+        self.assertEqual(r4.returncode, 2)
+        self.assertEqual(json.loads(r4.stderr)["errors"][0]["code"], "orphan_feature_map")
+
+
 if __name__ == "__main__":
     unittest.main()

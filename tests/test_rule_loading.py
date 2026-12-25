@@ -1,4 +1,4 @@
-"""Structural, topological, tree-purity, and dual-root regression tests for Protocol 5 v3.4.6 rules."""
+"""Structural, topological, tree-purity, and dual-root regression tests for Protocol 5 v3.5.0 rules."""
 
 import importlib.util
 import shutil
@@ -63,7 +63,7 @@ class RuleLoadingTests(unittest.TestCase):
 
         result = RULES.check(self.root)
         self.assertEqual(result["framework"]["protocol_version"], 5)
-        self.assertEqual(result["framework"]["version"], "3.4.6")
+        self.assertEqual(result["framework"]["version"], "3.5.0")
         self.assertEqual(
             result["package_doc_bytes"] + result["package_script_bytes"],
             result["package_total_bytes"],
@@ -109,7 +109,7 @@ class RuleLoadingTests(unittest.TestCase):
                 path = self.root / rel
                 original = path.read_text(encoding="utf-8")
                 try:
-                    path.write_text(original.replace("3.4.6", "2.0.0"), encoding="utf-8")
+                    path.write_text(original.replace("3.5.0", "2.0.0"), encoding="utf-8")
                     with self.assertRaisesRegex(AssertionError, "version_mismatch"):
                         RULES.check(self.root)
                 finally:
@@ -124,37 +124,201 @@ class RuleLoadingTests(unittest.TestCase):
         finally:
             lic.write_bytes(orig_lic)
 
-    def test_size_growth_is_measured_without_rejecting_valid_rules(self):
+    def test_on_demand_growth_is_uncapped_while_always_on_and_role_budgets_are_enforced(self):
         before = RULES.check(self.root)
+        self.assertTrue(before["context_budget"]["package_file_count_uncapped"])
+        self.assertIn("blast-radius", before["context_budget"]["on_demand_skills"])
+        self.assertIn("defect-hardening", before["context_budget"]["on_demand_skills"])
+        self.assertIn("verification-maintenance", before["context_budget"]["on_demand_skills"])
+
+        # 1. Adding new on-demand docs and a reachable on-demand skill beyond 48 files must pass.
         extra = self.root / "workflow/extra.md"
         extra.write_text("补充说明。\n" * 5000, encoding="utf-8")
-        agent = self.root / "agents/testing-agent.md"
-        addition = "\n补充行为示例。\n" * 100 + ("验" * before["max_role_bytes"])
-        agent.write_text(agent.read_text(encoding="utf-8") + addition, encoding="utf-8")
-        entry = self.root / "skills/setup-requirement-workflow/assets/templates/project-entry-light.md"
-        marker = "<!-- requirement-workflow:end -->"
-        entry.write_text(
-            entry.read_text(encoding="utf-8").replace(marker, "入口说明。\n" * 20 + marker),
+        extra_skill = self.root / "skills/extra-probe/SKILL.md"
+        extra_skill.parent.mkdir(parents=True, exist_ok=True)
+        extra_skill.write_text(
+            "---\nname: extra-probe\ndescription: Extra on-demand verification probe.\n---\n\n# Extra Probe\n",
             encoding="utf-8",
         )
-        self._sync_agents_managed_block()
+        routing = self.root / "workflow/routing.md"
+        orig_routing = routing.read_text(encoding="utf-8")
+        routing.write_text(orig_routing + "\n- [额外探针](../skills/extra-probe/SKILL.md)\n", encoding="utf-8")
 
         after = RULES.check(self.root)
-        self.assertEqual(after["package_file_count"], before["package_file_count"] + 1)
+        self.assertEqual(after["package_file_count"], before["package_file_count"] + 2)
         self.assertGreater(after["package_doc_bytes"], before["package_doc_bytes"] + extra.stat().st_size)
         self.assertEqual(after["package_script_bytes"], before["package_script_bytes"])
         self.assertEqual(after["package_total_bytes"], after["package_doc_bytes"] + after["package_script_bytes"])
-        self.assertEqual(after["entry_lines"], before["entry_lines"] + 20)
-        self.assertEqual(after["entry_bytes"], entry.stat().st_size)
-        expected_lines = max(
-            len(p.read_text(encoding="utf-8").splitlines()) for p in (self.root / "agents").glob("*.md")
-        )
-        self.assertEqual(after["max_agent_lines"], expected_lines)
-        self.assertGreater(after["max_role_bytes"], before["max_role_bytes"])
+        self.assertEqual(after["entry_bytes"], before["entry_bytes"])
+        self.assertEqual(after["max_role_bytes"], before["max_role_bytes"])
+        self.assertIn("extra-probe", after["context_budget"]["on_demand_skills"])
 
+        # Broken local link in extra doc still fails.
         extra.write_text("[broken](missing.md)\n", encoding="utf-8")
         with self.assertRaisesRegex(AssertionError, "linked_rule_missing"):
             RULES.check(self.root)
+        extra.unlink()
+
+        # Unlinking extra-probe turns it into an orphan on-demand skill and must fail.
+        routing.write_text(orig_routing, encoding="utf-8")
+        with self.assertRaisesRegex(AssertionError, "orphan_on_demand_skill"):
+            RULES.check(self.root)
+
+        # Invalid skill frontmatter must fail.
+        routing.write_text(orig_routing + "\n- [额外探针](../skills/extra-probe/SKILL.md)\n", encoding="utf-8")
+        extra_skill.write_text("---\nname: wrong-name\ndescription: mismatch\n---\n\n# Bad\n", encoding="utf-8")
+        with self.assertRaisesRegex(AssertionError, "skill_frontmatter_name_mismatch"):
+            RULES.check(self.root)
+        extra_skill.write_text("# Missing Frontmatter\n", encoding="utf-8")
+        with self.assertRaisesRegex(AssertionError, "skill_frontmatter_missing"):
+            RULES.check(self.root)
+        shutil.rmtree(extra_skill.parent)
+        routing.write_text(orig_routing, encoding="utf-8")
+
+        # 2. Exceeding Always-On entry lines/bytes, Claude bridge bytes, or precompiled role bytes must fail.
+        entry = self.root / "skills/setup-requirement-workflow/assets/templates/project-entry-light.md"
+        orig_entry = entry.read_text(encoding="utf-8")
+        marker = "<!-- requirement-workflow:end -->"
+        entry.write_text(orig_entry.replace(marker, "入口说明。\n" * 10 + marker), encoding="utf-8")
+        self._sync_agents_managed_block()
+        with self.assertRaisesRegex(AssertionError, "always_on_entry_lines_exceeded"):
+            RULES.check(self.root)
+        entry.write_text(orig_entry.replace("纯文档走轻轨", "纯文档走轻轨" + "文" * 300), encoding="utf-8")
+        self._sync_agents_managed_block()
+        with self.assertRaisesRegex(AssertionError, "always_on_entry_bytes_exceeded"):
+            RULES.check(self.root)
+        entry.write_text(orig_entry, encoding="utf-8")
+        self._sync_agents_managed_block()
+
+        claude_entry = self.root / "skills/setup-requirement-workflow/assets/templates/claude-entry.md"
+        orig_claude = claude_entry.read_text(encoding="utf-8")
+        claude_entry.write_text(orig_claude + "桥" * 150 + "\n", encoding="utf-8")
+        with self.assertRaisesRegex(AssertionError, "claude_bridge_bytes_exceeded"):
+            RULES.check(self.root)
+        claude_entry.write_text(orig_claude, encoding="utf-8")
+
+        agent = self.root / "agents/testing-agent.md"
+        orig_agent = agent.read_text(encoding="utf-8")
+        agent.write_text(orig_agent + "\n" + ("验" * 800) + "\n", encoding="utf-8")
+        with self.assertRaisesRegex(AssertionError, "precompiled_role_bytes_exceeded"):
+            RULES.check(self.root)
+        agent.write_text(orig_agent, encoding="utf-8")
+
+    def test_bfs_reachability_blocks_redteam_attacks_and_accepts_yaml_block_scalars(self):
+        base = RULES.check(self.root)
+        hops = base["context_budget"]["bfs_hops"]
+        for key in (
+            "skills/blast-radius/SKILL.md",
+            "skills/defect-hardening/SKILL.md",
+            "skills/project-verification/SKILL.md",
+            "skills/verification-maintenance/SKILL.md",
+        ):
+            self.assertEqual(hops[key]["L1_entry"], 1, f"expected 1-hop L1 access: {key}")
+        self.assertEqual(
+            hops["skills/acceptance-testing/references/benchmark-checklist.md"]["L2_testing"], 1
+        )
+
+        # Attack 7: valid YAML folded/literal block scalars (>, |) in SKILL.md frontmatter must pass.
+        br = self.root / "skills/blast-radius/SKILL.md"
+        orig_br = br.read_text(encoding="utf-8")
+        try:
+            br.write_text(
+                "---\nname: blast-radius\ndescription: >\n  Multi-line folded\n  description text.\n---\n\n# Blast\n",
+                encoding="utf-8",
+            )
+            RULES.check(self.root)
+            br.write_text(
+                "---\nname: blast-radius\ndescription: |\n  Literal block\n  description.\n---\n\n# Blast\n",
+                encoding="utf-8",
+            )
+            RULES.check(self.root)
+        finally:
+            br.write_text(orig_br, encoding="utf-8")
+
+        # Attack 2: two mutually-linked orphan skills disconnected from L1/L2 cold roots must fail.
+        ga = self.root / "skills/ghost-a/SKILL.md"
+        gb = self.root / "skills/ghost-b/SKILL.md"
+        ga.parent.mkdir(parents=True, exist_ok=True)
+        gb.parent.mkdir(parents=True, exist_ok=True)
+        ga.write_text(
+            "---\nname: ghost-a\ndescription: Ghost A\n---\n\n# A\n\n见 [B](../ghost-b/SKILL.md)\n",
+            encoding="utf-8",
+        )
+        gb.write_text(
+            "---\nname: ghost-b\ndescription: Ghost B\n---\n\n# B\n\n见 [A](../ghost-a/SKILL.md)\n",
+            encoding="utf-8",
+        )
+        try:
+            with self.assertRaisesRegex(AssertionError, "orphan_on_demand_skill"):
+                RULES.check(self.root)
+
+            # Attack 3: unreachable dead workflow doc linking ghost-a must still fail.
+            shutil.rmtree(gb.parent)
+            ga.write_text("---\nname: ghost-a\ndescription: Ghost A\n---\n\n# A\n", encoding="utf-8")
+            dead = self.root / "workflow/dead-doc.md"
+            dead.write_text("# Dead\n\n见 [A](../skills/ghost-a/SKILL.md)\n", encoding="utf-8")
+            try:
+                with self.assertRaisesRegex(AssertionError, "orphan_on_demand_skill"):
+                    RULES.check(self.root)
+            finally:
+                dead.unlink()
+
+            # Attack 4: HTML comment smuggling in project-entry-light.md must fail.
+            entry = self.root / "skills/setup-requirement-workflow/assets/templates/project-entry-light.md"
+            orig_entry = entry.read_text(encoding="utf-8")
+            marker = "<!-- requirement-workflow:end -->"
+            try:
+                entry.write_text(
+                    orig_entry.replace(marker, "<!-- skills/ghost-a/SKILL.md -->\n" + marker),
+                    encoding="utf-8",
+                )
+                self._sync_agents_managed_block()
+                with self.assertRaisesRegex(AssertionError, "orphan_on_demand_skill"):
+                    RULES.check(self.root)
+            finally:
+                entry.write_text(orig_entry, encoding="utf-8")
+                self._sync_agents_managed_block()
+        finally:
+            if ga.parent.exists():
+                shutil.rmtree(ga.parent)
+            if gb.parent.exists():
+                shutil.rmtree(gb.parent)
+
+        # Attack 5: broken backtick path or broken anchor in workflow/routing.md must fail.
+        routing = self.root / "workflow/routing.md"
+        orig_routing = routing.read_text(encoding="utf-8")
+        try:
+            routing.write_text(
+                orig_routing + "\n参见 `../skills/nonexistent/SKILL.md`\n", encoding="utf-8"
+            )
+            with self.assertRaisesRegex(AssertionError, "inline_rule_missing"):
+                RULES.check(self.root)
+            routing.write_text(
+                orig_routing + "\n参见 `../skills/blast-radius/SKILL.md#missing-anchor`\n",
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(AssertionError, "inline_anchor_missing"):
+                RULES.check(self.root)
+        finally:
+            routing.write_text(orig_routing, encoding="utf-8")
+
+        # P2-1: --require-smaller measures L1+L2 attention tax independently of L3 on-demand growth.
+        baseline = Path(self.scratch.name).resolve() / "baseline_layered"
+        shutil.copytree(self.root, baseline)
+        # Grow L3 on-demand doc while trimming 1 line of L2 skill -> attention tax shrank, so --require-smaller passes!
+        (self.root / "workflow/routing.md").write_text(
+            orig_routing + "\n补充按需说明。\n" * 20, encoding="utf-8"
+        )
+        dev_skill = self.root / "skills/feature-development/SKILL.md"
+        orig_dev = dev_skill.read_text(encoding="utf-8")
+        try:
+            dev_skill.write_text(orig_dev.replace("，配合 `--check-writes` 守住单写边界", ""), encoding="utf-8")
+            layered = RULES.check(self.root, baseline, require_smaller=True)
+            self.assertLess(layered["selected_rule_utf8_bytes"]["delta"], 0)
+            self.assertGreater(layered["on_demand_doc_utf8_bytes"]["delta"], 0)
+        finally:
+            dev_skill.write_text(orig_dev, encoding="utf-8")
+            routing.write_text(orig_routing, encoding="utf-8")
 
     def test_python_growth_only_changes_script_and_package_totals(self):
         before = RULES.check(self.root)

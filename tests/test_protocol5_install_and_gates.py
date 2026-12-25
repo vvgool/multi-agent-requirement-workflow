@@ -852,6 +852,152 @@ class InstallHelperProtocol5Tests(unittest.TestCase):
         self.assertEqual(json.loads(res_heal.stdout)["cache_source"], "source")
         self.assertEqual(tampered.read_bytes(), orig_bytes)
 
+    def test_macos_tmp_symlink_ancestor_and_explicit_symlink_root_rejection(self):
+        pkg = self._make_protocol5_package(self.scratch / "tmp_sym_pkg", version="3.5.0")
+        rev = self._init_git(pkg)
+        consumer = self.scratch / "tmp_sym_consumer"
+        consumer.mkdir()
+        (consumer / "README.md").write_text("# Consumer\n", encoding="utf-8")
+        self._init_git(consumer)
+
+        res_inst = run_helper(
+            "install",
+            "--source-root", str(pkg),
+            "--target-root", str(consumer),
+            "--hosts", "agents-md",
+            "--source-kind", "git",
+            "--source-location", str(pkg),
+            "--source-revision", rev,
+        )
+        self.assertEqual(res_inst.returncode, 0, res_inst.stderr)
+        sha = json.loads(res_inst.stdout)["package_sha256"]
+
+        # Cold restore with TMPDIR=/tmp (symlink on macOS) and empty caches must succeed via git source!
+        shutil.rmtree(consumer / ".agents/requirement-workflow-cache")
+        shutil.rmtree(self.global_cache, ignore_errors=True)
+        env_tmp = {**os.environ, "TMPDIR": "/tmp", "REQUIREMENT_WORKFLOW_CACHE_HOME": str(self.global_cache)}
+        res_cold = run_helper("restore", "--target-root", str(consumer), env=env_tmp)
+        self.assertEqual(res_cold.returncode, 0, res_cold.stderr)
+        cold_out = json.loads(res_cold.stdout)
+        self.assertEqual(cold_out["package_sha256"], sha)
+        self.assertEqual(cold_out["cache_source"], "source")
+
+        # cmd_digest --package-root under /tmp (system ancestor symlink) must succeed!
+        tmp_pkg = Path(tempfile.mkdtemp(prefix="marw-digest-tmp-", dir="/tmp"))
+        self.addCleanup(lambda: shutil.rmtree(tmp_pkg, ignore_errors=True))
+        staged_tmp = tmp_pkg / "pkg"
+        self.ih.stage_clean_package(pkg, staged_tmp, include_working_tree=False)
+        res_dig = run_helper("digest", "--package-root", str(staged_tmp))
+        self.assertEqual(res_dig.returncode, 0, res_dig.stderr)
+        self.assertEqual(json.loads(res_dig.stdout)["sha256"], sha)
+
+        # Explicit user symlink for --target-root, --source-root, or --package-root MUST still be rejected!
+        sym_target = self.scratch / "sym_target"
+        sym_target.symlink_to(consumer, target_is_directory=True)
+        r_sym_dst = run_helper("restore", "--target-root", str(sym_target))
+        self.assertEqual(r_sym_dst.returncode, 2)
+        self.assertIn("symlink_rejected", r_sym_dst.stderr)
+
+        sym_pkg = self.scratch / "sym_pkg"
+        sym_pkg.symlink_to(staged_tmp, target_is_directory=True)
+        r_sym_pkg = run_helper("digest", "--package-root", str(sym_pkg))
+        self.assertEqual(r_sym_pkg.returncode, 2)
+        self.assertIn("symlink_rejected", r_sym_pkg.stderr)
+
+        sym_src = self.scratch / "sym_src"
+        sym_src.symlink_to(pkg, target_is_directory=True)
+        fresh_dst = self.scratch / "fresh_dst"
+        fresh_dst.mkdir()
+        r_sym_src = run_helper(
+            "install",
+            "--source-root", str(sym_src),
+            "--target-root", str(fresh_dst),
+            "--hosts", "agents-md",
+            "--source-kind", "manual",
+            "--source-location", "sym-test",
+        )
+        self.assertEqual(r_sym_src.returncode, 2)
+        self.assertIn("symlink_rejected", r_sym_src.stderr)
+
+    def test_opencode_jsonc_conflict_and_disable_check_zero_write(self):
+        pkg = self._make_protocol5_package(self.scratch / "oc_pkg", version="3.5.0")
+        rev = self._init_git(pkg)
+
+        # 1. Valid JSONC with line/block comments, trailing commas, and // or /* inside strings must pass and stay untouched.
+        ok_dst = self.scratch / "oc_ok"
+        ok_dst.mkdir()
+        valid_jsonc = (
+            b'// user comment\n'
+            b'{\n'
+            b'  /* multi-line\n'
+            b'     block comment */\n'
+            b'  "url": "https://example.com/a/*keep*/?x=1",\n'
+            b'  "agent": {\n'
+            b'    "custom-helper": { "description": "mine // keep", "mode": "subagent", },\n'
+            b'  },\n'
+            b'}\n'
+        )
+        (ok_dst / "opencode.jsonc").write_bytes(valid_jsonc)
+        r_ok = run_helper(
+            "install",
+            "--source-root", str(pkg),
+            "--target-root", str(ok_dst),
+            "--hosts", "opencode",
+            "--source-kind", "git",
+            "--source-location", str(pkg),
+            "--source-revision", rev,
+        )
+        self.assertEqual(r_ok.returncode, 0, r_ok.stderr)
+        self.assertEqual((ok_dst / "opencode.jsonc").read_bytes(), valid_jsonc)
+        self.assertTrue((ok_dst / ".opencode/agents/requirement-development.md").is_file())
+
+        # 2. Same-name conflict, explicit disable, and broken JSONC must fail-closed with ZERO writes.
+        bad_cases = [
+            (
+                "conflict",
+                "opencode.jsonc",
+                b'{"agent": {"requirement-development": {"mode": "subagent"}}}\n',
+                "opencode_role_conflict",
+            ),
+            (
+                "disabled_disable_flag",
+                "opencode.json",
+                b'{"agent": {"requirement-testing": {"disable": true}}}\n',
+                "opencode_role_disabled",
+            ),
+            (
+                "disabled_enabled_false",
+                "opencode.jsonc",
+                b'// comment\n{"agents": {"requirement-bug": {"enabled": false,}}}\n',
+                "opencode_role_disabled",
+            ),
+            (
+                "broken_jsonc",
+                "opencode.jsonc",
+                b'{"agent": /* unclosed comment\n',
+                "opencode_config_invalid",
+            ),
+        ]
+        for tag, fname, raw_cfg, err_tok in bad_cases:
+            with self.subTest(case=tag):
+                dst = self.scratch / f"oc_{tag}"
+                dst.mkdir()
+                (dst / fname).write_bytes(raw_cfg)
+                res = run_helper(
+                    "install",
+                    "--source-root", str(pkg),
+                    "--target-root", str(dst),
+                    "--hosts", "opencode",
+                    "--source-kind", "git",
+                    "--source-location", str(pkg),
+                    "--source-revision", rev,
+                )
+                self.assertEqual(res.returncode, 2)
+                self.assertIn(err_tok, res.stderr)
+                self.assertEqual((dst / fname).read_bytes(), raw_cfg)
+                for untouched in (".opencode", "AGENTS.md", "workflow.lock.yaml", "workflow.yaml", ".agents"):
+                    self.assertFalse((dst / untouched).exists(), f"{untouched} should not be written on fail-closed")
+
 
 if __name__ == "__main__":
     unittest.main()

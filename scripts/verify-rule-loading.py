@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check Protocol 5 structure, links and tree purity, and report sizes (v3.4.6, stdlib only)."""
+"""Check Protocol 5 structure, links, tree purity, skill reachability, and context-path budgets (v3.5.0, stdlib only)."""
 
 import sys
 
@@ -11,6 +11,7 @@ import json  # noqa: E402
 import re  # noqa: E402
 import unicodedata  # noqa: E402
 import urllib.parse  # noqa: E402
+from collections import deque  # noqa: E402
 from pathlib import Path  # noqa: E402
 
 ENTRY_FILES = [
@@ -34,6 +35,13 @@ ENTRY_FILES = [
     "skills/setup-requirement-workflow/assets/templates/role-body.md",
     "skills/setup-requirement-workflow/assets/templates/project-entry-light.md",
 ]
+
+# Context-path guardrails: strictly bound Always-On cold-start & precompiled subagent
+# prompt bytes while keeping disk file count, on-demand skills/references, and CLI scripts uncapped.
+MAX_ALWAYS_ON_ENTRY_LINES = 20
+MAX_ALWAYS_ON_ENTRY_BYTES = 2400
+MAX_CLAUDE_BRIDGE_BYTES = 800
+MAX_PRECOMPILED_ROLE_BYTES = 6600
 
 FORBIDDEN_RUNTIME_HASH_TERMS = (
     "package_digest",
@@ -219,6 +227,193 @@ def check_local_rule_links(root: Path) -> int:
     return checked
 
 
+def _parse_skill_frontmatter(skill_text: str, rel: str) -> dict:
+    match = re.match(r"\A---\r?\n(.*?)\r?\n---(?:\r?\n|\Z)", skill_text, flags=re.S)
+    assert match is not None, f"skill_frontmatter_missing: {rel}"
+    parsed: dict[str, str] = {}
+    lines = match.group(1).splitlines()
+    i = 0
+    while i < len(lines):
+        raw = lines[i]
+        stripped = raw.strip()
+        if not stripped or stripped.startswith("#"):
+            i += 1
+            continue
+        assert not raw[0].isspace() and ":" in raw, f"skill_frontmatter_invalid: {rel}"
+        key, val = raw.split(":", 1)
+        k = key.strip()
+        v = val.strip()
+        assert k and k not in parsed, f"skill_frontmatter_invalid: {rel}"
+        if v in {">", "|", ">-", "|-", ">+", "|+"}:
+            i += 1
+            block: list[str] = []
+            while i < len(lines) and (not lines[i].strip() or lines[i][0].isspace()):
+                if lines[i].strip():
+                    block.append(lines[i].strip())
+                i += 1
+            sep = "\n" if v.startswith("|") else " "
+            parsed[k] = sep.join(block).strip()
+            continue
+        if len(v) >= 2 and v[0] == v[-1] and v[0] in {"'", '"'}:
+            v = v[1:-1]
+        parsed[k] = v
+        i += 1
+    return parsed
+
+
+def _expand_braces(token: str) -> list[str]:
+    match = re.search(r"\{([^{}]+)\}", token)
+    if not match:
+        return [token]
+    prefix, body, suffix = token[: match.start()], match.group(1), token[match.end() :]
+    if "," not in body:
+        return [token]
+    out: list[str] = []
+    for item in body.split(","):
+        out.extend(_expand_braces(f"{prefix}{item.strip()}{suffix}"))
+    return out
+
+
+_CACHE_PREFIX = ".agents/requirement-workflow-cache/<lock.sha256>/"
+_INLINE_PKG_RE = re.compile(
+    r"^(?:\.agents/requirement-workflow-cache/<lock\.sha256>/|(?:\.\./)*)(?:workflow|skills|agents|templates)/[^\s`*?<>\"]+?(?:#[^\s`\"']+)?$"
+)
+
+
+def _extract_and_validate_inline_refs(
+    path: Path, raw_text: str, resolved_root: Path, get_anchors
+) -> set[Path]:
+    """Validate backtick/brace package paths in L1/workflow docs (ignoring fences & HTML comments)."""
+    rel = path.relative_to(resolved_root).as_posix()
+    stripped = _strip_blocks_and_comments(raw_text, strip_inline_code=False)
+    targets: set[Path] = set()
+    for span in re.findall(r"`([^`\n]+)`", stripped):
+        tok = span.strip()
+        if not _INLINE_PKG_RE.match(tok):
+            continue
+        for expanded in _expand_braces(tok):
+            if "{" in expanded or "}" in expanded:
+                continue
+            file_part, sep, frag = expanded.partition("#")
+            if file_part.startswith(_CACHE_PREFIX):
+                clean = file_part[len(_CACHE_PREFIX) :]
+                dest = (resolved_root / urllib.parse.unquote(clean)).resolve()
+            elif file_part.startswith(("workflow/", "skills/", "agents/", "templates/")):
+                dest = (resolved_root / urllib.parse.unquote(file_part)).resolve()
+            else:
+                dest = (path.parent / urllib.parse.unquote(file_part)).resolve()
+            try:
+                dest.relative_to(resolved_root)
+            except ValueError as exc:
+                raise AssertionError(f"inline_rule_outside_package: {rel} -> {expanded}") from exc
+            assert dest.is_file(), f"inline_rule_missing: {rel} -> {expanded}"
+            if sep and frag and dest.suffix == ".md":
+                anchor = urllib.parse.unquote(frag)
+                assert anchor in get_anchors(dest), f"inline_anchor_missing: {rel} -> {expanded}"
+            targets.add(dest)
+    return targets
+
+
+def _bfs_distances(adj: dict[Path, set[Path]], seeds: list[Path]) -> dict[Path, int]:
+    dist: dict[Path, int] = {}
+    q: deque[Path] = deque()
+    for s in seeds:
+        rs = s.resolve()
+        if rs not in dist:
+            dist[rs] = 0
+            q.append(rs)
+    while q:
+        cur = q.popleft()
+        for nxt in adj.get(cur, ()):
+            if nxt not in dist:
+                dist[nxt] = dist[cur] + 1
+                q.append(nxt)
+    return dist
+
+
+def _check_skills_and_reachability(root: Path, ih, pkg_files: list[Path]) -> tuple[list[str], dict]:
+    resolved_root = root.resolve()
+    precompiled_skills = {spec[1] for spec in ih.ROLES.values()}
+    discovered_skills: dict[str, Path] = {}
+    anchor_cache: dict[Path, set[str]] = {}
+
+    def get_anchors(md_path: Path) -> set[str]:
+        rp = md_path.resolve()
+        if rp not in anchor_cache:
+            anchor_cache[rp] = _heading_anchors(rp.read_text(encoding="utf-8"))
+        return anchor_cache[rp]
+
+    for path in pkg_files:
+        rel = path.relative_to(root).as_posix()
+        parts = rel.split("/")
+        if len(parts) == 3 and parts[0] == "skills" and parts[2] == "SKILL.md":
+            skill_name = parts[1]
+            fm = _parse_skill_frontmatter(path.read_text(encoding="utf-8"), rel)
+            assert fm.get("name") == skill_name, f"skill_frontmatter_name_mismatch: {rel}"
+            desc = fm.get("description")
+            assert isinstance(desc, str) and desc.strip(), (
+                f"skill_frontmatter_description_missing: {rel}"
+            )
+            discovered_skills[skill_name] = path.resolve()
+
+    inline_checked_rels = {
+        "skills/setup-requirement-workflow/assets/templates/project-entry-light.md",
+        "skills/setup-requirement-workflow/assets/templates/claude-entry.md",
+    }
+    adj: dict[Path, set[Path]] = {}
+    for path in pkg_files:
+        if path.suffix != ".md":
+            continue
+        rp = path.resolve()
+        rel = path.relative_to(root).as_posix()
+        raw_text = path.read_text(encoding="utf-8")
+        edges = adj.setdefault(rp, set())
+        stripped = _strip_blocks_and_comments(raw_text, strip_inline_code=True)
+        for target in re.findall(r"\]\(([^)\s]+)\)", stripped):
+            if re.match(r"^[A-Za-z][A-Za-z0-9+.-]*:", target) or target.startswith(("#", "<")) or "{" in target:
+                continue
+            file_part = target.partition("#")[0]
+            dest = (path.parent / urllib.parse.unquote(file_part)).resolve()
+            if dest.is_relative_to(resolved_root):
+                edges.add(dest)
+        if rel in inline_checked_rels or rel.startswith("workflow/"):
+            edges.update(_extract_and_validate_inline_refs(rp, raw_text, resolved_root, get_anchors))
+
+    l1_entry = (resolved_root / "skills/setup-requirement-workflow/assets/templates/project-entry-light.md").resolve()
+    l1_claude = (resolved_root / "skills/setup-requirement-workflow/assets/templates/claude-entry.md").resolve()
+    role_seeds: dict[str, list[Path]] = {
+        logical: [
+            (resolved_root / f"agents/{spec[0]}.md").resolve(),
+            (resolved_root / f"skills/{spec[1]}/SKILL.md").resolve(),
+        ]
+        for logical, spec in ih.ROLES.items()
+    }
+    all_cold_roots = [l1_entry, l1_claude, *(p for seeds in role_seeds.values() for p in seeds)]
+    global_dist = _bfs_distances(adj, all_cold_roots)
+
+    on_demand_skills = sorted(name for name in discovered_skills if name not in precompiled_skills)
+    for skill_name in on_demand_skills:
+        skill_path = discovered_skills[skill_name]
+        assert skill_path in global_dist, f"orphan_on_demand_skill: skills/{skill_name}/SKILL.md"
+
+    l1_dist = _bfs_distances(adj, [l1_entry])
+    role_dists = {lg: _bfs_distances(adj, seeds) for lg, seeds in role_seeds.items()}
+    tracked_targets = {
+        **{f"skills/{n}/SKILL.md": discovered_skills[n] for n in on_demand_skills},
+        "skills/acceptance-testing/references/benchmark-checklist.md": (
+            resolved_root / "skills/acceptance-testing/references/benchmark-checklist.md"
+        ).resolve(),
+    }
+    bfs_hops = {
+        rel_key: {
+            "L1_entry": l1_dist.get(tpath),
+            **{f"L2_{lg}": role_dists[lg].get(tpath) for lg in sorted(role_dists)},
+        }
+        for rel_key, tpath in tracked_targets.items()
+    }
+    return on_demand_skills, bfs_hops
+
+
 def check(root: Path, baseline: Path = None, *, require_smaller: bool = False) -> dict:
     assert (root / "LICENSE").is_file(), "required_package_file_missing: LICENSE"
     assert (root / "framework.yaml").is_file(), "required_package_file_missing: framework.yaml"
@@ -243,7 +438,7 @@ def check(root: Path, baseline: Path = None, *, require_smaller: bool = False) -
     assert framework["schema_version"] == 1
     assert framework["name"] == "multi-agent-requirement-workflow"
     assert isinstance(framework["version"], str) and framework["version"].strip()
-    assert framework["version"] == "3.4.6", f"version_mismatch: framework.yaml -> {framework['version']}"
+    assert framework["version"] == "3.5.0", f"version_mismatch: framework.yaml -> {framework['version']}"
     assert type(framework["protocol_version"]) is int and framework["protocol_version"] == 5
     assert lock["package"]["protocol_version"] == framework["protocol_version"]
 
@@ -256,7 +451,7 @@ def check(root: Path, baseline: Path = None, *, require_smaller: bool = False) -
                 and all(old not in meta_text for old in ("1.0.", "v1.", "2.0.", "v2."))
             ), f"version_mismatch: {meta_name}"
 
-    # 2. Check tree purity and report package, role and entry sizes.
+    # 2. Check tree purity, stratify context paths, and enforce Always-On / precompiled budgets.
     pkg_files = list(_iter_package_files(root))
     pkg_file_count = len(pkg_files)
     pkg_total_bytes = sum(p.stat().st_size for p in pkg_files)
@@ -280,9 +475,9 @@ def check(root: Path, baseline: Path = None, *, require_smaller: bool = False) -
     assert "## 需求协作入口" in entry, "entry_heading_missing"
     assert "verify_feature.py" in entry, "verify_feature_gate_missing: project-entry-light.md"
 
-    claude_entry = (
-        root / "skills/setup-requirement-workflow/assets/templates/claude-entry.md"
-    ).read_text(encoding="utf-8")
+    claude_entry_path = "skills/setup-requirement-workflow/assets/templates/claude-entry.md"
+    claude_entry = (root / claude_entry_path).read_text(encoding="utf-8")
+    claude_entry_bytes = (root / claude_entry_path).stat().st_size
     for ceremonial in ("你是需求协作框架", "协议 4", "协议 5"):
         assert ceremonial not in entry, f"ceremonial_entry_label_forbidden: {ceremonial}"
         assert ceremonial not in claude_entry, f"ceremonial_claude_label_forbidden: {ceremonial}"
@@ -446,8 +641,9 @@ def check(root: Path, baseline: Path = None, *, require_smaller: bool = False) -
     ):
         assert "verify_feature.py" in body, f"verify_feature_gate_missing: {rel}"
 
-    # 5. Topological Link & Pointer Reachability
+    # 5. Topological Link, Skill Frontmatter & True BFS Reachability
     local_rule_links = check_local_rule_links(root)
+    on_demand_skills, bfs_hops = _check_skills_and_reachability(root, ih, pkg_files)
 
     for stage in ("requirement-analysis", "feature-development"):
         rel = f"skills/{stage}/SKILL.md"
@@ -517,12 +713,68 @@ def check(root: Path, baseline: Path = None, *, require_smaller: bool = False) -
     ]:
         assert f"]({pointer})" in body, f"professional_delegation_pointer_missing: {path}"
 
+    for source, body, pointer in (
+        ("project-entry-light.md", entry, ".agents/requirement-workflow-cache/<lock.sha256>/skills/blast-radius/SKILL.md"),
+        ("project-entry-light.md", entry, "skills/{defect-hardening,verification-maintenance}/SKILL.md"),
+        ("workflow/routing.md", routing, "../skills/blast-radius/SKILL.md"),
+        ("workflow/routing.md", routing, "../skills/feature-development/references/design-and-decomposition.md"),
+        ("workflow/routing.md", routing, "../skills/feature-development/references/architecture-review.md"),
+        ("skills/feature-development/SKILL.md", texts["skills/feature-development/SKILL.md"], "../blast-radius/SKILL.md"),
+        ("skills/bug-fixing/SKILL.md", texts["skills/bug-fixing/SKILL.md"], "../blast-radius/SKILL.md"),
+        ("agents/testing-agent.md", texts["agents/testing-agent.md"], "../skills/acceptance-testing/references/benchmark-checklist.md"),
+        ("workflow/routing.md", routing, "../skills/defect-hardening/SKILL.md"),
+        ("workflow/execution-contract.md", execution, "../skills/defect-hardening/SKILL.md"),
+        ("workflow/handoff.md", handoff, "../skills/defect-hardening/SKILL.md"),
+        ("workflow/routing.md", routing, "../skills/verification-maintenance/SKILL.md"),
+        ("workflow/execution-contract.md", execution, "../skills/verification-maintenance/SKILL.md"),
+        ("skills/project-verification/SKILL.md", texts[skill_path], "../verification-maintenance/SKILL.md"),
+        ("workflow/execution-contract.md", execution, "../skills/acceptance-testing/references/benchmark-checklist.md"),
+    ):
+        assert pointer in body, f"lifecycle_skill_pointer_missing: {source} -> {pointer}"
+
+    # 6. Always-On & Precompiled-Role Context-Path Guardrails (disk file count & on-demand docs stay uncapped)
+    assert len(entry_lines) <= MAX_ALWAYS_ON_ENTRY_LINES, (
+        f"always_on_entry_lines_exceeded: {len(entry_lines)} > {MAX_ALWAYS_ON_ENTRY_LINES}"
+    )
+    assert entry_bytes <= MAX_ALWAYS_ON_ENTRY_BYTES, (
+        f"always_on_entry_bytes_exceeded: {entry_bytes} > {MAX_ALWAYS_ON_ENTRY_BYTES}"
+    )
+    assert claude_entry_bytes <= MAX_CLAUDE_BRIDGE_BYTES, (
+        f"claude_bridge_bytes_exceeded: {claude_entry_bytes} > {MAX_CLAUDE_BRIDGE_BYTES}"
+    )
+    assert max_role_bytes <= MAX_PRECOMPILED_ROLE_BYTES, (
+        f"precompiled_role_bytes_exceeded: {max_role_bytes} > {MAX_PRECOMPILED_ROLE_BYTES}"
+    )
+
+    always_on_paths = {entry_path, claude_entry_path}
+    precompiled_source_paths = {
+        "skills/setup-requirement-workflow/assets/templates/role-body.md",
+        "skills/setup-requirement-workflow/assets/templates/native-codex.toml",
+        "skills/setup-requirement-workflow/assets/templates/native-claude-code.md",
+        "skills/setup-requirement-workflow/assets/templates/native-opencode.md",
+        "skills/setup-requirement-workflow/assets/templates/codex-registry.toml",
+        *(f"agents/{spec[0]}.md" for spec in ih.ROLES.values()),
+        *(f"skills/{spec[1]}/SKILL.md" for spec in ih.ROLES.values()),
+    }
+    attention_tax_paths = sorted(always_on_paths | precompiled_source_paths)
+
+    def _on_demand_bytes(base: Path) -> int:
+        return sum(
+            p.stat().st_size
+            for p in _iter_package_files(base)
+            if p.suffix != ".py"
+            and p.relative_to(base).as_posix() not in (always_on_paths | precompiled_source_paths)
+        )
+
+    on_demand_doc_bytes = _on_demand_bytes(root)
+    on_demand_before = _on_demand_bytes(baseline) if baseline is not None else None
+
     before = (
-        sum((baseline / p).stat().st_size for p in ENTRY_FILES)
+        sum((baseline / p).stat().st_size for p in attention_tax_paths)
         if baseline is not None
         else None
     )
-    after = sum((root / p).stat().st_size for p in ENTRY_FILES)
+    after = sum((root / p).stat().st_size for p in attention_tax_paths)
     if require_smaller:
         assert before is not None, "size_baseline_required"
         assert after < before, f"rule_size_not_reduced: {before} -> {after}"
@@ -540,20 +792,45 @@ def check(root: Path, baseline: Path = None, *, require_smaller: bool = False) -
         package_doc_bytes=pkg_doc_bytes,
         package_script_bytes=pkg_script_bytes,
         local_rule_links=local_rule_links,
+        context_budget=dict(
+            always_on_entry_lines=len(entry_lines),
+            always_on_entry_lines_budget=MAX_ALWAYS_ON_ENTRY_LINES,
+            always_on_entry_bytes=entry_bytes,
+            always_on_entry_bytes_budget=MAX_ALWAYS_ON_ENTRY_BYTES,
+            claude_bridge_bytes=claude_entry_bytes,
+            claude_bridge_bytes_budget=MAX_CLAUDE_BRIDGE_BYTES,
+            max_precompiled_role_bytes=max_role_bytes,
+            precompiled_role_bytes_budget=MAX_PRECOMPILED_ROLE_BYTES,
+            precompiled_role_bytes={k: len(v) for k, v in sorted(compiled_roles.items())},
+            on_demand_doc_bytes=on_demand_doc_bytes,
+            on_demand_skill_count=len(on_demand_skills),
+            on_demand_skills=on_demand_skills,
+            bfs_hops=bfs_hops,
+            executable_script_bytes=pkg_script_bytes,
+            package_file_count_uncapped=True,
+        ),
         scenarios=[
             "protocol5-pure-runtime-package-dual-root-parity",
             "precompiled-inline-roles-zero-self-reread",
             "deterministic-verify-feature-gate-integration",
             "universal-agents-md-host-and-dead-word-elimination",
             "zero-third-party-stdlib-yaml-and-gfm-anchor-reachability",
+            "context-path-budget-and-uncapped-on-demand-skills",
+            "true-bfs-reachability-and-inline-pointer-validation",
         ],
         selected_rule_utf8_bytes=dict(
+            layer="always_on_and_precompiled_role_sources",
             before=before,
             after=after,
             delta=after - before if before is not None else None,
             reduction_required=require_smaller,
         ),
-        scope="structural, topological, and tree-purity invariants only; zero prose snapshot coupling",
+        on_demand_doc_utf8_bytes=dict(
+            before=on_demand_before,
+            after=on_demand_doc_bytes,
+            delta=on_demand_doc_bytes - on_demand_before if on_demand_before is not None else None,
+        ),
+        scope="structural, topological, tree-purity, true-BFS skill-reachability, and always-on context-path budget invariants",
     )
 
 
