@@ -141,10 +141,154 @@ def compute_digest(root):
  rows.sort(key=lambda r: r[0])
  return {"file_count": len(rows), "sha256": hashlib.sha256(_jcs(rows).encode()).hexdigest()}
 
+def _git_env():
+ return {**os.environ, "GIT_OPTIONAL_LOCKS": "0", "GIT_TERMINAL_PROMPT": "0"}
+def _global_cache_root():
+ ov = os.environ.get("REQUIREMENT_WORKFLOW_CACHE_HOME", "").strip()
+ if ov:
+  return Path(ov).expanduser()
+ xdg = os.environ.get("XDG_CACHE_HOME", "").strip()
+ if xdg:
+  return Path(xdg).expanduser() / "multi-agent-requirement-workflow"
+ return Path.home() / ".cache" / "multi-agent-requirement-workflow"
+
+def _verify_cached_dir(cdir, expected_sha):
+ try:
+  if not os.path.lexists(cdir) or stat.S_ISLNK(cdir.lstat().st_mode) or not cdir.is_dir():
+   return None
+  inf = compute_digest(cdir)
+  if inf["sha256"] != expected_sha:
+   return None
+  _read_fw(cdir)
+  return inf
+ except (HelperError, OSError, ValueError):
+  return None
+
+def _copy_verified_cache(cdir, dest, expected_sha):
+ dest.mkdir(parents=True, exist_ok=True)
+ def walk(p):
+  _bad_art(p)
+  m = p.lstat().st_mode
+  if stat.S_ISDIR(m):
+   for sub in p.iterdir():
+    walk(sub)
+  elif stat.S_ISREG(m):
+   dp = dest / p.relative_to(cdir)
+   dp.parent.mkdir(parents=True, exist_ok=True)
+   dp.write_bytes(p.read_bytes())
+  else:
+   raise HelperError(f"link or special file rejected: {p}")
+ for n in ROOT_FILES | ROOT_DIRS:
+  walk(cdir / n)
+ inf = compute_digest(dest)
+ _req(inf["sha256"] == expected_sha, "framework_integrity_mismatch")
+ _read_fw(dest)
+ return inf
+
+def _mirror_global_cache(staged, expected_sha):
+ try:
+  gr = _global_cache_root()
+  if os.path.lexists(gr) and stat.S_ISLNK(gr.lstat().st_mode):
+   return False
+  gr.mkdir(parents=True, exist_ok=True)
+  gr_real = gr.resolve()
+  gdir = gr_real / expected_sha
+  if os.path.lexists(gdir):
+   if stat.S_ISLNK(gdir.lstat().st_mode):
+    return False
+   if _verify_cached_dir(gdir, expected_sha) is not None:
+    return False
+   corrupt = gr_real / f".corrupt-{os.getpid()}-{id(staged)}-{expected_sha[:12]}"
+   try:
+    gdir.rename(corrupt)
+    shutil.rmtree(corrupt, ignore_errors=True)
+   except OSError:
+    return False
+  tmp = gr_real / f".tmp-{os.getpid()}-{id(staged)}-{expected_sha[:12]}"
+  shutil.rmtree(tmp, ignore_errors=True)
+  shutil.copytree(staged, tmp)
+  if compute_digest(tmp)["sha256"] != expected_sha:
+   shutil.rmtree(tmp, ignore_errors=True)
+   return False
+  for p in tmp.rglob("*"):
+   if p.is_file() and not p.is_symlink():
+    os.chmod(p, 0o444)
+  try:
+   tmp.rename(gdir)
+   return True
+  except OSError:
+   shutil.rmtree(tmp, ignore_errors=True)
+   return False
+ except (HelperError, OSError):
+  return False
+
+def _find_worktree_main_root(target_root):
+ try:
+  pr = subprocess.run(
+   ["git", "-C", str(target_root), "rev-parse", "--git-dir", "--git-common-dir"],
+   capture_output=True, text=True, env=_git_env(), timeout=10,
+  )
+  if pr.returncode != 0:
+   return None
+  lines = [ln.strip() for ln in pr.stdout.splitlines() if ln.strip()]
+  if len(lines) != 2:
+   return None
+  gd = (target_root / lines[0]).resolve() if not Path(lines[0]).is_absolute() else Path(lines[0]).resolve()
+  cd = (target_root / lines[1]).resolve() if not Path(lines[1]).is_absolute() else Path(lines[1]).resolve()
+  if gd == cd or cd.name != ".git":
+   return None
+  mr = cd.parent
+  return mr if mr != target_root.resolve() and mr.is_dir() else None
+ except (OSError, subprocess.SubprocessError):
+  return None
+
+def _referenced_worktree_shas(target_root):
+ shas = set()
+ try:
+  pr = subprocess.run(
+   ["git", "-C", str(target_root), "worktree", "list", "--porcelain"],
+   capture_output=True, text=True, env=_git_env(), timeout=10,
+  )
+  if pr.returncode != 0:
+   return shas
+  tr = target_root.resolve()
+  for ln in pr.stdout.splitlines():
+   if ln.startswith("worktree "):
+    wt = Path(ln[len("worktree "):].strip())
+    if wt.exists() and wt.resolve() == tr:
+     continue
+    lp = wt / LOCK
+    if lp.is_file() and not lp.is_symlink():
+     try:
+      lk = parse_simple_yaml(lp.read_text("utf-8"))
+      s = (lk.get("package") or {}).get("sha256")
+      if isinstance(s, str) and HEX64.fullmatch(s):
+       shas.add(s)
+     except (HelperError, OSError, UnicodeDecodeError):
+      pass
+ except (OSError, subprocess.SubprocessError):
+  pass
+ return shas
+
+def _clone_git_source(loc, rev, dest):
+ try:
+  cl = subprocess.run(
+   ["git", "clone", "--quiet", "--no-checkout", loc, str(dest)],
+   capture_output=True, text=True, env=_git_env(), timeout=60,
+  )
+  _req(cl.returncode == 0, f"restore_failed:source_unavailable:{cl.stderr.strip() or loc}")
+  co = subprocess.run(
+   ["git", "-C", str(dest), "checkout", "--quiet", rev],
+   capture_output=True, text=True, env=_git_env(), timeout=30,
+  )
+  _req(co.returncode == 0, f"restore_failed:revision_unavailable:{rev}")
+ except subprocess.TimeoutExpired as exc:
+  raise HelperError(f"restore_failed:source_timeout:{loc}") from exc
+
 def stage_clean_package(source_root, dest, *, include_working_tree=False):
  _no_sym(source_root)
  _req(source_root.is_dir(), "source_root_not_directory")
- tr = {e for e in subprocess.check_output(["git", "ls-files", "-z"], cwd=source_root).decode().split("\0") if e} if ((source_root / ".git").exists() and not include_working_tree) else None
+ tr = {e for e in subprocess.check_output(["git", "ls-files", "-z"], cwd=source_root, env=_git_env()).decode().split("\0") if e} if ((source_root / ".git").exists() and not include_working_tree) else None
  dest.mkdir(parents=True, exist_ok=True)
  def walk(p, top=False):
   rel = p.relative_to(source_root).as_posix()
@@ -299,8 +443,9 @@ def _populate_cache(staged, target_root, expected_sha, *, prune_others=False):
    shutil.rmtree(tmp, ignore_errors=True)
    cr = _ok()
  if prune_others and par.is_dir():
+  keep = {expected_sha} | _referenced_worktree_shas(target_root)
   for e in list(par.iterdir()):
-   if e.name != expected_sha and HEX64.fullmatch(e.name):
+   if e.name not in keep and HEX64.fullmatch(e.name):
     _no_sym(e)
     e.is_dir() and shutil.rmtree(e)
  return cr
@@ -407,6 +552,7 @@ def cmd_install(a):
   _no_sym(wfp) if wfp.exists() else pl.setdefault("workflow.yaml", DEF_WF)
   pl.update(_sync_host_files(st, dst, hosts, sha, upg=a.upgrade, ro=False))
   _populate_cache(st, dst, sha, prune_others=a.upgrade)
+  _mirror_global_cache(st, sha)
   for rel, ct in sorted(pl.items()):
    fp = dst / rel
    fp.parent.mkdir(parents=True, exist_ok=True)
@@ -415,7 +561,8 @@ def cmd_install(a):
   return 0
 
 def cmd_restore(a):
- src, dst = a.source_root.resolve(), a.target_root.resolve()
+ dst = a.target_root.resolve()
+ src = a.source_root.resolve() if a.source_root is not None else None
  _no_sym(dst)
  lp = dst / LOCK
  _req(lp.is_file(), "restore_failed:missing_workflow_lock")
@@ -429,20 +576,43 @@ def cmd_restore(a):
   _req(not _bad_loc(loc) and isinstance(rev, str) and bool(HEX40.fullmatch(rev)), "restore_blocked:requires_canonical_git_or_self_lock")
   inc = a.include_working_tree
  elif kd == "self":
-  _req(src == dst and loc == "." and rev == "self", "restore_blocked:invalid_self_lock")
+  _req((src is None or src == dst) and loc == "." and rev == "self", "restore_blocked:invalid_self_lock")
   inc = True
  else:
   raise HelperError("restore_blocked:requires_canonical_git_or_self_lock")
  _req(isinstance(sha, str) and bool(HEX64.fullmatch(sha)), "restore_failed:invalid_lock_sha256")
  with tempfile.TemporaryDirectory() as tmp:
   st = Path(tmp) / "pkg"
-  inf = stage_clean_package(src, st, include_working_tree=inc)
+  inf, cache_source = None, None
+  cands = [("local", dst / CREL / sha)]
+  if mr := _find_worktree_main_root(dst):
+   cands.append(("worktree_main", mr / CREL / sha))
+  gr = _global_cache_root()
+  if os.path.lexists(gr) and not stat.S_ISLNK(gr.lstat().st_mode) and gr.is_dir():
+   cands.append(("global", gr.resolve() / sha))
+  for label, cdir in cands:
+   if _verify_cached_dir(cdir, sha) is not None:
+    inf = _copy_verified_cache(cdir, st, sha)
+    cache_source = label
+    break
+  if inf is None:
+   cache_source = "source"
+   if kd == "self":
+    inf = stage_clean_package(src if src is not None else dst, st, include_working_tree=True)
+   elif src is not None:
+    inf = stage_clean_package(src, st, include_working_tree=inc)
+   else:
+    git_src = Path(tmp) / "git_src"
+    _clone_git_source(loc, rev, git_src)
+    inf = stage_clean_package(git_src, st, include_working_tree=False)
   fw = _read_fw(st)
   _req(inf["sha256"] == sha, "framework_integrity_mismatch:source_differs_from_lock")
   _req(lp.read_bytes().replace(b"\r\n", b"\n") == _fmt_lock(fw, sha, kd, loc, rev), "restore_failed:lock_metadata_modified")
   det = (["codex"] if ((dst / ".codex/config.toml").is_file() or (dst / ".codex/agents").is_dir()) else []) + [h for h, d in (("claude-code", ".claude/agents"), ("opencode", ".opencode/agents")) if (dst / d).is_dir()]
   _sync_host_files(st, dst, det, sha, upg=False, ro=True)
-  _jout({**_res_base(sha, inf), "restored": _populate_cache(st, dst, sha)})
+  restored = _populate_cache(st, dst, sha)
+  _mirror_global_cache(st, sha)
+  _jout({**_res_base(sha, inf), "restored": restored, "cache_source": cache_source})
   return 0
 
 def main():
@@ -455,10 +625,12 @@ def main():
  d.add_argument("--include-working-tree", action="store_true")
  d.add_argument("--expected-sha256")
  i, r = sub.add_parser("install"), sub.add_parser("restore")
- for x in (i, r):
-  x.add_argument("--source-root", required=True, type=Path)
-  x.add_argument("--target-root", required=True, type=Path)
-  x.add_argument("--include-working-tree", action="store_true")
+ i.add_argument("--source-root", required=True, type=Path)
+ i.add_argument("--target-root", required=True, type=Path)
+ i.add_argument("--include-working-tree", action="store_true")
+ r.add_argument("--source-root", default=None, type=Path)
+ r.add_argument("--target-root", default=Path("."), type=Path)
+ r.add_argument("--include-working-tree", action="store_true")
  for fl in ("--hosts", "--source-kind", "--source-location"):
   i.add_argument(fl, required=True)
  i.add_argument("--source-revision")

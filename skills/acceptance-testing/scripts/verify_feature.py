@@ -846,10 +846,23 @@ def _ret_own(root, feat, ps, exp):
     pass
  return None
 
-def project_root(feat, phase, inp=None, expected=None):
+def _resolve_repo_and_feature(repo_root, feature_dir):
+ if repo_root is None:
+  return None, feature_dir
+ _req(repo_root.exists() and repo_root.is_dir(), f"repo_root_not_found:{repo_root}")
+ rr = repo_root.resolve()
+ if feature_dir is None:
+  return rr, None
+ fd = feature_dir if feature_dir.is_absolute() else (rr / feature_dir)
+ chk = _leaf(fd) if fd.is_symlink() else fd.resolve()
+ _req(chk.is_relative_to(rr), f"feature_outside_repo_root:{feature_dir}")
+ return rr, fd
+
+def project_root(feat, phase, inp=None, expected=None, repo_root=None):
  ih = runpy.run_path(str(Path(__file__).resolve().parents[2] / "setup-requirement-workflow/scripts/install_helper.py"))
  ps, h64, h40 = ih["parse_simple_yaml"], ih["HEX64"], ih["HEX40"]
- for r in feat.resolve().parents:
+ cands = [repo_root.resolve()] if repo_root is not None else list(feat.resolve().parents)
+ for r in cands:
   cfg, lk, gd = r / "workflow.yaml", r / "workflow.lock.yaml", r / "AGENTS.md"
   if not (cfg.exists() or lk.exists() or (gd.is_file() and "<!-- requirement-workflow:begin -->" in gd.read_text("utf-8"))):
    continue
@@ -868,7 +881,7 @@ def project_root(feat, phase, inp=None, expected=None):
   return r, pf, ow
  raise GateViolation(f"missing_project_lock:{feat}")
 
-def check_ownership(feat):
+def check_ownership(feat, *, repo_root=None):
  _req(not feat.is_symlink(), f"symlink_rejected:{feat.name}")
  feat = feat.resolve()
  rp = feat / REC
@@ -878,7 +891,7 @@ def check_ownership(feat):
  _req(isinstance(rec, dict), "invalid_receipt")
  exp = rec.get("ownership")
  _req(exp is None or isinstance(exp, dict), "invalid_receipt_ownership")
- root, pf, _ = project_root(feat, "verified", expected=exp)
+ root, pf, _ = project_root(feat, "verified", expected=exp, repo_root=repo_root)
  _req(rec.get("task") == _rpos(feat / "task.md", root), "receipt_task_mismatch")
  _req(exp == pf, "receipt_ownership_changed")
  return {"ok": True, "mode": "check-ownership"}
@@ -904,7 +917,7 @@ def _chk_ap_tok(s_toks, digs, ap_txt, ap_raw, fd, req_one):
   check_delta_scope(ap_raw, fd / REC, digs)
  return s_toks[0]
 
-def verify_feature_dir(fd, phase="verified", *, archive=False, receipt=False, scope_only=False, since_snap=None, since_rev=None):
+def verify_feature_dir(fd, phase="verified", *, archive=False, receipt=False, scope_only=False, since_snap=None, since_rev=None, repo_root=None):
  _req(not receipt or (phase == "verified" and not archive and not scope_only), "receipt_requires_verified_delivery")
  inp = {} if receipt else None
  _req(not fd.is_symlink(), f"symlink_rejected:{fd.name}")
@@ -932,7 +945,7 @@ def verify_feature_dir(fd, phase="verified", *, archive=False, receipt=False, sc
  sp = fd / "spec.md"
  cpx = sp.exists() or (fd / VER).exists() or _has_comp(raw)
  if scope_only:
-  project_root(fd, "verified")
+  project_root(fd, "verified", repo_root=repo_root)
   _, _, raw_sp, has_u = _val_spec(sp, state, set(), sync=False) if cpx else ("", [], "", True)
   base = {"ok": True, "mode": "check-scope", "complex": cpx, "stage_state": state}
   if state == "pending_req_approval" and cpx and not has_u:
@@ -995,7 +1008,7 @@ def verify_feature_dir(fd, phase="verified", *, archive=False, receipt=False, sc
  vis, dmap = False, None
  res = {"ok": True, "mode": "archive" if archive else "phase", "delivery": phase == "verified" and not archive, "phase": phase, "complex": cpx, "stage_state": state, "task_lines": lns, "tasks": sorted(tids, key=lambda x: int(x[1:]))}
  if not archive:
-  root, own, fb = project_root(fd, phase, inp)
+  root, own, fb = project_root(fd, phase, inp, repo_root=repo_root)
   ds = [r for r in vtbls[0][1] if _unq(r[0]) == "Feature Map"]
   _req(bool(ds), "missing_feature_map_declaration")
   for _, st_m, ev_m, *_ in ds:
@@ -1174,7 +1187,7 @@ def _w_rec(feat, root, res, inp, own, *, deleted=None):
   _req(_h256(p.read_bytes()) == dg, f"gate_input_changed:{rel}")
   fps[rel] = dg
  if own and own["source"] == "git":
-  _req(project_root(feat, "verified", expected=own)[:2] == (root, own), "receipt_ownership_changed")
+  _req(project_root(feat, "verified", expected=own, repo_root=root)[:2] == (root, own), "receipt_ownership_changed")
  payload = {"schema_version": 2, "task": _rpos(feat / "task.md", root), "gate": res, "sha256": fps, **({"deleted": sorted(deleted)} if deleted else {}), **({"ownership": own} if own else {})}
  dt = (_jd(payload, indent=2, sort_keys=True) + "\n").encode()
  if tg.exists():
@@ -1342,28 +1355,31 @@ def main(argv=None):
   _req(not a.receipt or a.phase == "verified", "receipt_requires_verified_delivery")
   _req(not (a.since and a.since_rev), "invalid_arguments:since_conflict")
   _req(not a.since_rev or a.phase == "verified", "invalid_arguments:since_rev")
-  nw = not (a.since or a.since_rev or a.allow or a.repo_root)
+  nw = not (a.since or a.since_rev or a.allow)
   if a.write_snapshot:
    _req(a.repo_root and not a.since and not a.since_rev and not a.allow, "invalid_arguments:snapshot")
+   rr, fd = _resolve_repo_and_feature(a.repo_root, a.feature_dir)
    sk = _leaf(a.write_snapshot)
-   hd = _snapshot_head(a.repo_root)
-   ge, ff = _git_entries(a.repo_root, sk), _feat_files(a.repo_root, a.feature_dir, sk)
-   _req(hd == _snapshot_head(a.repo_root), "snapshot_head_changed")
+   hd = _snapshot_head(rr)
+   ge, ff = _git_entries(rr, sk), _feat_files(rr, fd, sk)
+   _req(hd == _snapshot_head(rr), "snapshot_head_changed")
    a.write_snapshot.parent.mkdir(parents=True, exist_ok=True)
    sn = _nfc(str(a.write_snapshot))
    fp = _snapshot_fingerprint(hd, ge)
-   a.write_snapshot.write_text(_jd({"version": 1, "repo_root": _nfc(str(a.repo_root.resolve())), "feature_dir": _nfc(str(a.feature_dir)) if a.feature_dir else None, "head": hd, "workspace_fingerprint": fp, "git_entries": ge, "feature_files": ff}, sort_keys=True) + "\n", "utf-8")
+   a.write_snapshot.write_text(_jd({"version": 1, "repo_root": _nfc(str(rr)), "feature_dir": _nfc(str(fd)) if fd else None, "head": hd, "workspace_fingerprint": fp, "git_entries": ge, "feature_files": ff}, sort_keys=True) + "\n", "utf-8")
    res = {"ok": True, "mode": "write-snapshot", "snapshot": sn, "head": hd, "workspace_fingerprint": fp, "git_entry_count": len(ge), "feature_file_count": len(ff)}
   elif a.check_writes:
    _req(bool(a.repo_root), "invalid_arguments:repo_root")
-   res = check_writes(a.repo_root, a.since, a.feature_dir, a.allow)
+   rr, fd = _resolve_repo_and_feature(a.repo_root, a.feature_dir)
+   res = check_writes(rr, a.since, fd, a.allow)
   elif a.check_feature_map:
    _req(a.repo_root and a.index and a.entry and not (a.since or a.since_rev or a.feature_dir) and (a.prewrite or not a.allow), "invalid_arguments:map")
    res = check_map(a.repo_root, a.index, a.entry, a.prewrite, a.allow)
   else:
-   ok_args = (not (a.allow or a.repo_root)) if a.phase == "verified" else nw
+   ok_args = (not a.allow) if a.phase == "verified" else nw
    _req(a.feature_dir and ok_args, "invalid_arguments:feature")
-   res = check_ownership(a.feature_dir) if a.check_ownership else (verify_feature_dir(a.feature_dir, scope_only=True) if a.check_scope else verify_feature_dir(a.feature_dir, a.phase or "verified", archive=a.check_archive, receipt=a.receipt, since_snap=a.since, since_rev=a.since_rev))
+   rr, fd = _resolve_repo_and_feature(a.repo_root, a.feature_dir)
+   res = check_ownership(fd, repo_root=rr) if a.check_ownership else (verify_feature_dir(fd, scope_only=True, repo_root=rr) if a.check_scope else verify_feature_dir(fd, a.phase or "verified", archive=a.check_archive, receipt=a.receipt, since_snap=a.since, since_rev=a.since_rev, repo_root=rr))
   sys.stdout.write(_jd(res) + "\n")
   return 0
  except GateViolation as exc:

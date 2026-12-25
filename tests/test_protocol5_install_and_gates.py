@@ -26,12 +26,14 @@ def load_module(name: str, path: Path):
     return mod
 
 
-def run_helper(*args, python_bin=sys.executable):
+def run_helper(*args, python_bin=sys.executable, env=None, cwd=None):
     return subprocess.run(
         [python_bin, "-B", str(HELPER), *args],
         capture_output=True,
         text=True,
         timeout=30,
+        env=env,
+        cwd=cwd,
     )
 
 
@@ -70,6 +72,15 @@ class InstallHelperProtocol5Tests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.scratch = Path(os.path.realpath(self.tmp.name))
+        self.global_cache = self.scratch / "global-cache"
+        self._old_cache_env = os.environ.get("REQUIREMENT_WORKFLOW_CACHE_HOME")
+        os.environ["REQUIREMENT_WORKFLOW_CACHE_HOME"] = str(self.global_cache)
+        def _restore_env():
+            if self._old_cache_env is None:
+                os.environ.pop("REQUIREMENT_WORKFLOW_CACHE_HOME", None)
+            else:
+                os.environ["REQUIREMENT_WORKFLOW_CACHE_HOME"] = self._old_cache_env
+        self.addCleanup(_restore_env)
         self.ih = load_module("install_helper_under_test", HELPER)
 
     def _make_protocol5_package(
@@ -715,6 +726,131 @@ class InstallHelperProtocol5Tests(unittest.TestCase):
         shutil.rmtree(target / ".agents/requirement-workflow-cache")
         res_ok = run_helper("restore", "--source-root", str(repo), "--target-root", str(target))
         self.assertEqual(res_ok.returncode, 0, res_ok.stderr)
+
+    # 7. Zero-arg offline restore: git-common-dir worktree discovery, global CAS cache, 1-byte tamper block & worktree-safe pruning
+    def test_zero_arg_restore_worktree_global_cache_tamper_and_safe_prune(self):
+        import time
+
+        pkg1 = self._make_protocol5_package(self.scratch / "cas_pkg_v1", version="3.4.6")
+        rev1 = self._init_git(pkg1)
+        pkg2 = self._make_protocol5_package(self.scratch / "cas_pkg_v2", version="3.4.6")
+        (pkg2 / "workflow/routing.md").write_text("# 路由 v2\n\n## 路径选择\n", encoding="utf-8")
+        rev2 = self._init_git(pkg2)
+
+        # Install into consumer git repo with unreachable dead URL in workflow.lock.yaml
+        consumer = self.scratch / "consumer_main"
+        consumer.mkdir()
+        (consumer / "README.md").write_text("# Consumer\n", encoding="utf-8")
+        self._init_git(consumer)
+
+        dead_url = "https://127.0.0.1:1/unreachable-workflow.git"
+        res_inst = run_helper(
+            "install",
+            "--source-root", str(pkg1),
+            "--target-root", str(consumer),
+            "--hosts", "codex,opencode",
+            "--source-kind", "git",
+            "--source-location", dead_url,
+            "--source-revision", rev1,
+        )
+        self.assertEqual(res_inst.returncode, 0, res_inst.stderr)
+        sha1 = json.loads(res_inst.stdout)["package_sha256"]
+
+        # Verify global cache mirrored with read-only files (0o444)
+        global_entry = self.global_cache / sha1
+        self.assertTrue(global_entry.is_dir())
+        ro_file = global_entry / "workflow/routing.md"
+        self.assertEqual(ro_file.stat().st_mode & 0o777, 0o444)
+
+        subprocess.run(["git", "add", "."], cwd=consumer, check=True)
+        subprocess.run(["git", "commit", "-q", "-m", "install workflow"], cwd=consumer, check=True)
+
+        # Experiment A: offline new git worktree add (remove global cache so ONLY worktree_main cache exists!)
+        shutil.rmtree(self.global_cache)
+        wt = self.scratch / "consumer_wt"
+        subprocess.run(["git", "worktree", "add", "-q", "-b", "feat-wt", str(wt)], cwd=consumer, check=True)
+        self.assertFalse((wt / ".agents/requirement-workflow-cache").exists())
+
+        t0 = time.perf_counter()
+        res_wt = run_helper("restore", "--target-root", str(wt))
+        wt_ms = (time.perf_counter() - t0) * 1000.0
+        self.assertEqual(res_wt.returncode, 0, res_wt.stderr)
+        wt_out = json.loads(res_wt.stdout)
+        self.assertEqual(wt_out["package_sha256"], sha1)
+        self.assertTrue(wt_out["restored"])
+        self.assertEqual(wt_out["cache_source"], "worktree_main")
+        self.assertLess(wt_ms, 5000.0)
+        self.assertTrue((wt / ".agents/requirement-workflow-cache" / sha1 / "framework.yaml").is_file())
+        # Restore also re-mirrored to global cache!
+        self.assertTrue((self.global_cache / sha1 / "framework.yaml").is_file())
+
+        # Safe --upgrade pruning: upgrade consumer main to pkg2 while wt still locks sha1 -> sha1 preserved on main!
+        orphan = consumer / ".agents/requirement-workflow-cache" / ("c" * 64)
+        orphan.mkdir(parents=True)
+        (orphan / "stale.txt").write_text("stale\n", encoding="utf-8")
+        res_upg = run_helper(
+            "install",
+            "--source-root", str(pkg2),
+            "--target-root", str(consumer),
+            "--hosts", "codex,opencode",
+            "--source-kind", "git",
+            "--source-location", dead_url,
+            "--source-revision", rev2,
+            "--upgrade",
+        )
+        self.assertEqual(res_upg.returncode, 0, res_upg.stderr)
+        sha2 = json.loads(res_upg.stdout)["package_sha256"]
+        self.assertNotEqual(sha1, sha2)
+        self.assertTrue((consumer / ".agents/requirement-workflow-cache" / sha1).is_dir(),
+                        "sha1 referenced by active sibling worktree must NOT be pruned")
+        self.assertFalse(orphan.exists(), "unreferenced orphan hex dir must be pruned")
+        self.assertTrue((self.global_cache / sha1).is_dir())
+        self.assertTrue((self.global_cache / sha2).is_dir())
+
+        # Experiment B: offline git clone --no-local (not a worktree) recovers from global CAS cache
+        # Reset consumer to commit with sha1 so clone locks sha1
+        clone_dir = self.scratch / "consumer_clone"
+        subprocess.run(["git", "clone", "-q", "--no-local", str(consumer), str(clone_dir)], check=True)
+        self.assertFalse((clone_dir / ".agents/requirement-workflow-cache").exists())
+
+        t1 = time.perf_counter()
+        res_clone = run_helper("restore", "--target-root", str(clone_dir))
+        clone_ms = (time.perf_counter() - t1) * 1000.0
+        self.assertEqual(res_clone.returncode, 0, res_clone.stderr)
+        clone_out = json.loads(res_clone.stdout)
+        self.assertEqual(clone_out["package_sha256"], sha1)
+        self.assertTrue(clone_out["restored"])
+        self.assertEqual(clone_out["cache_source"], "global")
+        self.assertLess(clone_ms, 5000.0)
+
+        # Also test XDG_CACHE_HOME fallback when REQUIREMENT_WORKFLOW_CACHE_HOME is unset
+        xdg_home = self.scratch / "xdg_home"
+        shutil.copytree(self.global_cache, xdg_home / "multi-agent-requirement-workflow")
+        shutil.rmtree(clone_dir / ".agents/requirement-workflow-cache")
+        env_xdg = {k: v for k, v in os.environ.items() if k != "REQUIREMENT_WORKFLOW_CACHE_HOME"}
+        env_xdg["XDG_CACHE_HOME"] = str(xdg_home)
+        res_xdg = run_helper("restore", "--target-root", str(clone_dir), env=env_xdg)
+        self.assertEqual(res_xdg.returncode, 0, res_xdg.stderr)
+        self.assertEqual(json.loads(res_xdg.stdout)["cache_source"], "global")
+
+        # Experiment C: 1-byte tamper in global cache MUST be rejected, never installed
+        shutil.rmtree(clone_dir / ".agents/requirement-workflow-cache")
+        tampered = self.global_cache / sha1 / "workflow/routing.md"
+        os.chmod(tampered, 0o644)
+        orig_bytes = tampered.read_bytes()
+        tampered.write_bytes(orig_bytes[:-1] + (b"X" if orig_bytes[-1:] != b"X" else b"Y"))
+        os.chmod(tampered, 0o444)
+
+        res_tampered = run_helper("restore", "--target-root", str(clone_dir))
+        self.assertEqual(res_tampered.returncode, 2)
+        self.assertIn("restore_failed:source_unavailable", res_tampered.stderr)
+        self.assertFalse((clone_dir / ".agents/requirement-workflow-cache" / sha1).exists())
+
+        # When valid --source-root IS supplied, tampered global cache is rejected, falls back to source, and self-heals!
+        res_heal = run_helper("restore", "--source-root", str(pkg1), "--target-root", str(clone_dir))
+        self.assertEqual(res_heal.returncode, 0, res_heal.stderr)
+        self.assertEqual(json.loads(res_heal.stdout)["cache_source"], "source")
+        self.assertEqual(tampered.read_bytes(), orig_bytes)
 
 
 if __name__ == "__main__":

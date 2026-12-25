@@ -30,7 +30,7 @@ def _load_verify_module():
     return mod
 
 
-def _run_cli(*args: str) -> subprocess.CompletedProcess[str]:
+def _run_cli(*args: str, cwd: Path | None = None) -> subprocess.CompletedProcess[str]:
     if not SCRIPT_PATH.is_file():
         return subprocess.CompletedProcess(
             args=[sys.executable, "-B", str(SCRIPT_PATH), *args],
@@ -43,6 +43,7 @@ def _run_cli(*args: str) -> subprocess.CompletedProcess[str]:
         capture_output=True,
         text=True,
         encoding="utf-8",
+        cwd=cwd,
     )
 
 
@@ -2271,6 +2272,8 @@ class VerifyFeatureGateTests(unittest.TestCase):
         tpl = (ROOT / "templates/spec.md").read_text(encoding="utf-8")
         for label in ("原始痛点", "本次必达", "禁切红线"):
             self.assertIn(f"- **{label}**", tpl)
+        for label in ("全读写入口盘点", "正交状态象限"):
+            self.assertIn(f"- **{label}**", tpl)
         filled = (
             tpl.replace("{{事项名称}}", "原生目标锚点锁定验证")
             .replace("{{原始诉求与真实卡点}}", "顶部目标锚点易被悄悄改写")
@@ -2281,6 +2284,8 @@ class VerifyFeatureGateTests(unittest.TestCase):
             .replace("{{预期输出或状态变化}}", "输出 ok")
             .replace("{{关键边界或反例}}", "非法参数")
             .replace("{{拒绝或恢复结果，非零退出注 expected_exit=2}}", "拒绝 expected_exit=2")
+            .replace("{{高风险必填：核心字段/不变量的 `文件:符号 -> 读/写` 闭环清单或非单元表（首列勿写“单元/任务”或以 `AC-xx` 开头；大包长表可落独立附录并在此写路径）；非高风险写“不适用”}}", "`app.py:run -> 读/写`（详见附录 `inventory.md`）")
+            .replace("{{高风险必填：覆盖全部状态组合并核实“保持不变”象限不违背本次不变量；非高风险写“不适用”}}", "正常/非法两象限已核实，保持不变象限满足红线")
             .replace("{{先查现有可信数据；写清 SSOT、唯一写入者、禁止捷径（硬编码绕路/冗余缓存），跨模块流转或状态转换画 Mermaid；内部优化须由主会话在验收前同步本节}}", "保持单一真源")
             .replace("{{关键接口签名、数据结构与异常契约}}", "run() -> int")
             .replace("{{业务与测试路径}}", "app.py")
@@ -2288,7 +2293,9 @@ class VerifyFeatureGateTests(unittest.TestCase):
             .replace("{{独立会话主路径与自选反例}}", "独立复跑主路径与反例")
         )
         self.assertNotIn("{{", filled)
-        (fdir / "spec.md").write_text(filled, encoding="utf-8")
+        # Verify leaving new §2 placeholders unfilled fails spec-gate
+        unfilled_s2 = tpl.replace("{{事项名称}}", "x").replace("{{原始诉求与真实卡点}}", "a").replace("{{合入后可实测结果与核心方案}}", "b").replace("{{不可破架构/业务底线与必达边界}}", "c").replace("{{业务能力}}", "d").replace("{{正常输入}}", "e").replace("{{预期输出或状态变化}}", "f").replace("{{关键边界或反例}}", "g").replace("{{拒绝或恢复结果，非零退出注 expected_exit=2}}", "h").replace("{{先查现有可信数据；写清 SSOT、唯一写入者、禁止捷径（硬编码绕路/冗余缓存），跨模块流转或状态转换画 Mermaid；内部优化须由主会话在验收前同步本节}}", "i").replace("{{关键接口签名、数据结构与异常契约}}", "j").replace("{{业务与测试路径}}", "app.py").replace("{{失败用例与修复复验}}", "k").replace("{{独立会话主路径与自选反例}}", "l")
+        (fdir / "spec.md").write_text(unfilled_s2, encoding="utf-8")
         task_sg = (
             "# 原生目标锚点锁定验证\n\n> **阶段状态**：`pending_approval`\n> **批准记录**：待确认\n\n"
             "## 目标、AC 与文档\n见 [spec.md](spec.md) 与 [verification.md](verification.md)。\n\n"
@@ -2297,9 +2304,24 @@ class VerifyFeatureGateTests(unittest.TestCase):
             "| Feature Map | 不适用（模板锁定测试） | 单测 |\n| AC-01、AC-02 | 未执行 | 待跑 |\n\n- **当前阻塞**：无\n"
         )
         (fdir / "task.md").write_text(task_sg, encoding="utf-8")
+        r_unfilled = _run_cli("--feature-dir", str(fdir), "--phase", "spec-gate")
+        self.assertEqual(r_unfilled.returncode, 2)
+        self.assertIn("unresolved_template_placeholder:spec.md", json.loads(r_unfilled.stderr)["error"])
+
+        # Verify scope-v1 hash is 100% invariant vs legacy HTML-comment §2
+        legacy_s2 = filled.replace(
+            "- **全读写入口盘点**：`app.py:run -> 读/写`（详见附录 `inventory.md`）\n"
+            "- **正交状态象限**：正常/非法两象限已核实，保持不变象限满足红线",
+            "<!-- legacy comment -->",
+        )
+        (fdir / "spec.md").write_text(legacy_s2, encoding="utf-8")
+        sha_legacy = json.loads(_run_cli("--feature-dir", str(fdir), "--phase", "spec-gate").stdout)["scope_sha256"]
+
+        (fdir / "spec.md").write_text(filled, encoding="utf-8")
         sg = _run_cli("--feature-dir", str(fdir), "--phase", "spec-gate")
         self.assertEqual(sg.returncode, 0, sg.stderr)
         sha = json.loads(sg.stdout)["scope_sha256"]
+        self.assertEqual(sha, sha_legacy, "§2 visible fields must NOT alter scope-v1 hash")
         (fdir / "task.md").write_text(
             task_sg.replace("`pending_approval`", "`ready_to_implement`").replace("待确认", f"已批 <!-- scope-v1={sha} -->"),
             encoding="utf-8",
@@ -2607,6 +2629,116 @@ class VerifyFeatureWriteBoundaryTests(unittest.TestCase):
         dc = json.loads(rc.stdout)
         self.assertEqual(dc["head"], da["head"])
         self.assertNotEqual(dc["workspace_fingerprint"], da["workspace_fingerprint"])
+
+    def test_repo_root_uniform_cross_cwd_anti_fake_green(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        work = Path(tmp.name).resolve()
+        repo_a = work / "repoA"
+        repo_b = work / "repoB"
+
+        def _init_repo(r: Path, label: str):
+            r.mkdir(parents=True)
+            shutil.copyfile(ROOT / "workflow.lock.yaml", r / "workflow.lock.yaml")
+            (r / "workflow.yaml").write_text("workspace:\n  features_dir: agent-features\n", encoding="utf-8")
+            (r / "app.py").write_text(f"print('{label}')\n", encoding="utf-8")
+            fd = r / "agent-features/feat"
+            fd.mkdir(parents=True)
+            (fd / "spec.md").write_text(
+                f"# {label}\n\n## 1. 目标、边界与验收标准\n\n"
+                f"- **原始痛点**：{label} 痛点\n- **本次必达**：{label} 必达\n- **禁切红线**：{label} 红线\n\n"
+                "### F-01 核心\n\n| AC | 场景与入口 | 可观察结果 |\n| --- | --- | --- |\n"
+                "| AC-01 | 正常输入 | 输出 ok |\n\n"
+                "## 2. 架构取舍、接口契约与单元切分\n\n"
+                "- **全读写入口盘点**：`app.py:main -> 读/写`\n"
+                "- **正交状态象限**：正常/非法象限已核实\n"
+                "**方案、数据流与禁止项**：单一真源\n\n"
+                "| 单元与依赖 | 允许写集 | AC | 验证方式 |\n| --- | --- | --- | --- |\n"
+                "| T1 | `app.py` | AC-01 | `python3 app.py` |\n"
+                "| T2（依赖 T1） | `verification.md` | AC-01 | 独立验收 |\n",
+                encoding="utf-8",
+            )
+            (fd / "task.md").write_text(
+                f"# {label}\n\n> **阶段状态**：`pending_approval`\n> **批准记录**：待确认\n\n"
+                "## 目标、AC 与文档\n见 [spec.md](spec.md) 与 [verification.md](verification.md)。\n\n"
+                "## 任务进度\n- [ ] T1 [AC-01]：实现\n- [ ] T2 [依赖 T1] [AC-01]：验收\n\n"
+                "## 验证摘要与阻塞\n\n| 检查范围 | 状态 | 证据 |\n| --- | --- | --- |\n"
+                "| Feature Map | 不适用（跨仓测试） | 单测 |\n| AC-01 | 未执行 | 待跑 |\n\n- **当前阻塞**：无\n",
+                encoding="utf-8",
+            )
+            subprocess.run(["git", "init", "-q"], cwd=r, check=True)
+            subprocess.run(["git", "config", "user.email", "t@example.com"], cwd=r, check=True)
+            subprocess.run(["git", "config", "user.name", "Test"], cwd=r, check=True)
+            subprocess.run(["git", "add", "."], cwd=r, check=True)
+            subprocess.run(["git", "commit", "-q", "-m", "init"], cwd=r, check=True)
+
+        _init_repo(repo_a, "RepoA")
+        _init_repo(repo_b, "RepoB")
+
+        # 1. Run spec-gate & check-scope from CWD=repoA targeting repoB via --repo-root
+        r_sg_a = _run_cli("--phase", "spec-gate", "--feature-dir", "agent-features/feat", cwd=repo_a)
+        r_sg_b = _run_cli("--phase", "spec-gate", "--repo-root", str(repo_b), "--feature-dir", "agent-features/feat", cwd=repo_a)
+        self.assertEqual(r_sg_a.returncode, 0, r_sg_a.stderr)
+        self.assertEqual(r_sg_b.returncode, 0, r_sg_b.stderr)
+        sha_a = json.loads(r_sg_a.stdout)["scope_sha256"]
+        sha_b = json.loads(r_sg_b.stdout)["scope_sha256"]
+        self.assertNotEqual(sha_a, sha_b)
+
+        # 2. Break repoA completely; repoB commands from CWD=repoA must remain 100% unaffected
+        (repo_a / "agent-features/feat/spec.md").write_text("CORRUPTED REPO A\n", encoding="utf-8")
+        r_cs_b = _run_cli("--check-scope", "--repo-root", str(repo_b), "--feature-dir", "agent-features/feat", cwd=repo_a)
+        self.assertEqual(r_cs_b.returncode, 0, r_cs_b.stderr)
+        self.assertEqual(json.loads(r_cs_b.stdout)["scope_sha256"], sha_b)
+
+        # 3. Approve & verify repoB from CWD=repoA (with --receipt, --check-ownership, --check-archive)
+        app_b_sha = hashlib.sha256((repo_b / "app.py").read_bytes()).hexdigest()
+        (repo_b / "agent-features/feat/verification.md").write_text(
+            "# 验收报告\n\n> **验收结论状态**：`通过`\n\n"
+            "| 编号 | 动作 | 结果 | 观测 |\n| --- | --- | --- | --- |\n"
+            "| AC-01 | `python3 app.py` | 通过 | exit=0，实测 输出 ok |\n"
+            "| 反例 | `python3 -c 'import sys; sys.exit(2)'` | 通过 | exit=2，实测 拒绝 |\n",
+            encoding="utf-8",
+        )
+        (repo_b / "agent-features/feat/task.md").write_text(
+            f"# RepoB\n\n> **阶段状态**：`verified`\n> **批准记录**：已批 <!-- scope-v1={sha_b} -->\n\n"
+            "## 目标、AC 与文档\n见 [spec.md](spec.md) 与 [verification.md](verification.md)。\n\n"
+            "## 任务进度\n- [x] T1 [AC-01]：实现\n- [x] T2 [依赖 T1] [AC-01]：验收\n\n"
+            "## 验证摘要与阻塞\n\n| 检查范围 | 状态 | 证据 |\n| --- | --- | --- |\n"
+            "| Feature Map | 不适用（跨仓测试） | 单测 |\n| AC-01 | 通过 | 见 verification.md |\n\n"
+            "- **当前阻塞**：无\n\n## 交付清单\n\n```json\n"
+            + json.dumps({"files": {"app.py": app_b_sha}, "env": []})
+            + "\n```\n",
+            encoding="utf-8",
+        )
+        r_ver_b = _run_cli("--phase", "verified", "--receipt", "--repo-root", str(repo_b), "--feature-dir", "agent-features/feat", cwd=repo_a)
+        self.assertEqual(r_ver_b.returncode, 0, r_ver_b.stderr)
+        self.assertTrue((repo_b / "agent-features/feat/delivery-receipt.json").is_file())
+        self.assertFalse((repo_a / "agent-features/feat/delivery-receipt.json").exists())
+
+        r_own_b = _run_cli("--check-ownership", "--repo-root", str(repo_b), "--feature-dir", "agent-features/feat", cwd=repo_a)
+        self.assertEqual(r_own_b.returncode, 0, r_own_b.stderr)
+
+        r_arch_b = _run_cli("--check-archive", "--repo-root", str(repo_b), "--feature-dir", "agent-features/feat", cwd=repo_a)
+        self.assertEqual(r_arch_b.returncode, 0, r_arch_b.stderr)
+
+        # 4. Mutate repoB §1 -> immediately caught from CWD=repoA!
+        spec_b = repo_b / "agent-features/feat/spec.md"
+        spec_b.write_text(spec_b.read_text("utf-8").replace("RepoB 必达", "RepoB 被篡改"), encoding="utf-8")
+        r_mut = _run_cli("--check-scope", "--repo-root", str(repo_b), "--feature-dir", "agent-features/feat", cwd=repo_a)
+        self.assertEqual(r_mut.returncode, 2)
+        self.assertEqual(json.loads(r_mut.stderr)["error"], "approval_scope_mismatch")
+
+        # 5. Cross-repo absolute or traversal feature path MUST be rejected (no silent ignore!)
+        for bad_feat in (str(repo_a / "agent-features/feat"), "../repoA/agent-features/feat"):
+            r_out = _run_cli("--check-scope", "--repo-root", str(repo_b), "--feature-dir", bad_feat, cwd=repo_a)
+            self.assertEqual(r_out.returncode, 2)
+            self.assertIn("feature_outside_repo_root", json.loads(r_out.stderr)["error"])
+
+        # 6. Nonexistent or non-directory --repo-root MUST be rejected
+        for bad_rr in (str(work / "does-not-exist"), str(repo_b / "app.py")):
+            r_bad_rr = _run_cli("--check-scope", "--repo-root", bad_rr, "--feature-dir", "agent-features/feat", cwd=repo_a)
+            self.assertEqual(r_bad_rr.returncode, 2)
+            self.assertIn("repo_root_not_found", json.loads(r_bad_rr.stderr)["error"])
 
 
 if __name__ == "__main__":
