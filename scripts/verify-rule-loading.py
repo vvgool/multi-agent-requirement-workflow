@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check Protocol 5 structure, links, tree purity, skill reachability, and context-path budgets (v3.5.0, stdlib only)."""
+"""Check Protocol 5 structure, links, tree purity, skill reachability, and context-path budgets (v3.5.1, stdlib only)."""
 
 import sys
 
@@ -438,7 +438,7 @@ def check(root: Path, baseline: Path = None, *, require_smaller: bool = False) -
     assert framework["schema_version"] == 1
     assert framework["name"] == "multi-agent-requirement-workflow"
     assert isinstance(framework["version"], str) and framework["version"].strip()
-    assert framework["version"] == "3.5.0", f"version_mismatch: framework.yaml -> {framework['version']}"
+    assert framework["version"] == "3.5.1", f"version_mismatch: framework.yaml -> {framework['version']}"
     assert type(framework["protocol_version"]) is int and framework["protocol_version"] == 5
     assert lock["package"]["protocol_version"] == framework["protocol_version"]
 

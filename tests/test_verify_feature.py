@@ -2810,7 +2810,7 @@ class AuditFeatureMapTests(unittest.TestCase):
         app_sha = hashlib.sha256((repo / "app.py").read_bytes()).hexdigest()
         (repo / "workflow.yaml").write_text("schema_version: 1\nworkspace:\n  features_dir: agent-features\n", encoding="utf-8")
         (repo / "workflow.lock.yaml").write_text(
-            "schema_version: 1\npackage:\n  name: multi-agent-requirement-workflow\n  version: 3.5.0\n"
+            "schema_version: 1\npackage:\n  name: multi-agent-requirement-workflow\n  version: 3.5.1\n"
             f"  protocol_version: 5\n  sha256: {'a' * 64}\nsource:\n  kind: manual\n  location: local\n  revision: null\n",
             encoding="utf-8",
         )
@@ -2912,6 +2912,88 @@ class AuditFeatureMapTests(unittest.TestCase):
         r4 = _run_cli("--audit-feature-map", "--repo-root", str(self.repo))
         self.assertEqual(r4.returncode, 2)
         self.assertEqual(json.loads(r4.stderr)["errors"][0]["code"], "orphan_feature_map")
+
+    def test_spec_sec2_missing_matrix_or_na_warning_is_non_blocking_and_precise(self):
+        repo = Path(self.tmp.name).resolve() / "sec2_matrix_warn_repo"
+        (repo / "agent-features/cpx").mkdir(parents=True)
+        (repo / "agent-features/reg").mkdir(parents=True)
+        (repo / "workflow.yaml").write_text(
+            "schema_version: 1\nworkspace:\n  features_dir: agent-features\n", encoding="utf-8"
+        )
+        (repo / "workflow.lock.yaml").write_text(
+            "schema_version: 1\npackage:\n  name: multi-agent-requirement-workflow\n  version: 3.5.1\n"
+            f"  protocol_version: 5\n  sha256: {'b' * 64}\nsource:\n  kind: manual\n  location: local\n  revision: null\n",
+            encoding="utf-8",
+        )
+        cpx_task = (
+            "# 复杂事项\n\n> **阶段状态**：`pending_approval`\n> **批准记录**：待确认\n\n"
+            "## 本次请确认\n- 推荐方案\n\n## 目标、AC 与文档\n见 [spec.md](spec.md)\n\n"
+            "## 任务进度\n- [ ] T1 [AC-01]：实现\n- [ ] T2 [依赖 T1] [AC-01]：验收\n\n"
+            "## 验证摘要与阻塞\n\n| 检查范围 | 状态 | 证据 |\n| --- | --- | --- |\n"
+            "| Feature Map | 不适用（测试） | 单测 |\n| AC-01 | 未执行 | 待测 |\n\n- **当前阻塞**：无\n"
+        )
+        (repo / "agent-features/cpx/task.md").write_text(cpx_task, encoding="utf-8")
+
+        def make_spec(sec2_note: str, sec1_extra: str = "", sec3_extra: str = "") -> str:
+            return (
+                "# Feature\n\n## 1. 目标、边界与验收标准\n\n"
+                "- **原始痛点**：痛点\n- **本次必达**：必达\n- **禁切红线**：红线\n"
+                f"{sec1_extra}\n"
+                "| AC | 场景 | 结果 |\n| --- | --- | --- |\n| AC-01 | 正常 | ok |\n\n"
+                "## 2. 架构取舍、接口契约与单元切分\n\n"
+                f"{sec2_note}\n\n"
+                "| 单元 | 允许写集 | AC | 验证 |\n| --- | --- | --- |\n"
+                "| T1 | `app.py` | AC-01 | 单测 |\n| T2 | `verification.md` | AC-01 | 验收 |\n"
+                f"{sec3_extra}"
+            )
+
+        # 1. Present Chinese / English matrix, read/write, state machine, or N/A markers -> zero warning
+        for note in (
+            "- **全读写入口盘点**：`app.py:run -> 读/写`",
+            "- **正交状态象限**：全部组合已核对",
+            "- 读写入口清单见附录",
+            "- 内部状态机转换表如下",
+            "### 核心设计约束与状态矩阵",
+            "- **凭据选择矩阵**：双入口回退规则如下",
+            "- Orthogonal Matrix covers all branches.",
+            "- Uses an explicit State Machine for retries.",
+            "- Complete Read/Write entry inventory.",
+            "- 非高风险：不适用",
+            "- Matrix: N/A (non-stateful pure helper)",
+            "- State coverage: Not Applicable",
+        ):
+            with self.subTest(sec2_note=note):
+                (repo / "agent-features/cpx/spec.md").write_text(make_spec(note), encoding="utf-8")
+                res = _run_cli("--phase", "spec-gate", "--repo-root", str(repo), "--feature-dir", "agent-features/cpx")
+                self.assertEqual(res.returncode, 0, res.stderr)
+                payload = json.loads(res.stdout)
+                self.assertTrue(payload["ok"])
+                self.assertNotIn("spec_sec2_missing_matrix_or_na", payload.get("warnings", []))
+
+        # 2. Missing marker in §2 (even when present in §1/§3, HTML comment, or path like bin/app) -> non-blocking warning
+        for case_name, spec_txt in (
+            ("plain_missing", make_spec("仅描述模块拆分与接口签名。")),
+            ("only_in_sec1", make_spec("接口签名如下。", sec1_extra="- 注：本段提及正交与全读写与 matrix。\n")),
+            ("only_in_sec3", make_spec("接口签名如下。", sec3_extra="\n## 3. 附录\n\n正交状态象限、全读写、state machine、不适用、N/A。\n")),
+            ("html_comment_only", make_spec("<!-- 全读写 正交 matrix N/A -->\n仅描述接口。")),
+            ("path_substring_bin_app", make_spec("入口路径为 `bin/app` 与 `json/api`，无状态表格说明。")),
+        ):
+            with self.subTest(case=case_name):
+                (repo / "agent-features/cpx/spec.md").write_text(spec_txt, encoding="utf-8")
+                res = _run_cli("--phase", "spec-gate", "--repo-root", str(repo), "--feature-dir", "agent-features/cpx")
+                self.assertEqual(res.returncode, 0, res.stderr)
+                payload = json.loads(res.stdout)
+                self.assertTrue(payload["ok"])
+                self.assertIn("spec_sec2_missing_matrix_or_na", payload.get("warnings", []))
+
+        # 3. complex_mode=False (regular task without spec.md) must NOT trigger warning
+        (repo / "agent-features/reg/task.md").write_text(_valid_regular_task(), encoding="utf-8")
+        r_reg = _run_cli("--phase", "spec-gate", "--repo-root", str(repo), "--feature-dir", "agent-features/reg")
+        self.assertEqual(r_reg.returncode, 0, r_reg.stderr)
+        p_reg = json.loads(r_reg.stdout)
+        self.assertTrue(p_reg["ok"])
+        self.assertFalse(p_reg["complex"])
+        self.assertNotIn("spec_sec2_missing_matrix_or_na", p_reg.get("warnings", []))
 
 
 if __name__ == "__main__":

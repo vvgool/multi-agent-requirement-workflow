@@ -5,7 +5,7 @@ description: Turn recurring defect classes (seen twice or more across reviews, b
 
 # 重复缺陷机械化加固（Defect Hardening）
 
-用于同类缺陷在代码评审、缺陷修复或人工纠偏中**重复出现 ≥ 2 次**，或复杂事项触发 `R3` 升级收口后，将“下次注意”转化为仓库自身的机械化防线。命中[高风险变更](../../workflow/routing.md#路径选择)或跨模块契约改造时，按[执行约定](../../workflow/execution-contract.md#人工确认)走 `Spec Gate`。
+用于同类缺陷在代码评审、缺陷修复或人工纠偏中**重复出现 ≥ 2 次**，或复杂事项触发 `R2+` 返修/自适应重审收口后，将“下次注意”转化为仓库自身的机械化防线。命中[高风险变更](../../workflow/routing.md#路径选择)或跨模块契约改造时，按[执行约定](../../workflow/execution-contract.md#人工确认)走 `Spec Gate`。
 
 ## 设计前提
 

@@ -853,7 +853,7 @@ class InstallHelperProtocol5Tests(unittest.TestCase):
         self.assertEqual(tampered.read_bytes(), orig_bytes)
 
     def test_macos_tmp_symlink_ancestor_and_explicit_symlink_root_rejection(self):
-        pkg = self._make_protocol5_package(self.scratch / "tmp_sym_pkg", version="3.5.0")
+        pkg = self._make_protocol5_package(self.scratch / "tmp_sym_pkg", version="3.5.1")
         rev = self._init_git(pkg)
         consumer = self.scratch / "tmp_sym_consumer"
         consumer.mkdir()
@@ -920,7 +920,7 @@ class InstallHelperProtocol5Tests(unittest.TestCase):
         self.assertIn("symlink_rejected", r_sym_src.stderr)
 
     def test_opencode_jsonc_conflict_and_disable_check_zero_write(self):
-        pkg = self._make_protocol5_package(self.scratch / "oc_pkg", version="3.5.0")
+        pkg = self._make_protocol5_package(self.scratch / "oc_pkg", version="3.5.1")
         rev = self._init_git(pkg)
 
         # 1. Valid JSONC with line/block comments, trailing commas, and // or /* inside strings must pass and stay untouched.

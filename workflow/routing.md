@@ -24,4 +24,4 @@
 
 - **探索后分流**　调查或 `Spike` 收敛后按实际风险选路，不因探索升级；命中高风险触发器才补 `spec.md` 与四项审查，沿用同次 `Spec Gate` 不重问已决项。
 - **Bug 转契约变更**与**同事项续改**：按[Delta 差量规范](documents.md#delta-差量续改与归档)就地只呈批受影响差量。
-- **交付后演进与防漂移（按需）**：同类缺陷重复出现 ≥ 2 次或触发 `R3` 升级收口后，按[重复缺陷加固](../skills/defect-hardening/SKILL.md)将规则下沉为架构/类型/Lint/CI 守卫并证伪必红；多波次演进后按[验证地图巡检](../skills/verification-maintenance/SKILL.md)治理 Feature Map 漂移。
+- **交付后演进与防漂移（按需）**：同类缺陷重复出现 ≥ 2 次或触发 `R2+` 返修/自适应重审收口后，按[重复缺陷加固](../skills/defect-hardening/SKILL.md)将规则下沉为架构/类型/Lint/CI 守卫并证伪必红；多波次演进后按[验证地图巡检](../skills/verification-maintenance/SKILL.md)治理 Feature Map 漂移。

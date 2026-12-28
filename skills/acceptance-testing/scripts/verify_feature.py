@@ -164,7 +164,16 @@ def _slns(rl, cl, m):
  return rl[st : cl.count("\n", 0, m.end() + nx.start()) if nx else len(rl)]
 
 ANCHOR_OUT_RE = re.compile(r"^[ \t]*(?:>[ \t]*)*(?:(?:[-*+]|\d+[.)])[ \t]+|#{1,6}[ \t]+|\|[ \t]*)?[*`]*(?:目标锚点|Goal[ \t]+Anchor|原始痛点|本次必达|禁切红线)[*`]*(?:[（(][^）)\n]*[）)])?[ \t]*(?:[:：|]|$)", re.M | re.I)
+SEC2_MATRIX_RE = re.compile(r"全读写|读写入口|正交|状态象限|状态机|矩阵|不适用|(?<![A-Za-z0-9])(?:matrix|state[ \t_-]+machine|read/write|n/a|not[ \t]+applicable)(?![A-Za-z0-9])", re.I)
 OS_JUNK = {".DS_Store", "Thumbs.db"}
+
+def _sec2_missing_matrix_warning(raw_sp):
+ cl = strip_code_and_comments(_lf_norm(raw_sp))
+ if (m := re.search(r"^ {0,3}##[ \t]+2\..*$", cl, re.M)) is None:
+  return None
+ tl = cl[m.end() :]
+ s2 = tl[: nx.start()] if (nx := re.search(r"^ {0,3}#{1,2}[ \t]+", tl, re.M)) else tl
+ return None if SEC2_MATRIX_RE.search(s2) else "spec_sec2_missing_matrix_or_na"
 
 def _outside_sec1_issues(raw_sp):
  cl = strip_code_and_comments(_lf_norm(raw_sp))
@@ -1113,6 +1122,8 @@ def verify_feature_dir(fd, phase="verified", *, archive=False, receipt=False, sc
   if cpx and (phase == "spec-gate" or (phase == "verified" and v34)):
    for issue in _outside_sec1_issues(raw_sp):
     raise GateViolation(issue)
+  if phase == "spec-gate" and cpx and sp.is_file() and (w := _sec2_missing_matrix_warning(raw_sp)):
+   res.setdefault("warnings", []).append(w)
   if phase == "spec-gate" and state == "pending_req_approval" and not has_u:
    res["scope_sha256"] = None
   else:
