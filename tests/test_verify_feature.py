@@ -2996,5 +2996,511 @@ class AuditFeatureMapTests(unittest.TestCase):
         self.assertNotIn("spec_sec2_missing_matrix_or_na", p_reg.get("warnings", []))
 
 
+class V400ConvergenceGateTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.repo = Path(self.tmp.name).resolve() / "repo"
+        self.repo.mkdir()
+        (self.repo / "workflow.yaml").write_text(
+            "schema_version: 1\nworkspace:\n  features_dir: agent-features\ndocuments:\n  provider: local\n",
+            encoding="utf-8",
+        )
+        shutil.copyfile(ROOT / "workflow.lock.yaml", self.repo / "workflow.lock.yaml")
+        (self.repo / "src").mkdir()
+        (self.repo / "src/a.ts").write_text("export const a = 1;\n", encoding="utf-8")
+        (self.repo / "src/b.ts").write_text("export const b = 2;\n", encoding="utf-8")
+
+    def _init_git(self):
+        subprocess.run(["git", "init", "-q", "-b", "main"], cwd=self.repo, check=True)
+        subprocess.run(["git", "config", "user.email", "t@example.com"], cwd=self.repo, check=True)
+        subprocess.run(["git", "config", "user.name", "Test"], cwd=self.repo, check=True)
+        subprocess.run(["git", "add", "."], cwd=self.repo, check=True)
+        subprocess.run(["git", "commit", "-q", "-m", "init"], cwd=self.repo, check=True)
+        return subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=self.repo, text=True).strip()
+
+    def test_top25_gate_violations_emit_actionable_hints_preserving_exit_codes(self):
+        mod = _load_verify_module()
+        self.assertGreaterEqual(len(mod.ERROR_HINTS), 25)
+        expected_codes = [
+            "missing_task_md",
+            "missing_spec_md",
+            "missing_verification_md",
+            "unresolved_template_placeholder",
+            "task_lines_exceeded",
+            "invalid_stage_state",
+            "invalid_approval_record:missing_pending",
+            "invalid_approval_record:contains_pending",
+            "confirmation_section_remaining",
+            "missing_approval_scope_digest",
+            "approval_scope_mismatch",
+            "missing_delta_approval_record",
+            "unauthorized_delta_ac_change",
+            "no_task_checkboxes",
+            "unchecked_tasks_remaining",
+            "task_spec_unit_mismatch",
+            "unassigned_implementation_ac",
+            "missing_feature_map_declaration",
+            "unverified_ac",
+            "missing_counterexample",
+            "invalid_ac_evidence",
+            "ac_result_mismatch",
+            "verification_not_passed",
+            "invalid_table_status",
+            "empty_checklist_files",
+            "unauthorized_write_detected",
+            "invalid_allow_pattern",
+        ]
+        for code in expected_codes:
+            hint = mod._error_hint(code)
+            self.assertTrue(isinstance(hint, str) and len(hint) >= 8, f"missing hint for {code}")
+
+        # End-to-end CLI verification: exit=2, exact error code preserved, actionable hint attached.
+        empty_fdir = self.repo / "agent-features/no-task"
+        empty_fdir.mkdir(parents=True)
+        r = _run_cli("--feature-dir", str(empty_fdir), "--phase", "spec-gate")
+        self.assertEqual(r.returncode, 2)
+        err_json = json.loads(r.stderr)
+        self.assertEqual(err_json["error"], "missing_task_md")
+        self.assertIn("task.md", err_json["hint"])
+
+        (empty_fdir / "task.md").write_text(_valid_regular_task(approval="已批准"), encoding="utf-8")
+        r2 = _run_cli("--feature-dir", str(empty_fdir), "--phase", "spec-gate")
+        self.assertEqual(r2.returncode, 2)
+        j2 = json.loads(r2.stderr)
+        self.assertEqual(j2["error"], "invalid_approval_record:missing_pending")
+        self.assertIn("待确认", j2["hint"])
+
+    def test_single_track_external_verdict_block_and_historical_compat(self):
+        fdir = self.repo / "agent-features/ext-verdict"
+        fdir.mkdir(parents=True)
+        spec_txt = (
+            "# 单轨外部终审测试\n\n## 1. 目标、边界与验收标准\n\n"
+            "- **原始痛点**：双写低效\n- **本次必达**：原生识别外部裁定\n- **禁切红线**：零破坏历史档案\n\n"
+            "| AC | 场景 | 可观察结果 |\n| --- | --- | --- |\n"
+            "| AC-01 | 正常执行 | 输出 ok |\n\n"
+            "## 2. 架构取舍、接口契约与单元切分\n\n"
+            "- **全读写入口盘点**：不适用\n- **正交状态象限**：不适用\n\n"
+            "| 单元 | 允许写集 | AC | 验证 |\n| --- | --- | --- |\n"
+            "| T1 | `src/a.ts` | AC-01 | 单测 |\n"
+            "| T2 | `verification.md` | AC-01 | 独立终审 |\n"
+        )
+        (fdir / "spec.md").write_text(spec_txt, encoding="utf-8")
+        (fdir / "task.md").write_text(
+            "# 单轨外部终审测试\n\n> **阶段状态**：`pending_approval`\n> **批准记录**：待确认\n\n"
+            "## 本次请确认\n- 推荐\n\n## 目标、AC 与文档\n见 [spec.md](spec.md) 与 [verification.md](verification.md)\n\n"
+            "## 任务进度\n- [ ] T1 [AC-01]：实现\n- [ ] T2 [依赖 T1] [AC-01]：验收\n\n"
+            "## 验证摘要与阻塞\n\n| 检查范围 | 状态 | 证据 |\n| --- | --- | --- |\n"
+            "| Feature Map | 不适用（测试） | 无 |\n| AC-01 | 未执行 | 待测 |\n\n- **当前阻塞**：无\n",
+            encoding="utf-8",
+        )
+        sg = _run_cli("--feature-dir", str(fdir), "--phase", "spec-gate")
+        self.assertEqual(sg.returncode, 0, sg.stderr)
+        scope_sha = json.loads(sg.stdout)["scope_sha256"]
+
+        a_sha = hashlib.sha256((self.repo / "src/a.ts").read_bytes()).hexdigest()
+        (fdir / "task.md").write_text(
+            f"# 单轨外部终审测试\n\n> **阶段状态**：`verified`\n> **批准记录**：已批 <!-- scope-v1={scope_sha} -->\n\n"
+            "## 目标、AC 与文档\n见 [spec.md](spec.md) 与 [verification.md](verification.md)\n\n"
+            "## 任务进度\n- [x] T1 [AC-01]：实现\n- [x] T2 [依赖 T1] [AC-01]：验收\n\n"
+            "## 验证摘要与阻塞\n\n| 检查范围 | 状态 | 证据 |\n| --- | --- | --- |\n"
+            "| Feature Map | 不适用（测试） | 无 |\n| AC-01 | 通过 | 见 verification.md |\n\n"
+            "- **当前阻塞**：无\n\n## 交付清单\n\n```json\n"
+            + json.dumps({"files": {"src/a.ts": a_sha}, "env": []})
+            + "\n```\n",
+            encoding="utf-8",
+        )
+
+        # Single-track external verdict WITHOUT `> **验收结论状态**：` AND WITHOUT code fences!
+        single_track_verif = (
+            "# 独立外部终审裁定\n\n"
+            "裁定编号：EXT-20261229-R1-001\n"
+            "本地合入裁定（GO/NO-GO）：GO\n"
+            "真实环境上线裁定（GO/NO-GO）：NO-GO\n"
+            "未闭环缺陷（P0/P1/P2/文档提示）：无\n"
+            "上线前置限制清单：待生产环境真实配置验收\n\n"
+            "## 本轮实测明细\n\n"
+            "| 本轮实测 / AC | 实际命令与观测 | 状态 |\n"
+            "| --- | --- | --- |\n"
+            "| AC-01 | `python3 -c 'print(\"ok\")'`，exit=0，实测：ok | 通过 |\n"
+            "| 反例：非法输入 | `python3 -c 'import sys; print(\"bad\"); sys.exit(2)'`，exit=2，实测：bad | 通过 |\n\n"
+            "## 补充说明表（非状态自由散文不应误判）\n\n"
+            "| 场景 | 说明 | 结论 |\n"
+            "| --- | --- | --- |\n"
+            "| 降级路径 | 保留旧逻辑 | 允许降级 |\n"
+        )
+        (fdir / "verification.md").write_text(single_track_verif, encoding="utf-8")
+        r_ok = _run_cli("--feature-dir", str(fdir), "--phase", "verified", "--receipt")
+        self.assertEqual(r_ok.returncode, 0, r_ok.stderr)
+        out = json.loads(r_ok.stdout)
+        self.assertEqual(out["external_verdict_id"], "EXT-20261229-R1-001")
+        self.assertEqual(out["external_verdict_local"], "GO")
+
+        # Inline prose with both local GO and prod NO-GO separated by Chinese comma must parse local=GO!
+        inline_prose_verif = (
+            "# 独立终审\n\n"
+            "> 经独立终审（裁定编号 `INLINE-20261229-R1`：本地合入裁定 **GO**、真实环境上线裁定 **NO-GO**，未闭环缺陷 `无`）。\n\n"
+            "| 实测项 / AC | 命令与观测 | 状态 |\n| --- | --- | --- |\n"
+            "| AC-01 | `python3 -c 'print(\"ok\")'`，exit=0，实测：ok | 通过 |\n"
+            "| 反例：非法输入 | `python3 -c 'import sys; sys.exit(2)'`，exit=2，实测：bad | 通过 |\n"
+        )
+        (fdir / "verification.md").write_text(inline_prose_verif, encoding="utf-8")
+        r_inline = _run_cli("--feature-dir", str(fdir), "--phase", "verified")
+        self.assertEqual(r_inline.returncode, 0, r_inline.stderr)
+        out_inline = json.loads(r_inline.stdout)
+        self.assertEqual(out_inline["external_verdict_id"], "INLINE-20261229-R1")
+        self.assertEqual(out_inline["external_verdict_local"], "GO")
+
+        # Negative: NO-GO local verdict MUST be blocked even if table rows say 通过
+        (fdir / "verification.md").write_text(
+            single_track_verif.replace("本地合入裁定（GO/NO-GO）：GO", "本地合入裁定（GO/NO-GO）：NO-GO"),
+            encoding="utf-8",
+        )
+        r_nogo = _run_cli("--feature-dir", str(fdir), "--phase", "verified")
+        self.assertEqual(r_nogo.returncode, 2)
+        self.assertEqual(json.loads(r_nogo.stderr)["error"], "verification_not_passed:NO-GO")
+
+        # Negative: open P0/P1 defects (RT-P1-1: numbered P1-01, P0: text, prose P1) MUST be blocked!
+        for bad_open in (
+            "1 P1",
+            "P1-01 越权漏洞",
+            "P0: 权限绕过",
+            "存在 P1 缺陷",
+            "0 P0 / 1 P1 / 0 P2",
+            "无（仅残留 P1-01）",
+        ):
+            with self.subTest(bad_open=bad_open):
+                (fdir / "verification.md").write_text(
+                    single_track_verif.replace("未闭环缺陷（P0/P1/P2/文档提示）：无", f"未闭环缺陷（P0/P1/P2/文档提示）：{bad_open}"),
+                    encoding="utf-8",
+                )
+                r_open = _run_cli("--feature-dir", str(fdir), "--phase", "verified")
+                self.assertEqual(r_open.returncode, 2, r_open.stdout)
+                self.assertEqual(json.loads(r_open.stderr)["error"], "verification_not_passed:open_defects")
+
+        # Positive: explicit zero-count open_defects phrases MUST pass (0 false positives)!
+        for zero_open in (
+            "无（0 P0 / 0 P1 / 0 P2 / 0 文档提示）",
+            "0 P0 / 0 P1",
+            "P0: 0, P1: 0",
+            "无 P0 / 零 P1",
+            "P0/P1 均为 0",
+        ):
+            with self.subTest(zero_open=zero_open):
+                (fdir / "verification.md").write_text(
+                    single_track_verif.replace("未闭环缺陷（P0/P1/P2/文档提示）：无", f"未闭环缺陷（P0/P1/P2/文档提示）：{zero_open}"),
+                    encoding="utf-8",
+                )
+                r_zero = _run_cli("--feature-dir", str(fdir), "--phase", "verified")
+                self.assertEqual(r_zero.returncode, 0, r_zero.stderr)
+
+        # RT-P1-1 multi-verdict contradiction: top stale GO + later NO-GO or later 1 P0 MUST be blocked!
+        (fdir / "verification.md").write_text(
+            single_track_verif + "\n## R2 复审追加裁定\n本地合入裁定（GO/NO-GO）：NO-GO\n",
+            encoding="utf-8",
+        )
+        r_contra_nogo = _run_cli("--feature-dir", str(fdir), "--phase", "verified")
+        self.assertEqual(r_contra_nogo.returncode, 2, r_contra_nogo.stdout)
+        self.assertEqual(json.loads(r_contra_nogo.stderr)["error"], "verification_not_passed:NO-GO")
+
+        (fdir / "verification.md").write_text(
+            single_track_verif + "\n## R2 复审追加裁定\n未闭环缺陷：1 P0\n",
+            encoding="utf-8",
+        )
+        r_contra_open = _run_cli("--feature-dir", str(fdir), "--phase", "verified")
+        self.assertEqual(r_contra_open.returncode, 2, r_contra_open.stdout)
+        self.assertEqual(json.loads(r_contra_open.stderr)["error"], "verification_not_passed:open_defects")
+
+        # RT-P2-2: invalid_table_status MUST return rc=2 AND non-empty actionable hint!
+        (fdir / "verification.md").write_text(
+            single_track_verif.replace("| 通过 |", "| 勉强通过 |", 1),
+            encoding="utf-8",
+        )
+        r_bad_st = _run_cli("--feature-dir", str(fdir), "--phase", "verified")
+        self.assertEqual(r_bad_st.returncode, 2, r_bad_st.stdout)
+        j_bad_st = json.loads(r_bad_st.stderr)
+        self.assertEqual(j_bad_st["error"], "invalid_table_status:勉强通过")
+        self.assertIn("五态枚举", j_bad_st["hint"])
+
+    def test_task_template_env_empty_array_and_receipt_schema_v3_with_head_tilde_1_warning(self):
+        tpl_text = (ROOT / "templates/task.md").read_text(encoding="utf-8")
+        self.assertIn('"env": []', tpl_text)
+
+        base_sha = self._init_git()
+        subprocess.run(["git", "checkout", "-q", "-b", "feat/multi-commit"], cwd=self.repo, check=True)
+        fdir = self.repo / "agent-features/schema-v3"
+        fdir.mkdir(parents=True)
+        task = fdir / "task.md"
+        task.write_text(_valid_regular_task(tasks="- [ ] T1：实现"), encoding="utf-8")
+        scope_sha = json.loads(_run_cli("--feature-dir", str(fdir), "--phase", "spec-gate").stdout)["scope_sha256"]
+
+        # Commit 1: feature doc + src/a.ts
+        (self.repo / "src/a.ts").write_text("export const a = 10;\n", encoding="utf-8")
+        subprocess.run(["git", "add", "."], cwd=self.repo, check=True)
+        subprocess.run(["git", "commit", "-q", "-m", "commit 1"], cwd=self.repo, check=True)
+
+        # Commit 2: src/b.ts + verified task.md with env: []
+        (self.repo / "src/b.ts").write_text("export const b = 20;\n", encoding="utf-8")
+        verified_task = (
+            _valid_regular_task(
+                state="verified",
+                approval=f"已批 <!-- scope-v1={scope_sha} -->",
+                include_confirm_section=False,
+                tasks="- [x] T1：实现",
+                table_rows="| AC-01 | 通过 | `python3 -c 'print(0)'`，exit=0，实测：0 |\n| 反例 | 通过 | `python3 -c 'import sys; sys.exit(2)'`，exit=2，实测：err |",
+            )
+            + '\n## 交付清单\n\n```json\n{"files": {}, "env": []}\n```\n'
+        )
+        task.write_text(verified_task, encoding="utf-8")
+        subprocess.run(["git", "add", "."], cwd=self.repo, check=True)
+        subprocess.run(["git", "commit", "-q", "-m", "commit 2"], cwd=self.repo, check=True)
+        head_sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=self.repo, text=True).strip()
+
+        # Passing --since-rev HEAD~1 on multi-commit branch MUST succeed AND emit since_rev_may_be_truncated!
+        r_trunc = _run_cli("--feature-dir", str(fdir), "--phase", "verified", "--receipt", "--since-rev", "HEAD~1")
+        self.assertEqual(r_trunc.returncode, 0, r_trunc.stderr)
+        out_trunc = json.loads(r_trunc.stdout)
+        self.assertIn("since_rev_may_be_truncated", out_trunc.get("warnings", []))
+
+        # Passing full pre-start base_sha emits NO truncation warning and writes Schema v3 receipt
+        r_full = _run_cli("--feature-dir", str(fdir), "--phase", "verified", "--receipt", "--since-rev", base_sha)
+        self.assertEqual(r_full.returncode, 0, r_full.stderr)
+        out_full = json.loads(r_full.stdout)
+        self.assertNotIn("since_rev_may_be_truncated", out_full.get("warnings", []))
+
+        rec = json.loads((fdir / "delivery-receipt.json").read_text(encoding="utf-8"))
+        self.assertEqual(rec["schema_version"], 3)
+        self.assertEqual(rec["head_commit"], head_sha)
+        self.assertEqual(rec["since_rev"], base_sha)
+        self.assertEqual(rec["dirty_tracked_files"], [])
+
+        # Dirty tracked file is accurately recorded in dirty_tracked_files
+        (self.repo / "src/a.ts").write_text("export const a = 11;\n", encoding="utf-8")
+        r_dirty = _run_cli("--feature-dir", str(fdir), "--phase", "verified", "--receipt", "--since-rev", base_sha)
+        self.assertEqual(r_dirty.returncode, 0, r_dirty.stderr)
+        rec_dirty = json.loads((fdir / "delivery-receipt.json").read_text(encoding="utf-8"))
+        self.assertEqual(rec_dirty["dirty_tracked_files"], ["src/a.ts"])
+
+    def test_spec_gate_oversized_writeset_warning_non_blocking(self):
+        fdir = self.repo / "agent-features/big-ws"
+        fdir.mkdir(parents=True)
+        (fdir / "task.md").write_text(
+            "# 写集预警测试\n\n> **阶段状态**：`pending_approval`\n> **批准记录**：待确认\n\n"
+            "## 本次请确认\n- 推荐\n\n## 目标、AC 与文档\n见 [spec.md](spec.md)\n\n"
+            "## 任务进度\n- [ ] T1 [AC-01]：实现\n- [ ] T2 [依赖 T1] [AC-01]：验收\n\n"
+            "## 验证摘要与阻塞\n\n| 检查范围 | 状态 | 证据 |\n| --- | --- | --- |\n"
+            "| Feature Map | 不适用（测试） | 无 |\n| AC-01 | 未执行 | 待测 |\n\n- **当前阻塞**：无\n",
+            encoding="utf-8",
+        )
+
+        def _make_ws_spec(count: int) -> str:
+            paths = "、".join(f"`src/m{i:02d}.ts`" for i in range(count))
+            return (
+                "# 写集预警测试\n\n## 1. 目标、边界与验收标准\n\n"
+                "- **原始痛点**：a\n- **本次必达**：b\n- **禁切红线**：c\n\n"
+                "| AC | 场景 | 结果 |\n| --- | --- | --- |\n| AC-01 | 正常 | ok |\n\n"
+                "## 2. 架构取舍、接口契约与单元切分\n\n"
+                "- **全读写入口盘点**：不适用\n- **正交状态象限**：不适用\n\n"
+                "| 单元 | 允许写集 | AC | 验证 |\n| --- | --- | --- | --- |\n"
+                f"| T1 | {paths} | AC-01 | 单测 |\n"
+                "| T2 | `verification.md` | AC-01 | 验收 |\n"
+            )
+
+        (fdir / "spec.md").write_text(_make_ws_spec(25), encoding="utf-8")
+        r25 = _run_cli("--feature-dir", str(fdir), "--phase", "spec-gate")
+        self.assertEqual(r25.returncode, 0, r25.stderr)
+        self.assertNotIn("oversized_writeset_split_recommended", json.loads(r25.stdout).get("warnings", []))
+
+        (fdir / "spec.md").write_text(_make_ws_spec(26), encoding="utf-8")
+        r26 = _run_cli("--feature-dir", str(fdir), "--phase", "spec-gate")
+        self.assertEqual(r26.returncode, 0, r26.stderr)
+        out26 = json.loads(r26.stdout)
+        self.assertTrue(out26["ok"])
+        self.assertIn("oversized_writeset_split_recommended", out26.get("warnings", []))
+
+    def test_check_writes_allow_brace_expansion_and_invalid_alias_rejection(self):
+        self._init_git()
+        (self.repo / "src/core").mkdir(parents=True)
+        (self.repo / "src/util").mkdir(parents=True)
+        (self.repo / "src/a.ts").write_text("export const a = 2;\n", encoding="utf-8")
+        (self.repo / "src/b.ts").write_text("export const b = 3;\n", encoding="utf-8")
+        (self.repo / "src/core/x.py").write_text("x = 1\n", encoding="utf-8")
+        (self.repo / "src/util/z.py").write_text("z = 1\n", encoding="utf-8")
+
+        # Brace expansion + nested braces pass!
+        r_ok = _run_cli(
+            "--check-writes",
+            "--repo-root", str(self.repo),
+            "--allow", "src/{a,b}.ts", "src/{core/{x,y},util/z}.py",
+        )
+        self.assertEqual(r_ok.returncode, 0, r_ok.stderr)
+
+        # Missing file outside brace expansion fails unauthorized_write_detected
+        r_deny = _run_cli(
+            "--check-writes",
+            "--repo-root", str(self.repo),
+            "--allow", "src/{a,c}.ts", "src/{core/x,util/z}.py",
+        )
+        self.assertEqual(r_deny.returncode, 2)
+        self.assertEqual(json.loads(r_deny.stderr)["violations"], ["src/b.ts"])
+
+        # Malformed braces, pure-wildcard whole-repo aliases & post-expansion drive letters MUST hard-fail!
+        for bad in (
+            "src/{a,b", "src/a,b}", "src/{}", "src/{a,}", "src/{only}",
+            "*", "**", "**/**", "*/*", "?/?", "**/*/*", "{**/**,src/a.py}", "{*/*,src/a.ts}",
+            ".", "/", "~", "~/a", "../x.py", "/etc/passwd", "$HOME/a.py", "C:/etc/hosts", "{C:/etc,a}",
+        ):
+            with self.subTest(bad_allow=bad):
+                r_bad = _run_cli("--check-writes", "--repo-root", str(self.repo), "--allow", bad)
+                self.assertEqual(r_bad.returncode, 2, r_bad.stdout)
+                j_bad = json.loads(r_bad.stderr)
+                self.assertTrue(j_bad["error"].startswith("invalid_allow_pattern"), j_bad)
+                self.assertIn("hint", j_bad)
+
+        # RT-P1-2 positive: legitimate directory/extension globs MUST still be allowed!
+        (self.repo / "docs").mkdir()
+        (self.repo / "docs/guide.md").write_text("# Guide\n", encoding="utf-8")
+        (self.repo / "src/sub").mkdir()
+        (self.repo / "src/sub/index.ts").write_text("export {};\n", encoding="utf-8")
+        (self.repo / "NOTE.md").write_text("# Note\n", encoding="utf-8")
+        r_legit_globs = _run_cli(
+            "--check-writes",
+            "--repo-root", str(self.repo),
+            "--allow", "src/**", "*.md", "docs/**/*.md", "src/*/index.ts",
+        )
+        self.assertEqual(r_legit_globs.returncode, 0, r_legit_globs.stderr)
+
+    def test_audit_feature_map_detects_stale_rule_pointers_with_zero_false_positives(self):
+        (self.repo / "verification/features").mkdir(parents=True)
+        (self.repo / "verification/features/README.md").write_text(
+            "# Feature Map\n\n## Doctor\n\n- [App](app.md)\n", encoding="utf-8"
+        )
+        (self.repo / "verification/features/app.md").write_text("# App\n\nRun `src/a.ts`.\n", encoding="utf-8")
+        # Valid AGENTS.md with managed block placeholders + valid link + abbreviated non-top-level path -> 0 warnings!
+        (self.repo / "AGENTS.md").write_text(
+            "<!-- requirement-workflow:begin -->\n"
+            "模板 `.agents/requirement-workflow-cache/<lock.sha256>/skills/project-verification/SKILL.md`\n"
+            "<!-- requirement-workflow:end -->\n\n"
+            "参见 [Feature Map](verification/features/README.md) 与缩略路径 `sub/helper.ts`。\n",
+            encoding="utf-8",
+        )
+        r_clean = _run_cli("--audit-feature-map", "--repo-root", str(self.repo))
+        self.assertEqual(r_clean.returncode, 0, r_clean.stderr)
+        self.assertEqual(json.loads(r_clean.stdout)["warnings"], [])
+
+        # Broken local pointer & stale top-level backtick path outside managed block -> non-blocking stale_rule_pointer!
+        (self.repo / "AGENTS.md").write_text(
+            "<!-- requirement-workflow:begin -->\n"
+            "受管区\n"
+            "<!-- requirement-workflow:end -->\n\n"
+            "失效链接 [旧文档](docs/deleted.md) 与失效路径 `src/gone.ts`。\n",
+            encoding="utf-8",
+        )
+        r_stale = _run_cli("--audit-feature-map", "--repo-root", str(self.repo))
+        self.assertEqual(r_stale.returncode, 0, r_stale.stderr)
+        warns = json.loads(r_stale.stdout)["warnings"]
+        stale_targets = {(w["code"], w.get("target") or w.get("path")) for w in warns}
+        self.assertIn(("stale_rule_pointer", "docs/deleted.md"), stale_targets)
+        self.assertIn(("stale_rule_pointer", "src/gone.ts"), stale_targets)
+
+    def test_cross_doc_goal_anchor_copy_blocked_and_premature_empty_verification_warned(self):
+        fdir = self.repo / "agent-features/anchor-and-skeleton"
+        fdir.mkdir(parents=True)
+        spec_txt = (
+            "# 跨档锚点与空骨架测试\n\n## 1. 目标、边界与验收标准\n\n"
+            "- **原始痛点**：锚点被复制漂移\n- **本次必达**：仅留 §1 唯一真源\n- **禁切红线**：不破坏历史档案\n\n"
+            "| AC | 场景 | 结果 |\n| --- | --- | --- |\n| AC-01 | 正常 | ok |\n\n"
+            "## 2. 架构取舍、接口契约与单元切分\n\n"
+            "- **全读写入口盘点**：不适用\n- **正交状态象限**：不适用\n\n"
+            "| 单元 | 允许写集 | AC | 验证 |\n| --- | --- | --- |\n"
+            "| T1 | `src/a.ts` | AC-01 | 单测 |\n| T2 | `verification.md` | AC-01 | 验收 |\n"
+        )
+        base_task_sg = (
+            "# 跨档锚点与空骨架测试\n\n> **阶段状态**：`pending_approval`\n> **批准记录**：待确认\n\n"
+            "## 本次请确认\n- 推荐\n\n## 目标、AC 与文档\n见 [spec.md](spec.md)\n\n"
+            "## 任务进度\n- [ ] T1 [AC-01]：实现\n- [ ] T2 [依赖 T1] [AC-01]：验收\n\n"
+            "## 验证摘要与阻塞\n\n| 检查范围 | 状态 | 证据 |\n| --- | --- | --- |\n"
+            "| Feature Map | 不适用（测试） | 无 |\n| AC-01 | 未执行 | 待测 |\n\n- **当前阻塞**：无\n"
+        )
+        (fdir / "spec.md").write_text(spec_txt, encoding="utf-8")
+        (fdir / "task.md").write_text(base_task_sg, encoding="utf-8")
+
+        # 1. Clean spec-gate (no verification.md) -> exit=0, no premature skeleton warning
+        r_clean = _run_cli("--feature-dir", str(fdir), "--phase", "spec-gate")
+        self.assertEqual(r_clean.returncode, 0, r_clean.stderr)
+        clean_out = json.loads(r_clean.stdout)
+        self.assertNotIn("premature_empty_verification_skeleton", clean_out.get("warnings", []))
+        scope_sha = clean_out["scope_sha256"]
+
+        # 2. Copying Goal Anchor into task.md MUST fail goal_anchor_outside_section1 (rc=2 + hint)
+        for bad_anchor_line in (
+            "\n- **原始痛点**：私自复制到 task.md\n",
+            "\n## 1. 目标锚点\n仅复制标题不带关键字\n",
+        ):
+            (fdir / "task.md").write_text(base_task_sg + bad_anchor_line, encoding="utf-8")
+            r_task_copy = _run_cli("--feature-dir", str(fdir), "--phase", "spec-gate")
+            self.assertEqual(r_task_copy.returncode, 2, f"line={bad_anchor_line!r} out={r_task_copy.stdout}")
+            j_tc = json.loads(r_task_copy.stderr)
+            self.assertEqual(j_tc["error"], "goal_anchor_outside_section1")
+            self.assertIn("task.md", j_tc["hint"])
+        (fdir / "task.md").write_text(base_task_sg, encoding="utf-8")
+
+        # 3. Premature empty verification.md skeleton on first spec-gate -> non-blocking warning (rc=0)
+        empty_verif = (
+            "# 验收报告\n\n> **验收结论状态**：`未完成`\n\n"
+            "| 验收项 | 命令 | 状态 | 证据 |\n| --- | --- | --- | --- |\n"
+            "| AC-01 | 待跑 | 未执行 | 待测 |\n"
+        )
+        (fdir / "verification.md").write_text(empty_verif, encoding="utf-8")
+        r_skel = _run_cli("--feature-dir", str(fdir), "--phase", "spec-gate")
+        self.assertEqual(r_skel.returncode, 0, r_skel.stderr)
+        self.assertIn("premature_empty_verification_skeleton", json.loads(r_skel.stdout).get("warnings", []))
+
+        # 4. Delta spec-gate WITH existing delivery-receipt.json MUST NOT emit premature skeleton warning!
+        (fdir / "delivery-receipt.json").write_text(json.dumps({"schema_version": 3}), encoding="utf-8")
+        r_delta = _run_cli("--feature-dir", str(fdir), "--phase", "spec-gate")
+        self.assertEqual(r_delta.returncode, 0, r_delta.stderr)
+        self.assertNotIn("premature_empty_verification_skeleton", json.loads(r_delta.stdout).get("warnings", []))
+        (fdir / "delivery-receipt.json").unlink()
+
+        # 5. Copying Goal Anchor (including numbered heading `## 1. 目标锚点`) into verification.md MUST fail at spec-gate & verified!
+        for bad_v_line in (
+            "\n- **禁切红线**：私自复制到 verification.md\n",
+            "\n## 1. 目标锚点\n仅复制标题不带关键字\n",
+        ):
+            (fdir / "verification.md").write_text(empty_verif + bad_v_line, encoding="utf-8")
+            r_v_sg = _run_cli("--feature-dir", str(fdir), "--phase", "spec-gate")
+            self.assertEqual(r_v_sg.returncode, 2, f"line={bad_v_line!r} out={r_v_sg.stdout}")
+            self.assertEqual(json.loads(r_v_sg.stderr)["error"], "goal_anchor_outside_section1")
+
+        a_sha = hashlib.sha256((self.repo / "src/a.ts").read_bytes()).hexdigest()
+        (fdir / "task.md").write_text(
+            f"# 跨档锚点与空骨架测试\n\n> **阶段状态**：`verified`\n> **批准记录**：已批 <!-- scope-v1={scope_sha} -->\n\n"
+            "## 目标、AC 与文档\n见 [spec.md](spec.md) 与 [verification.md](verification.md)\n\n"
+            "## 任务进度\n- [x] T1 [AC-01]：实现\n- [x] T2 [依赖 T1] [AC-01]：验收\n\n"
+            "## 验证摘要与阻塞\n\n| 检查范围 | 状态 | 证据 |\n| --- | --- | --- |\n"
+            "| Feature Map | 不适用（测试） | 无 |\n| AC-01 | 通过 | 见 verification.md |\n\n"
+            "- **当前阻塞**：无\n\n## 交付清单\n\n```json\n"
+            + json.dumps({"files": {"src/a.ts": a_sha}, "env": []})
+            + "\n```\n",
+            encoding="utf-8",
+        )
+        for bad_ver_block in (
+            "- **本次必达**：私自复制到 verification.md\n\n",
+            "## 1. 目标锚点\n仅复制标题不带关键字\n\n",
+        ):
+            (fdir / "verification.md").write_text(
+                "# 验收报告\n\n> **验收结论状态**：`通过`\n\n"
+                + bad_ver_block
+                + "| 验收项 | 命令 | 状态 | 证据 |\n| --- | --- | --- | --- |\n"
+                "| AC-01 | `python3 -c 'print(\"ok\")'` | 通过 | exit=0，实测：ok |\n"
+                "| 反例 | `python3 -c 'import sys; sys.exit(2)'` | 通过 | exit=2，实测：err |\n",
+                encoding="utf-8",
+            )
+            r_v_ver = _run_cli("--feature-dir", str(fdir), "--phase", "verified")
+            self.assertEqual(r_v_ver.returncode, 2, f"block={bad_ver_block!r} out={r_v_ver.stdout}")
+            self.assertEqual(json.loads(r_v_ver.stderr)["error"], "goal_anchor_outside_section1")
+
+
 if __name__ == "__main__":
     unittest.main()

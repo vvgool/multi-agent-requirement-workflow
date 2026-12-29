@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check Protocol 5 structure, links, tree purity, skill reachability, and context-path budgets (v3.5.1, stdlib only)."""
+"""Check Protocol 5 structure, links, tree purity, skill reachability, and context-path budgets (v4.0.0, stdlib only)."""
 
 import sys
 
@@ -15,7 +15,6 @@ from collections import deque  # noqa: E402
 from pathlib import Path  # noqa: E402
 
 ENTRY_FILES = [
-    "agents/coordinator-agent.md",
     "agents/product-agent.md",
     "agents/development-agent.md",
     "agents/testing-agent.md",
@@ -41,7 +40,7 @@ ENTRY_FILES = [
 MAX_ALWAYS_ON_ENTRY_LINES = 20
 MAX_ALWAYS_ON_ENTRY_BYTES = 2400
 MAX_CLAUDE_BRIDGE_BYTES = 800
-MAX_PRECOMPILED_ROLE_BYTES = 6600
+MAX_PRECOMPILED_ROLE_BYTES = 2800
 
 FORBIDDEN_RUNTIME_HASH_TERMS = (
     "package_digest",
@@ -58,6 +57,8 @@ FORBIDDEN_RUNTIME_HASH_TERMS = (
 )
 
 RETIRED_PATHS = (
+    "agents/coordinator-agent.md",
+    "skills/requirement-analysis/references/domain-modeling.md",
     "skills/feature-development/assets/templates/implementation-plan.md",
     "skills/feature-development/assets/templates/technical-plan.md",
     "skills/feature-development/assets/templates/verification.md",
@@ -331,7 +332,94 @@ def _bfs_distances(adj: dict[Path, set[Path]], seeds: list[Path]) -> dict[Path, 
     return dist
 
 
-def _check_skills_and_reachability(root: Path, ih, pkg_files: list[Path]) -> tuple[list[str], dict]:
+ROLE_HOST_SEMANTIC_TARGETS = {
+    "L1_agents_md": (
+        "templates/task.md",
+        "templates/spec.md",
+        "skills/acceptance-testing/assets/templates/verification.md",
+        "skills/feature-development/references/development-principles.md",
+        "skills/requirement-analysis/references/clarification.md",
+        "skills/acceptance-testing/references/completion-gate.md",
+        "skills/bug-fixing/references/systematic-debugging.md",
+    ),
+    "L2_product": (
+        "templates/task.md",
+        "templates/spec.md",
+        "skills/requirement-analysis/references/clarification.md",
+    ),
+    "L2_development": (
+        "templates/task.md",
+        "templates/spec.md",
+        "skills/feature-development/references/development-principles.md",
+        "skills/feature-development/references/design-and-decomposition.md",
+        "skills/feature-development/references/architecture-review.md",
+    ),
+    "L2_bug": (
+        "skills/bug-fixing/references/systematic-debugging.md",
+        "skills/bug-fixing/assets/templates/bug-report.md",
+        "skills/feature-development/references/development-principles.md",
+    ),
+    "L2_testing": (
+        "skills/acceptance-testing/references/completion-gate.md",
+        "skills/acceptance-testing/references/benchmark-checklist.md",
+        "skills/acceptance-testing/assets/templates/verification.md",
+        "skills/feature-development/references/architecture-review.md",
+    ),
+}
+MAX_SEMANTIC_HOPS = {
+    "L1_agents_md": 2,
+    "L2_product": 1,
+    "L2_development": 1,
+    "L2_bug": 1,
+    "L2_testing": 1,
+}
+
+
+def _check_precompiled_role_links(
+    root: Path, compiled_roles: dict[str, bytes], dummy_sha: str, get_anchors
+) -> int:
+    resolved_root = root.resolve()
+    cache_decl = f"CACHE_ROOT=.agents/requirement-workflow-cache/{dummy_sha}/"
+    checked = 0
+    for rel, raw_bytes in sorted(compiled_roles.items()):
+        native = raw_bytes.decode("utf-8")
+        if rel.endswith(".toml"):
+            m = re.search(r'developer_instructions = """\n([\s\S]*?)\n"""', native)
+            assert m is not None, f"precompiled_role_body_missing: {rel}"
+            body = m.group(1).replace(r'\"\"\"', '"""').replace(r"\\", "\\")
+        else:
+            assert "---\n\n" in native, f"precompiled_role_frontmatter_missing: {rel}"
+            body = native.split("---\n\n", 1)[1]
+        assert cache_decl in body, f"precompiled_role_cache_root_missing: {rel}"
+        assert body.count(dummy_sha) == 1, f"precompiled_role_repeated_cache_sha: {rel}"
+        stripped = _strip_blocks_and_comments(body, strip_inline_code=True)
+        seen_targets: set[str] = set()
+        for target in re.findall(r"\]\(([^)\s]+)\)", stripped):
+            if re.match(r"^[A-Za-z][A-Za-z0-9+.-]*:", target):
+                continue
+            if target.startswith(("#", "<")) or "{" in target:
+                continue
+            assert not target.startswith(("../", "/")), f"precompiled_role_non_root_relative_link: {rel} -> {target}"
+            assert dummy_sha not in target, f"precompiled_role_repeated_cache_sha_link: {rel} -> {target}"
+            assert target not in seen_targets, f"precompiled_role_duplicate_link: {rel} -> {target}"
+            seen_targets.add(target)
+            file_part, sep, frag = target.partition("#")
+            dest = (resolved_root / urllib.parse.unquote(file_part)).resolve()
+            try:
+                dest.relative_to(resolved_root)
+            except ValueError as exc:
+                raise AssertionError(f"precompiled_role_link_outside_package: {rel} -> {target}") from exc
+            assert dest.is_file(), f"precompiled_role_broken_link: {rel} -> {target}"
+            if sep and frag and dest.suffix == ".md":
+                anchor = urllib.parse.unquote(frag)
+                assert anchor in get_anchors(dest), f"precompiled_role_broken_anchor: {rel} -> {target}"
+            checked += 1
+    return checked
+
+
+def _check_skills_and_reachability(
+    root: Path, ih, pkg_files: list[Path], compiled_roles: dict[str, bytes], dummy_sha: str
+) -> tuple[list[str], dict, dict, int]:
     resolved_root = root.resolve()
     precompiled_skills = {spec[1] for spec in ih.ROLES.values()}
     discovered_skills: dict[str, Path] = {}
@@ -396,6 +484,41 @@ def _check_skills_and_reachability(root: Path, ih, pkg_files: list[Path]) -> tup
         skill_path = discovered_skills[skill_name]
         assert skill_path in global_dist, f"orphan_on_demand_skill: skills/{skill_name}/SKILL.md"
 
+    # Zero-orphan check for ALL package Markdown files (installer templates are consumed by install_helper.py).
+    installer_tpl_prefix = "skills/setup-requirement-workflow/assets/templates/"
+    for path in pkg_files:
+        if path.suffix != ".md":
+            continue
+        rel = path.relative_to(root).as_posix()
+        if rel.startswith(installer_tpl_prefix):
+            continue
+        assert path.resolve() in global_dist, f"orphan_package_markdown: {rel}"
+
+    # Semantic reachability matrix: explicitly strip outgoing edges of defect-hardening/SKILL.md
+    # so non-hardening tasks can never rely on defect-hardening as a pseudo-reachability detour.
+    dh_path = (resolved_root / "skills/defect-hardening/SKILL.md").resolve()
+    semantic_adj = {k: (set() if k == dh_path else set(v)) for k, v in adj.items()}
+    sem_dists = {
+        "L1_agents_md": _bfs_distances(semantic_adj, [l1_entry]),
+        **{f"L2_{lg}": _bfs_distances(semantic_adj, seeds) for lg, seeds in role_seeds.items()},
+    }
+    role_host_reachability: dict[str, dict[str, int]] = {}
+    for actor, targets in ROLE_HOST_SEMANTIC_TARGETS.items():
+        actor_map: dict[str, int] = {}
+        max_hops = MAX_SEMANTIC_HOPS[actor]
+        for rel_target in targets:
+            tpath = (resolved_root / rel_target).resolve()
+            hops = sem_dists[actor].get(tpath)
+            assert hops is not None and hops <= max_hops, (
+                f"role_host_unreachable: {actor} -> {rel_target} (hops={hops}, max={max_hops})"
+            )
+            actor_map[rel_target] = hops
+        role_host_reachability[actor] = actor_map
+
+    precompiled_links_checked = _check_precompiled_role_links(
+        root, compiled_roles, dummy_sha, get_anchors
+    )
+
     l1_dist = _bfs_distances(adj, [l1_entry])
     role_dists = {lg: _bfs_distances(adj, seeds) for lg, seeds in role_seeds.items()}
     tracked_targets = {
@@ -411,7 +534,7 @@ def _check_skills_and_reachability(root: Path, ih, pkg_files: list[Path]) -> tup
         }
         for rel_key, tpath in tracked_targets.items()
     }
-    return on_demand_skills, bfs_hops
+    return on_demand_skills, bfs_hops, role_host_reachability, precompiled_links_checked
 
 
 def check(root: Path, baseline: Path = None, *, require_smaller: bool = False) -> dict:
@@ -438,7 +561,7 @@ def check(root: Path, baseline: Path = None, *, require_smaller: bool = False) -
     assert framework["schema_version"] == 1
     assert framework["name"] == "multi-agent-requirement-workflow"
     assert isinstance(framework["version"], str) and framework["version"].strip()
-    assert framework["version"] == "3.5.1", f"version_mismatch: framework.yaml -> {framework['version']}"
+    assert framework["version"] == "4.0.0", f"version_mismatch: framework.yaml -> {framework['version']}"
     assert type(framework["protocol_version"]) is int and framework["protocol_version"] == 5
     assert lock["package"]["protocol_version"] == framework["protocol_version"]
 
@@ -457,12 +580,12 @@ def check(root: Path, baseline: Path = None, *, require_smaller: bool = False) -
     pkg_total_bytes = sum(p.stat().st_size for p in pkg_files)
     pkg_doc_bytes = sum(p.stat().st_size for p in pkg_files if p.suffix != ".py")
     pkg_script_bytes = pkg_total_bytes - pkg_doc_bytes
-    compiled_roles = ih._build_roles(root, ["codex", "claude-code", "opencode"], "0" * 64)
+    dummy_sha = "0" * 64
+    compiled_roles = ih._build_roles(root, ["codex", "claude-code", "opencode"], dummy_sha)
     max_role_bytes = max(len(v) for v in compiled_roles.values())
     agents = {rel: body for rel, body in texts.items() if rel.startswith("agents/")}
     for rel, body in agents.items():
-        if rel != "agents/coordinator-agent.md":
-            assert "SKILL.md" not in body, f"subagent_self_reread_forbidden: {rel}"
+        assert "SKILL.md" not in body, f"subagent_self_reread_forbidden: {rel}"
 
     entry_path = "skills/setup-requirement-workflow/assets/templates/project-entry-light.md"
     entry = texts[entry_path]
@@ -641,9 +764,8 @@ def check(root: Path, baseline: Path = None, *, require_smaller: bool = False) -
     ):
         assert "verify_feature.py" in body, f"verify_feature_gate_missing: {rel}"
 
-    # 5. Topological Link, Skill Frontmatter & True BFS Reachability
+    # 5. Topological Link, Skill Frontmatter, Role×Host Semantic Reachability & 0-Orphan Check
     local_rule_links = check_local_rule_links(root)
-    on_demand_skills, bfs_hops = _check_skills_and_reachability(root, ih, pkg_files)
 
     for stage in ("requirement-analysis", "feature-development"):
         rel = f"skills/{stage}/SKILL.md"
@@ -659,19 +781,17 @@ def check(root: Path, baseline: Path = None, *, require_smaller: bool = False) -
         "report_template_pointer_missing: skills/bug-fixing/SKILL.md"
     )
 
+    on_demand_skills, bfs_hops, role_host_reachability, precompiled_role_links = (
+        _check_skills_and_reachability(root, ih, pkg_files, compiled_roles, dummy_sha)
+    )
+
     for stage in ("requirement-analysis", "feature-development", "acceptance-testing", "bug-fixing"):
         rel = f"skills/{stage}/SKILL.md"
         assert "../../workflow/documents.md#人读文档格式" in texts[rel], (
             f"document_format_pointer_missing: {rel}"
         )
 
-    confirmation_consumers = [
-        *[p for p in ENTRY_FILES if p.startswith("agents/")],
-        "skills/requirement-analysis/SKILL.md",
-        "skills/feature-development/SKILL.md",
-        "skills/acceptance-testing/SKILL.md",
-        "skills/bug-fixing/SKILL.md",
-    ]
+    confirmation_consumers = [p for p in ENTRY_FILES if p.startswith("agents/")]
     for path in confirmation_consumers:
         assert "execution-contract.md#人工确认" in texts[path], f"confirmation_pointer_missing: {path}"
 
@@ -698,7 +818,6 @@ def check(root: Path, baseline: Path = None, *, require_smaller: bool = False) -
         assert pointer in body, f"project_verification_pointer_missing: {source}"
 
     for path, body, pointer in [
-        ("agents/coordinator-agent.md", texts["agents/coordinator-agent.md"], "../workflow/routing.md"),
         ("workflow/routing.md", routing, "host-adapters.md#业务派发与降级路径"),
         (
             "workflow/host-adapters.md",
@@ -806,9 +925,12 @@ def check(root: Path, baseline: Path = None, *, require_smaller: bool = False) -
             on_demand_skill_count=len(on_demand_skills),
             on_demand_skills=on_demand_skills,
             bfs_hops=bfs_hops,
+            role_host_reachability=role_host_reachability,
+            precompiled_role_links=precompiled_role_links,
             executable_script_bytes=pkg_script_bytes,
             package_file_count_uncapped=True,
         ),
+        role_host_reachability=role_host_reachability,
         scenarios=[
             "protocol5-pure-runtime-package-dual-root-parity",
             "precompiled-inline-roles-zero-self-reread",

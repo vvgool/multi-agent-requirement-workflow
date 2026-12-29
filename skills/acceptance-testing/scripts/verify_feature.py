@@ -51,6 +51,84 @@ class GateViolation(Exception):
  def __init__(self, error, **extra):
   super().__init__(error)
   self.error, self.extra = error, extra
+
+ERROR_HINTS = {
+ "missing_task_md": "在 <feature-dir> 创建 task.md（参考 templates/task.md），补齐阶段状态、批准记录、目标与 AC、任务进度及验证摘要。",
+ "missing_spec_md": "复杂事项需在 <feature-dir> 创建 spec.md（参考 templates/spec.md），或移除 task.md 中对 spec.md/verification.md 的伴随声明。",
+ "missing_verification_md": "复杂事项进入 verified 前需由独立验收会话创建 verification.md（或单轨原样归档带编号外部终审裁定块）。",
+ "unresolved_template_placeholder": "将报错指出的 {{...}} 模板占位符替换为真实内容后再重跑门禁。",
+ "task_lines_exceeded": "精简 task.md 至 100 行以内（将冗长设计或明细移入 spec.md / verification.md，仅留摘要与链接）。",
+ "invalid_stage_state": "检查 task.md 顶部 > **阶段状态**（spec-gate 需 pending_approval/pending_req_approval，verified 需 verified，且仅出现 1 次）。",
+ "invalid_approval_record:empty_or_missing": "在 task.md 顶部保留且仅保留 1 行 > **批准记录**：待确认（或获批原话与 scope-v1）。",
+ "invalid_approval_record:missing_pending": "spec-gate 阶段 task.md 的 > **批准记录** 须包含“待确认”。",
+ "invalid_approval_record:contains_pending": "verified 阶段须将 task.md 的 > **批准记录** 改为批准日期、原话约束与同行 <!-- scope-v1=<64hex> -->，移除“待确认”。",
+ "invalid_approval_record": "修正 task.md 顶部 > **批准记录** 以匹配当前阶段要求。",
+ "confirmation_section_remaining": "获批进入 verified 前须删除 task.md 中的 ## 本次请确认 章节。",
+ "missing_approval_scope_digest": "先运行 --phase spec-gate 获取 scope_sha256，并在 task.md 的 > **批准记录** 同行追加 <!-- scope-v1=<64hex> -->。",
+ "duplicate_approval_scope_digest": "task.md 的 > **批准记录** 行仅允许保留 1 个 scope-v1=<64hex> 摘要。",
+ "invalid_approval_scope_digest": "确认 scope-v1=<64hex> 为 --phase spec-gate 输出的 64 位小写十六进制 SHA-256。",
+ "approval_scope_mismatch": "范围相对批准摘要已变更；若为授权续改请重跑 --phase spec-gate 并在批准行尾加 Δ [AC-xx] 与新 scope-v1，否则还原未授权修改。",
+ "missing_delta_approval_record": "相对上次交付回执范围已变，须在 task.md 批准行尾追加 Δ [授权AC或范围/全文] 并更新 scope-v1。",
+ "missing_delta_authorized_ac": "在 Δ [...] 中写明具体授权 AC（如 Δ [AC-02]）或“范围”/“全文”。",
+ "unauthorized_delta_ac_change": "本次修改涉及未在 Δ [...] 授权的 AC，请还原多余改动或获批后补入 Δ [...] 。",
+ "unauthorized_delta_prose_change": "本次修改变更了非 AC 正文说明，请还原或获批后在 Δ [...] 中声明“范围”/“全文”。",
+ "no_task_checkboxes": "在 task.md 的 ## 任务进度 添加至少 1 条带编号任务（如 - [ ] T1 [AC-01]：...）。",
+ "no_unchecked_tasks_in_spec_gate": "spec-gate 阶段 task.md 须保留至少 1 条未勾选 [ ] 任务项。",
+ "unchecked_tasks_remaining": "verified 阶段须完成全部任务并在 task.md 中勾选为 [x]。",
+ "missing_task_id": "为报错任务行补齐编号（如 T1 或 T-01）。",
+ "duplicate_task_id": "合并或重编 task.md 中重复的 T 编号，保证唯一。",
+ "task_spec_unit_mismatch": "对齐 task.md 与 spec.md §2 单元表的 T 编号集合（支持 T1..T3 展开）。",
+ "unassigned_implementation_ac": "将报错列出的 AC 分配到 spec.md §2 业务实施单元（纯写 verification.md 的验收单元不计实施覆盖）。",
+ "missing_implementation_unit": "在 spec.md §2 单元表中添加至少 1 个业务/测试代码实施单元。",
+ "unknown_ac_reference": "核对未知 AC 编号，确保其已在 spec.md §1（或常规 task.md 目标节）正式声明。",
+ "missing_feature_map_declaration": "在 task.md 验证表添加 | Feature Map | 通过 | `<索引.md>` `<条目.md>` | 或 | Feature Map | 不适用（原因） | ... |。",
+ "invalid_feature_map_declaration": "将 Feature Map 证据写成两个反引号相对路径 `<索引.md>` `<条目.md>`，或状态改为 不适用（原因）。",
+ "feature_map_link_missing": "在 Feature Map 索引中添加指向目标条目 .md 的有效 Markdown 链接。",
+ "unverified_ac": "在验证明细表（常规 task.md / 复杂 verification.md）中补充报错 AC 的实测通过记录。",
+ "missing_counterexample": "在验证明细表单列至少 1 行以“反例”开头、使用独立操作与结果的通过记录（复制主路径无效）。",
+ "counterexample_not_passed": "反例行状态必须为 通过，不得填 不适用 或其他状态。",
+ "invalid_counterexample_evidence": "反例行须包含真实命令/界面操作、明确 exit=N 与非占位实测输出。",
+ "invalid_ac_evidence": "AC 实测行须包含真实命令/界面操作、匹配预期退出码（默认 exit=0，负向可注 expected_exit=N）及非占位实测值。",
+ "ac_result_mismatch": "实测输出与已批 AC 预期值不符，请修复实现后重测，严禁篡改预期。",
+ "ambiguous_ac_result": "该 AC 实测记录含零个或多个实测值，请分行实测并仅保留 1 个明确实测值。",
+ "missing_verification_detail_table": "在 verification.md 中添加含检查/验收/AC/实测首列与五态状态列的实测明细表。",
+ "verification_not_passed": "确保 verification.md 顶部 > **验收结论状态** 为 通过/有条件通过（或外部裁定 本地合入裁定 为 GO 且未闭环缺陷无阻塞项）。",
+ "verification_detail_not_passed": "将 verification.md 明细表中未通过项修复复验至 通过（或合法 不适用（原因））。",
+ "invalid_table_status": "表格状态列仅允许五态枚举：通过 | 失败 | 未执行 | 阻塞 | 不适用（原因），请修正非法状态值。",
+ "verification_summary_conflict": "对齐 task.md 验证摘要表与 verification.md 明细表中同一 AC 的状态。",
+ "duplicate_verification_ac_row": "原位合并 verification.md 重复 AC 行（旧失败记入文字说明，明细表每 AC 仅留最新 1 行）。",
+ "duplicate_verification_status_header": "在 verification.md 顶部仅保留 1 个 > **验收结论状态** 行，删除重复状态头。",
+ "expected_one_delivery_checklist": "在 task.md 末尾添加且仅保留 1 个 ## 交付清单 章节及 ```json 代码块。",
+ "invalid_checklist_block": "在 task.md ## 交付清单 下紧邻放置 ```json ... ``` 代码块。",
+ "invalid_checklist_json": "修复 task.md ## 交付清单 中的 JSON 语法错误（检查引号、逗号与重复键）。",
+ "invalid_checklist_fields": "交付清单 JSON 仅允许 files（对象，配 --since/--since-rev 时可为 {}）与 env（数组，无跨环境断言填 []）。",
+ "empty_checklist_files": "在交付清单 files 中填入受验文件 SHA-256，或配合 --since/--since-rev <开工前基线> 自动采集。",
+ "invalid_checklist_env": "无跨环境版本断言请填 \"env\": []；有则每项须含非空 ac、source、expected 字符串且无 {{...}}。",
+ "checklist_digest_mismatch": "受验文件与清单/回执哈希不一致，核查未同步变更后重跑 --phase verified --receipt。",
+ "unauthorized_write_detected": "存在允许写集外的改动（见 violations），请还原越界文件或补充已批 --allow 路径。",
+ "untracked_files_outside_feature": "清理或提交事项目录外的未跟踪文件后再用 --since-rev 签发回执。",
+ "no_changes_since_rev": "--since-rev 基线与当前无净变化，请改传本特性开工前基线 commit/分支而非 HEAD。",
+ "active_blocker_remaining": "解除阻塞后将 task.md 的 - **当前阻塞** 改为 无，再进入 verified。",
+ "missing_blocker_field": "在 task.md ## 验证摘要与阻塞 末尾补写 - **当前阻塞**：无（或阻塞说明）。",
+ "goal_anchor_outside_section1": "仅在 spec.md §1 保留原生 3 行目标锚点，删除 spec.md §1 外及 task.md/verification.md 中的副本。",
+ "ac_outside_section1": "将 AC-xx 正式定义收归 spec.md §1，删除 §1 外新增的裸 AC 定义。",
+ "spec_mutable_status_forbidden": "删除 spec.md 中的阶段状态/批准记录/结论状态头（可变状态唯一归 task.md）。",
+ "spec_checkbox_forbidden": "删除 spec.md 中的复选框（复选框仅允许用于 task.md 任务进度）。",
+ "verification_checkbox_forbidden": "删除 verification.md 中的复选框，改用五态枚举表格记录。",
+ "table_checkbox_forbidden": "删除 Markdown 表格中的复选框，改用状态枚举文字。",
+ "volatile_evidence_only": "证据不能仅引用 /tmp 或 /var/folders 临时路径，须补持久化命令、脚本或仓内证据。",
+ "missing_passed_ac": "至少须有 1 条业务 AC 的实测状态为 通过（不能全部填 不适用）。",
+ "missing_regular_ac": "在常规 task.md 的 ## 目标、AC 与文档（或 ## 目标与 AC）声明至少 1 条 AC-xx。",
+ "missing_spec_ac": "在 spec.md §1 中声明至少 1 条 AC-xx 验收标准。",
+ "feature_map_audit_failed": "修复 errors 中列出的断链、断锚点、挥发链接或孤儿地图后重跑 --audit-feature-map。",
+ "invalid_allow_pattern": "修正 --allow 路径模式（检查花括号配对/非空项，禁止绝对路径、.. 越界、~、$VAR 或通配全仓别名）。",
+}
+
+def _error_hint(error):
+ if error in ERROR_HINTS:
+  return ERROR_HINTS[error]
+ base = error.split(":", 1)[0]
+ return ERROR_HINTS.get(base)
 def _req(ok, err, **extra):
  if not ok:
   raise GateViolation(err, **extra)
@@ -163,9 +241,29 @@ def _slns(rl, cl, m):
  nx = re.search(r"^ {0,3}#{1,2}[ \t]+", cl[m.end() :], re.M)
  return rl[st : cl.count("\n", 0, m.end() + nx.start()) if nx else len(rl)]
 
-ANCHOR_OUT_RE = re.compile(r"^[ \t]*(?:>[ \t]*)*(?:(?:[-*+]|\d+[.)])[ \t]+|#{1,6}[ \t]+|\|[ \t]*)?[*`]*(?:目标锚点|Goal[ \t]+Anchor|原始痛点|本次必达|禁切红线)[*`]*(?:[（(][^）)\n]*[）)])?[ \t]*(?:[:：|]|$)", re.M | re.I)
+ANCHOR_OUT_RE = re.compile(r"^[ \t]*(?:>[ \t]*)*(?:(?:[-*+]|\d+[.)])[ \t]+|#{1,6}[ \t]+(?:\d+(?:\.\d+)*[.)、]?[ \t]+)?|\|[ \t]*)?[*`]*(?:目标锚点|Goal[ \t]+Anchor|原始痛点|本次必达|禁切红线)[*`]*(?:[（(][^）)\n]*[）)])?[ \t]*(?:[:：|]|$)", re.M | re.I)
 SEC2_MATRIX_RE = re.compile(r"全读写|读写入口|正交|状态象限|状态机|矩阵|不适用|(?<![A-Za-z0-9])(?:matrix|state[ \t_-]+machine|read/write|n/a|not[ \t]+applicable)(?![A-Za-z0-9])", re.I)
 OS_JUNK = {".DS_Store", "Thumbs.db"}
+
+def _premature_empty_verif_warning(fd):
+ vp = fd / VER
+ if (fd / REC).exists() or not vp.is_file() or vp.is_symlink():
+  return None
+ try:
+  _, vc_sg, _ = _read_md(vp, VER)
+ except GateViolation:
+  return "premature_empty_verification_skeleton"
+ vst = _bq("(?:验收)?结论状态", _top(vc_sg))
+ has_passed = any(
+  _cst(r[si]) == "通过"
+  for _, rows, si, _ in _verif_tables(vc_sg, strict=False)[0]
+  for r in rows
+  if si < len(r)
+ )
+ ext_v = _parse_external_verdict(vc_sg)
+ if not has_passed and (not vst or _unq(vst[0]) == "未完成") and not (ext_v and ext_v["local"] == "GO"):
+  return "premature_empty_verification_skeleton"
+ return None
 
 def _sec2_missing_matrix_warning(raw_sp):
  cl = strip_code_and_comments(_lf_norm(raw_sp))
@@ -482,9 +580,110 @@ def _safe_ac_refs(text):
  except GateViolation:
   return []
 
-def _verif_tables(vc, *, strict=True):
+EXT_VID_RE = re.compile(r"\*{0,2}裁定编号\*{0,2}(?:[（(][^）)\n]*[）)])?[ \t\u3000]*(?:[:：][ \t\u3000]*|[ \t\u3000]+)[*`]*([^|｜、，,；;。：:）)\s`]+)")
+EXT_LOCAL_RE = re.compile(r"\*{0,2}本地合入裁定\*{0,2}(?:[（(][^）)\n]*[）)])?[ \t\u3000]*(?:[:：][ \t\u3000]*|[ \t\u3000]+)[*`]*(NO-GO|GO)(?![A-Za-z0-9_-])", re.I)
+EXT_PROD_RE = re.compile(r"\*{0,2}真实环境上线裁定\*{0,2}(?:[（(][^）)\n]*[）)])?[ \t\u3000]*(?:[:：][ \t\u3000]*|[ \t\u3000]+)[*`]*(NO-GO|GO|不适用(?:[（(][^）)\n]*[）)])?)", re.I)
+EXT_OPEN_RE = re.compile(r"\*{0,2}未闭环缺陷\*{0,2}(?:[（(][^）)\n]*[）)])?[ \t\u3000]*(?:[:：][ \t\u3000]*|[ \t\u3000]+)([^|｜；;。\n]+)")
+EXT_LIMIT_RE = re.compile(r"\*{0,2}上线前置限制(?:清单)?\*{0,2}(?:[（(][^）)\n]*[）)])?[ \t\u3000]*(?:[:：][ \t\u3000]*|[ \t\u3000]+)([^|｜\n]+)")
+EXT_ZERO_OPEN_RE = re.compile(
+ r"(?:(?:无|零|(?<![0-9])0(?![0-9])[ \t\u3000]*(?:个|项)?)[ \t\u3000]*P0[ \t\u3000]*/[ \t\u3000]*P1(?![0-9A-Za-z_])"
+ r"|(?<![A-Za-z0-9_])P0[ \t\u3000]*/[ \t\u3000]*P1[ \t\u3000]*(?:均?为|[:：=×x*])[ \t\u3000]*(?:0(?![0-9])|[无零])"
+ r"|(?<![0-9])0(?![0-9])[ \t\u3000]*(?:个|项)?[ \t\u3000]*P[01](?![0-9A-Za-z_])"
+ r"|(?<![A-Za-z0-9_])P[01][ \t\u3000]*(?:[:：=×x*为][ \t\u3000]*)?(?:0(?![0-9])|[无零])"
+ r"|(?:无|零)[ \t\u3000]*P[01](?![0-9A-Za-z_]))",
+ re.I,
+)
+EXT_OPEN_BLOCK_RE = re.compile(r"(?<![A-Za-z0-9_])P[01](?:-[0-9]+|(?![A-Za-z0-9_]))", re.I)
+
+def _is_open_defect_blocked(open_d):
+ if not open_d:
+  return False
+ residual = EXT_ZERO_OPEN_RE.sub(" ", open_d)
+ return bool(EXT_OPEN_BLOCK_RE.search(residual))
+
+def _parse_verdict_decision(val):
+ clean = _unq(_pln(val)).upper()
+ if clean == "NO-GO" or re.match(r"^NO-GO\b", clean):
+  return "NO-GO"
+ if clean == "GO" or re.match(r"^GO\b", clean):
+  return "GO"
+ if "不适用" in val:
+  return "不适用"
+ return None
+
+def _parse_external_verdict(vc):
+ vid, local, prod, open_d, limit, open_blocked = None, None, None, None, None, False
+ for raw_ln in vc.splitlines():
+  ln = raw_ln.strip()
+  if not ln:
+   continue
+  if ln.startswith("|"):
+   cells = _cells(ln)
+   if len(cells) == 2:
+    k, v = _pln(cells[0]), _unq(_pln(cells[1])).strip()
+    if vid is None and "裁定编号" in k and v:
+     vid = v.split()[0]
+    elif "本地合入裁定" in k:
+     cand_local = _parse_verdict_decision(v)
+     if cand_local == "NO-GO":
+      local = "NO-GO"
+     elif cand_local == "GO" and local is None:
+      local = "GO"
+    elif prod is None and "真实环境上线裁定" in k:
+     prod = _parse_verdict_decision(v)
+    elif "未闭环缺陷" in k and v:
+     if open_d is None:
+      open_d = v
+     if _is_open_defect_blocked(v):
+      open_blocked = True
+      open_d = v
+    elif limit is None and "上线前置限制" in k:
+     limit = v
+   continue
+  if vid is None and (m := EXT_VID_RE.search(ln)):
+   cand = _unq(_pln(m[1])).strip()
+   if cand:
+    vid = cand
+  for m in EXT_LOCAL_RE.finditer(ln):
+   cand_local = _parse_verdict_decision(m[1])
+   if cand_local == "NO-GO":
+    local = "NO-GO"
+   elif cand_local == "GO" and local is None:
+    local = "GO"
+  if prod is None and (m := EXT_PROD_RE.search(ln)):
+   prod = _parse_verdict_decision(m[1])
+  for m in EXT_OPEN_RE.finditer(ln):
+   cand_open = _unq(_pln(m[1])).strip()
+   if cand_open:
+    if open_d is None:
+     open_d = cand_open
+    if _is_open_defect_blocked(cand_open):
+     open_blocked = True
+     open_d = cand_open
+  if limit is None and (m := EXT_LIMIT_RE.search(ln)):
+   limit = _unq(_pln(m[1])).strip()
+ if not (vid and local):
+  return None
+ return {"id": vid, "local": local, "prod": prod, "open_defects": open_d, "open_blocked": open_blocked, "limits": limit}
+
+def _verif_tables(vc, *, strict=True, ext_verdict=False):
  fn = expand_ac_refs if strict else _safe_ac_refs
- cands = [(hdr, rows, sis[0], any(fn(r[0]) or ("反例" in r[0]) for r in rows if r)) for hdr, rows in _tables(vc) if len(hdr) >= 3 and rows and re.search(r"检查|验收|编号|\bAC\b", _pln(hdr[0]), re.I) and len(sis := [i for i, h in enumerate(hdr) if i > 0 and re.search(r"^(?:验收)?(?:结果|状态|结论)$", _pln(h))]) == 1]
+ cands = []
+ for hdr, rows in _tables(vc):
+  if len(hdr) < 3 or not rows:
+   continue
+  sis = [i for i, h in enumerate(hdr) if i > 0 and re.search(r"^(?:验收)?(?:结果|状态|结论|判定)$", _pln(h))]
+  if len(sis) != 1:
+   continue
+  si = sis[0]
+  h0 = _pln(hdr[0])
+  has_ac_or_ce = any(fn(r[0]) or ("反例" in r[0]) for r in rows if r)
+  primary_hdr = bool(re.search(r"检查|验收|编号|\bAC\b", h0, re.I))
+  ext_hdr = bool(re.search(r"实测|测试项|用例|场景", h0, re.I))
+  if primary_hdr:
+   cands.append((hdr, rows, si, has_ac_or_ce))
+  elif ext_hdr and (has_ac_or_ce or (ext_verdict and all(len(r) == len(hdr) and VST_RE.match(_cst(r[si])) for r in rows))):
+   cands.append((hdr, rows, si, has_ac_or_ce))
  return cands, [c for c in cands if c[3]] or cands
 
 def _verif_cols(hdr, si):
@@ -492,9 +691,9 @@ def _verif_cols(hdr, si):
  ai = next((i for i, h in enumerate(hdr) if i not in (0, si) and re.search(r"动作|命令|操作|探针|方式|检查", _pln(h), re.I)), next((i for i in range(1, len(hdr)) if i != si and i not in excl), None))
  return ai, [i for i in range(1, len(hdr)) if i not in (0, si, ai) and i not in excl]
 
-def _verif_ac_dups(vc, *, strict=True):
+def _verif_ac_dups(vc, *, strict=True, ext_verdict=False):
  fn = expand_ac_refs if strict else _safe_ac_refs
- _, act_cands = _verif_tables(vc, strict=strict)
+ _, act_cands = _verif_tables(vc, strict=strict, ext_verdict=ext_verdict)
  seen, dups = set(), []
  for _, rows, _, _ in act_cands:
   tbl_acs = []
@@ -589,7 +788,52 @@ def _hygiene_warnings(fd, cl, decls=None, *, v34=True, state=None, raw_sp=""):
    warns.append(f"verification_evidence_format_risk:{','.join(risks[:5])}")
  return warns
 
-def check_unit_and_ac_coverage(phase, decls, utbls, trows, rep, *, feature_dir, root, fbase, complex_mode, visible_map, enforce_v34, has_units=True, result_cells=None):
+def _count_writeset_paths(utbls, feature_dir, root, fbase):
+ fdr = _rpos(feature_dir, root) if feature_dir.is_relative_to(root) else ""
+ fbr = _rpos(fbase, root) if fbase.is_relative_to(root) else ""
+ paths = set()
+ def _split_outside_braces(text):
+  parts, buf, depth = [], [], 0
+  for ch in text:
+   if ch == "{":
+    depth += 1
+    buf.append(ch)
+   elif ch == "}":
+    depth = max(0, depth - 1)
+    buf.append(ch)
+   elif depth == 0 and ch in "、,，｜| \t;；":
+    if buf:
+     parts.append("".join(buf))
+     buf = []
+   else:
+    buf.append(ch)
+  if buf:
+   parts.append("".join(buf))
+  return parts
+ for _, rows in utbls:
+  for r in rows:
+   if not r or len(r) < 2 or _is_vunit(r[0], r[1], fbr, fdr):
+    continue
+   raw_cell = r[1]
+   bt_toks = [t for s in re.findall(r"`([^`\n]+)`", raw_cell) for t in _split_outside_braces(s.strip())]
+   plain_toks = [t for t in _split_outside_braces(BRK_RE.sub(" ", INLINE_RE.sub(" ", raw_cell))) if "/" in t]
+   for tok in [*bt_toks, *plain_toks]:
+    t = re.sub(r"^\./+", "", tok.strip().strip("`'\"")).rstrip("/")
+    if not t or t.startswith(("-", "http://", "https://")) or re.fullmatch(r"[-*]+", t):
+     continue
+    if "/" not in t and not re.search(r"\.[A-Za-z0-9]{1,8}$", t):
+     continue
+    try:
+     expanded = _expand_brace_token(t) if ("{" in t and "}" in t) else [t]
+    except GateViolation:
+     expanded = [t]
+    for ep in expanded:
+     ep = ep.strip().rstrip("/")
+     if ep and ep not in {VER, "task.md", "spec.md", REC}:
+      paths.add(ep)
+ return paths
+
+def check_unit_and_ac_coverage(phase, decls, utbls, trows, rep, *, feature_dir, root, fbase, complex_mode, visible_map, enforce_v34, has_units=True, result_cells=None, ext_verdict=False):
  if not enforce_v34:
   return
  ds, exs = set(decls), {k: (m[1] if (m := re.search(r"\bexpected_exit=(-?\d+)\b", v)) else "0") for k, v in decls.items()}
@@ -660,7 +904,7 @@ def check_unit_and_ac_coverage(phase, decls, utbls, trows, rep, *, feature_dir, 
     _cr(sc, "", _cst(st_c), ev_c.strip(), True)
   _require_paths()
   return
- cands, act_cands = _verif_tables(rep)
+ cands, act_cands = _verif_tables(rep, ext_verdict=ext_verdict)
  _req(bool(cands), "missing_verification_detail_table")
  for c in cands:
   hdr, rows, si, _ = c
@@ -677,7 +921,7 @@ def check_unit_and_ac_coverage(phase, decls, utbls, trows, rep, *, feature_dir, 
    _cr(r[0], "", st, a_v, True, chk_st=True) if not evi else _cr(r[0], a_v, st, " ； ".join(r[i].strip() for i in evi if r[i].strip()), False)
  for a, sts in rst.items():
   _req(len(sts) == 1, f"verification_detail_conflict:{a}")
- _req(not (dups := _verif_ac_dups(rep)), f"duplicate_verification_ac_row:{','.join(dups)}")
+ _req(not (dups := _verif_ac_dups(rep, ext_verdict=ext_verdict)), f"duplicate_verification_ac_row:{','.join(dups)}")
  _require_paths()
  for sc, st_c, *_ in trows:
   if _unq(sc) != "Feature Map" and not _pce(sc):
@@ -820,8 +1064,9 @@ def check_map(root, index, entry, prewrite, alw, inp=None):
  _req(sp == ch, "feature_map_index_mismatch", selected_index=str(ch.relative_to(root)), supplied_index=str(index))
  _req(ch != tg, f"feature_map_entry_is_index:{entry}")
  if prewrite:
+  exp_alw = _expand_allow_patterns(alw) if alw else []
   for rel, act in ((index, sp), (entry, tg)):
-   _req(not alw or all(_allowed(str(p), alw) for p in (rel, act.relative_to(root))), f"map_write_not_allowed:{rel}")
+   _req(not exp_alw or all(_allowed(str(p), exp_alw) for p in (rel, act.relative_to(root))), f"map_write_not_allowed:{rel}")
  else:
   ct, _, _ = _read_md(ch, str(index), inp=inp)
   _req(_links_to(ct, ch.parent, tg), f"feature_map_link_missing:{index}:{entry}")
@@ -914,6 +1159,41 @@ def audit_map(root, index=None):
      warnings.append({"code": "stale_backtick_path", "file": rel, "path": tok})
  if not idx_has_doctor and not any_sub_has_doctor:
   warnings.insert(0, {"code": "missing_doctor_section", "file": idx_rel})
+ for rule_name, m_pat in (
+  ("AGENTS.md", r"<!-- requirement-workflow:begin -->.*?<!-- requirement-workflow:end -->"),
+  ("CLAUDE.md", r"<!-- requirement-workflow-bridge:begin -->.*?<!-- requirement-workflow-bridge:end -->"),
+ ):
+  rfp = root / rule_name
+  if not rfp.is_file() or rfp.is_symlink():
+   continue
+  try:
+   rule_raw = _lf_norm(rfp.read_bytes().decode("utf-8"))
+  except (OSError, UnicodeDecodeError):
+   continue
+  unmanaged = re.sub(m_pat, "", rule_raw, flags=re.S)
+  seen_rule_ptr = set()
+  for orig, targets in _mlines_targets(unmanaged):
+   for raw_t in targets:
+    if re.match(r"^[A-Za-z][A-Za-z0-9+.-]*:", raw_t) or raw_t.startswith(("#", "<")) or "{" in raw_t:
+     continue
+    file_part, sep, frag = raw_t.partition("#")
+    dec_file = unquote(file_part)
+    dest = Path(dec_file).resolve() if Path(dec_file).is_absolute() else (root / dec_file).resolve()
+    if not dest.is_relative_to(root) or not dest.exists():
+     if ("link", raw_t) not in seen_rule_ptr:
+      seen_rule_ptr.add(("link", raw_t))
+      warnings.append({"code": "stale_rule_pointer", "file": rule_name, "target": raw_t})
+     continue
+    if sep and frag and dest.is_file() and dest.suffix.lower() == ".md":
+     anchor = unquote(frag).lower()
+     if anchor not in _get_anchors(dest) and ("anchor", raw_t) not in seen_rule_ptr:
+      seen_rule_ptr.add(("anchor", raw_t))
+      warnings.append({"code": "stale_rule_anchor", "file": rule_name, "target": raw_t})
+   for m in BT_PATH_RE.finditer(orig):
+    tok = m[1]
+    if tok.split("/", 1)[0] in top_dirs and not (root / tok).exists() and ("bt", tok) not in seen_rule_ptr:
+     seen_rule_ptr.add(("bt", tok))
+     warnings.append({"code": "stale_rule_pointer", "file": rule_name, "path": tok})
  payload = {"ok": len(errors) == 0, "mode": "audit-feature-map", "index": idx_rel, "scanned_maps": len(scanned), "checked_links": checked_links, "errors": errors, "warnings": warnings}
  if errors:
   raise GateViolation("feature_map_audit_failed", **{k: v for k, v in payload.items() if k != "ok"})
@@ -1006,6 +1286,46 @@ def business_evidence(rows, crit, rep):
    return True
  return False
 
+def _git_receipt_meta(root, since_rev=None):
+ if not (root / ".git").exists():
+  return None, since_rev, []
+ head = None
+ try:
+  head = _snapshot_head(root)
+ except GateViolation:
+  head = None
+ dirty = []
+ try:
+  ge = _git_entries(root, None)
+  dirty = sorted(p for p, inf in ge.items() if inf.get("status") != "??")
+ except GateViolation:
+  dirty = []
+ return head, since_rev, dirty
+
+def _since_rev_truncation_warning(root, fd, since_rev):
+ if not since_rev or not re.fullmatch(r"HEAD(?:~1|\^1?)", since_rev.strip()):
+  return None
+ if not (root / ".git").exists():
+  return None
+ try:
+  frel = _rpos(fd, root) if fd.is_relative_to(root) else None
+  if frel:
+   pr = _git(root, "log", "-n", "1", "--format=%H", "HEAD~1", "--", frel, text=True)
+   if pr.returncode == 0 and pr.stdout.strip():
+    return "since_rev_may_be_truncated"
+  br = _git(root, "rev-parse", "--abbrev-ref", "HEAD", text=True)
+  cur_br = br.stdout.strip() if br.returncode == 0 else ""
+  if cur_br and cur_br not in ("HEAD", "main", "master"):
+   for base in ("main", "master", "origin/main", "origin/master"):
+    mb = _git(root, "merge-base", "HEAD", base, text=True)
+    if mb.returncode == 0 and mb.stdout.strip():
+     cnt = _git(root, "rev-list", "--count", f"{mb.stdout.strip()}..HEAD", text=True)
+     if cnt.returncode == 0 and cnt.stdout.strip().isdigit() and int(cnt.stdout.strip()) > 1:
+      return "since_rev_may_be_truncated"
+     break
+ except Exception:
+  return None
+ return None
 def _chk_ap_tok(s_toks, digs, ap_txt, ap_raw, fd, req_one):
  _req(len(s_toks) == 1 if req_one else len(s_toks) <= 1, "missing_approval_scope_digest" if (req_one and not s_toks) else "duplicate_approval_scope_digest")
  if not s_toks:
@@ -1091,7 +1411,7 @@ def verify_feature_dir(fd, phase="verified", *, archive=False, receipt=False, sc
  _req(phase != "verified" or passed >= 1, "unverified_table_row:no_passed_rows")
  blk = _bq("当前阻塞", cl, "[-*+]?")
  _req((len(blk) == 1 and _unq(blk[0]) == "无") if phase == "verified" else (bool(blk) and bool(_unq(blk[0]))), "active_blocker_remaining" if phase == "verified" else "missing_blocker_field")
- vc, utbls, raw_sp, has_u = "", [], "", True
+ vc, utbls, raw_sp, has_u, ext_v = "", [], "", True, None
  if not cpx:
   nc = re.sub(r"^[ \t]*#{1,6}[ \t]+本次请确认(?:\s.*)?$(?:\n(?!^[ \t]*#{1,2}[ \t]+).*)*", "", cl, flags=re.M)
   nc = nc if archive else re.split(r"^[ \t]*##[ \t]+验证摘要与阻塞[ \t]*$", nc, maxsplit=1, flags=re.M)[0]
@@ -1103,9 +1423,22 @@ def verify_feature_dir(fd, phase="verified", *, archive=False, receipt=False, sc
    _, vc, _ = _read_md(fd / VER, VER, cb_err="verification_checkbox_forbidden", inp=inp)
    _req(len(_bq("(?:验收)?结论状态", vc)) <= 1, "duplicate_verification_status_header")
    vst = _bq("(?:验收)?结论状态", _top(vc))
-   _req(len(vst) == 1 and _unq(vst[0]) in {"通过", "有条件通过"}, f"verification_not_passed:{_unq(vst[0]) if len(vst) == 1 else 'missing'}")
+   ext_v = _parse_external_verdict(vc)
+   if len(vst) == 1:
+    _req(_unq(vst[0]) in {"通过", "有条件通过"}, f"verification_not_passed:{_unq(vst[0])}")
+    if ext_v is not None:
+     _req(ext_v["local"] == "GO", f"verification_not_passed:{ext_v['local']}")
+     _req(not ext_v["open_blocked"], "verification_not_passed:open_defects")
+   elif ext_v is not None:
+    _req(ext_v["local"] == "GO", f"verification_not_passed:{ext_v['local']}")
+    _req(not ext_v["open_blocked"], "verification_not_passed:open_defects")
+   else:
+    raise GateViolation("verification_not_passed:missing")
  vis, dmap = False, None
  res = {"ok": True, "mode": "archive" if archive else "phase", "delivery": phase == "verified" and not archive, "phase": phase, "complex": cpx, "stage_state": state, "task_lines": lns, "tasks": sorted(tids, key=lambda x: int(x[1:]))}
+ if ext_v is not None:
+  res["external_verdict_id"] = ext_v["id"]
+  res["external_verdict_local"] = ext_v["local"]
  if not archive:
   root, own, fb = project_root(fd, phase, inp, repo_root=repo_root)
   ds = [r for r in vtbls[0][1] if _unq(r[0]) == "Feature Map"]
@@ -1122,8 +1455,24 @@ def verify_feature_dir(fd, phase="verified", *, archive=False, receipt=False, sc
   if cpx and (phase == "spec-gate" or (phase == "verified" and v34)):
    for issue in _outside_sec1_issues(raw_sp):
     raise GateViolation(issue)
+   if ANCHOR_OUT_RE.search(cl):
+    raise GateViolation("goal_anchor_outside_section1")
+   if vc and ANCHOR_OUT_RE.search(vc):
+    raise GateViolation("goal_anchor_outside_section1")
+   if phase == "spec-gate" and (fd / VER).is_file() and not (fd / VER).is_symlink():
+    try:
+     if ANCHOR_OUT_RE.search(strip_code_and_comments(_lf_norm((fd / VER).read_text("utf-8")))):
+      raise GateViolation("goal_anchor_outside_section1")
+    except (OSError, UnicodeDecodeError):
+     pass
+  if phase == "spec-gate" and cpx and (pw := _premature_empty_verif_warning(fd)):
+   res.setdefault("warnings", []).append(pw)
   if phase == "spec-gate" and cpx and sp.is_file() and (w := _sec2_missing_matrix_warning(raw_sp)):
    res.setdefault("warnings", []).append(w)
+  if phase == "spec-gate" and cpx and has_u:
+   ws_paths = _count_writeset_paths(utbls, fd, root, fb)
+   if len(ws_paths) > 25:
+    res.setdefault("warnings", []).append("oversized_writeset_split_recommended")
   if phase == "spec-gate" and state == "pending_req_approval" and not has_u:
    res["scope_sha256"] = None
   else:
@@ -1139,14 +1488,17 @@ def verify_feature_dir(fd, phase="verified", *, archive=False, receipt=False, sc
      res["delta"] = _delta_diff(pg, digs)
     if phase == "verified" and v34:
      _chk_ap_tok(s_toks, digs, ap[0], ap_raw, fd, True)
-    check_unit_and_ac_coverage(phase, dmap, utbls, vtbls[0][1], vc, feature_dir=fd, root=root, fbase=fb, complex_mode=cpx, visible_map=vis, enforce_v34=v34, has_units=has_u, result_cells=result_cells)
+    check_unit_and_ac_coverage(phase, dmap, utbls, vtbls[0][1], vc, feature_dir=fd, root=root, fbase=fb, complex_mode=cpx, visible_map=vis, enforce_v34=v34, has_units=has_u, result_cells=result_cells, ext_verdict=(ext_v is not None))
   deleted = []
   if phase == "verified":
    vcnt, deleted = _chk_dlist(raw, cl, root, fd, inp, body, set(dmap) if (v34 and dmap) else None, fbase=fb, since_snap=since_snap, since_rev=since_rev)
    if since_snap is not None or since_rev is not None:
     res["verified_files"] = vcnt
+   if since_rev is not None and (tw := _since_rev_truncation_warning(root, fd, since_rev)):
+    res.setdefault("warnings", []).append(tw)
   if receipt:
-   res["receipt"] = _w_rec(fd, root, res, inp, own, deleted=deleted)
+   hd_sha, srev, dtr = _git_receipt_meta(root, since_rev=since_rev)
+   res["receipt"] = _w_rec(fd, root, res, inp, own, deleted=deleted, head_commit=hd_sha, since_rev=srev, dirty_tracked=dtr)
  return res
 
 def _ufields(pairs):
@@ -1279,7 +1631,7 @@ def _chk_dlist(raw, cl, root, feat, inp, crit, dset=None, *, fbase=None, since_s
   _req(bool(merged) or bool(deleted), "empty_checklist_files")
  return len(merged), deleted
 
-def _w_rec(feat, root, res, inp, own, *, deleted=None):
+def _w_rec(feat, root, res, inp, own, *, deleted=None, head_commit=None, since_rev=None, dirty_tracked=None):
  tg = feat / REC
  _req(not tg.is_symlink(), f"symlink_rejected:{tg.name}")
  fps = {}
@@ -1289,7 +1641,7 @@ def _w_rec(feat, root, res, inp, own, *, deleted=None):
   fps[rel] = dg
  if own and own["source"] == "git":
   _req(project_root(feat, "verified", expected=own, repo_root=root)[:2] == (root, own), "receipt_ownership_changed")
- payload = {"schema_version": 2, "task": _rpos(feat / "task.md", root), "gate": res, "sha256": fps, **({"deleted": sorted(deleted)} if deleted else {}), **({"ownership": own} if own else {})}
+ payload = {"schema_version": 3, "head_commit": head_commit, "since_rev": since_rev, "dirty_tracked_files": sorted(dirty_tracked or []), "task": _rpos(feat / "task.md", root), "gate": res, "sha256": fps, **({"deleted": sorted(deleted)} if deleted else {}), **({"ownership": own} if own else {})}
  dt = (_jd(payload, indent=2, sort_keys=True) + "\n").encode()
  if tg.exists():
   _req(tg.is_file(), f"invalid_receipt_target:{tg.name}")
@@ -1356,6 +1708,66 @@ def _feat_files(rr, fdir, skip):
    if (br / f) != skip:
     out[_rel(br / f, rrr)] = _dig(b / f)
  return out
+
+_ALLOW_FORBIDDEN_ALIASES = {".", "./", "/", "*", "**", "**/*", "~", "ALL", "all"}
+
+def _expand_brace_token(token, *, max_depth=5, max_items=256):
+ depth, cur = 0, 0
+ for ch in token:
+  if ch == "{":
+   cur += 1
+   _req(cur <= max_depth, f"invalid_allow_pattern:brace_depth_exceeded:{token}")
+   depth = max(depth, cur)
+  elif ch == "}":
+   _req(cur > 0, f"invalid_allow_pattern:unbalanced_braces:{token}")
+   cur -= 1
+ _req(cur == 0, f"invalid_allow_pattern:unbalanced_braces:{token}")
+ if depth == 0:
+  return [token]
+ items = [token]
+ while True:
+  nxt = []
+  changed = False
+  for it in items:
+   m = re.search(r"\{([^{}]*)\}", it)
+   if not m:
+    nxt.append(it)
+    continue
+   changed = True
+   body = m[1]
+   _req(bool(body) and "," in body, f"invalid_allow_pattern:invalid_brace:{token}")
+   parts = body.split(",")
+   _req(all(bool(p.strip()) for p in parts), f"invalid_allow_pattern:empty_brace_item:{token}")
+   pre, suf = it[: m.start()], it[m.end() :]
+   for p in parts:
+    nxt.append(pre + p.strip() + suf)
+    _req(len(nxt) <= max_items, f"invalid_allow_pattern:too_many_expansions:{token}")
+  items = nxt
+  if not changed:
+   return items
+
+def _expand_allow_patterns(pats):
+ expanded = []
+ for raw in pats:
+  pt = _nfc(raw.strip().replace("\\", "/"))
+  _req(bool(pt), "invalid_allow_pattern:empty")
+  _req(pt not in _ALLOW_FORBIDDEN_ALIASES, f"invalid_allow_pattern:alias:{raw}")
+  _req(not pt.startswith(("/", "~/", "$")) and not re.match(r"^[A-Za-z]:/", pt), f"invalid_allow_pattern:alias:{raw}")
+  for exp in _expand_brace_token(pt):
+   norm = re.sub(r"^(?:\./)+", "", exp.strip())
+   segs = [s for s in norm.split("/") if s]
+   _req(
+    bool(norm)
+    and norm not in _ALLOW_FORBIDDEN_ALIASES
+    and not norm.startswith(("/", "~/", "$"))
+    and not re.match(r"^[A-Za-z]:/", norm)
+    and ".." not in segs
+    and bool(segs)
+    and not all(re.fullmatch(r"[*?.]+", s) for s in segs),
+    f"invalid_allow_pattern:alias:{raw}",
+   )
+   expanded.append(norm)
+ return expanded
 
 def _allowed(rp, pats):
  nm = _nfc(rp)
@@ -1431,13 +1843,14 @@ def _changed_since_rev(rr, rev):
  return chg
 
 def check_writes(rr, sp, fd, pats):
+ exp_pats = _expand_allow_patterns(pats)
  if not sp:
   chg = set()
   for p, inf in _git_entries(rr, None).items():
    chg.update([p, *([inf["orig_path"]] if inf.get("orig_path") else [])])
  else:
   chg = _changed_since_snapshot(rr, sp, fd)
- _req(not (v := sorted(p for p in chg if not _allowed(p, pats))), "unauthorized_write_detected", violations=v)
+ _req(not (v := sorted(p for p in chg if not _allowed(p, exp_pats))), "unauthorized_write_detected", violations=v)
  return {"ok": True, "mode": "check-writes", "changed": sorted(chg), "violations": []}
 
 def main(argv=None):
@@ -1487,7 +1900,10 @@ def main(argv=None):
   sys.stdout.write(_jd(res) + "\n")
   return 0
  except GateViolation as exc:
-  sys.stderr.write(_jd({"ok": False, "error": exc.error, **exc.extra}) + "\n")
+  payload = {"ok": False, "error": exc.error, **exc.extra}
+  if "hint" not in payload and (hint := _error_hint(exc.error)):
+   payload["hint"] = hint
+  sys.stderr.write(_jd(payload) + "\n")
   return 2
  except (OSError, ValueError, RuntimeError) as exc:
   sys.stderr.write(_jd({"ok": False, "error": str(exc)}) + "\n")

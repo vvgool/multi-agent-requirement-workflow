@@ -103,9 +103,11 @@ def main():
             "2～3 次",
             "未知外部操作先查原调用",
             "workflow.lock.yaml",
-            cache_prefix,
+            f"CACHE_ROOT={cache_prefix}",
         ):
             assert guard in native, (rel, guard)
+        assert native.count(pkg_sha) == 1, f"repeated_cache_sha_in_precompiled_role: {rel}"
+        assert len(raw_bytes) <= 2800, f"precompiled_role_bytes_exceeded: {rel} ({len(raw_bytes)}B)"
         assert "](../" not in native, f"unrewritten_relative_link_in_precompiled_role: {rel}"
 
         if rel.startswith(".codex/agents/"):

@@ -27,7 +27,7 @@ ROLES = {
  "testing": ("testing-agent", "acceptance-testing", "独立验收当前开发基线并报告缺陷"),
  "bug": ("bug-agent", "bug-fixing", "诊断并修复缺陷并完成自验"),
 }
-DEF_WF = b'schema_version: 1\nworkspace:\n  features_dir: agent-features\ndocuments:\n  provider: local\n  feishu:\n    parent_node_url: null\n    write_enabled: false\napproval:\n  channel: coordinator\nissue_tracking:\n  binding: "off"\n  sync: "off"\n'
+DEF_WF = b'schema_version: 1\nworkspace:\n  features_dir: agent-features\ndocuments:\n  provider: local\napproval:\n  channel: coordinator\nissue_tracking:\n  binding: "off"\n  sync: "off"\n'
 _TPL_RE = re.compile(r"\{\{([A-Za-z_][A-Za-z0-9_]*)\}\}")
 _CTRL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0d\x0e-\x1f\x7f]")
 _CMAP = {"\x08": r"\b", "\x0c": r"\f", "\x0d": r"\r"}
@@ -379,8 +379,8 @@ def _merge_codex(pr, orig, blk, *, upg, ro):
 def _strip_doc_header(markdown):
  t = re.sub(r"\A---\r?\n.*?\r?\n---\r?\n*", "", markdown, count=1, flags=re.S)
  return re.sub(r"\A(?:\r?\n)*#[ \t]+[^\r\n]*(?:\r?\n)*", "", t, count=1).strip()
-def _rewrite_pkg_links(markdown, rel_dir, cache_rel):
- bd, cb = rel_dir.strip("/"), cache_rel.rstrip("/")
+def _rewrite_pkg_links(markdown, rel_dir, cache_rel=""):
+ bd, cb = rel_dir.strip("/"), (cache_rel or "").rstrip("/")
  def repl(m):
   t = m.group(3)
   if not t or re.match(r"^[A-Za-z][A-Za-z0-9+.-]*:", t) or t[0] == "#" or "{" in t or "<" in t:
@@ -389,7 +389,7 @@ def _rewrite_pkg_links(markdown, rel_dir, cache_rel):
   _req(not fp.startswith("/") and "\\" not in fp, f"link_escapes_package_root:{t}")
   np = posixpath.normpath(posixpath.join(bd, fp) if bd and bd != "." else fp)
   _req(np not in ("", ".", "..") and not np.startswith("../"), f"link_escapes_package_root:{t}")
-  return f"]({cb}/{np}{sep}{frag})"
+  return f"]({cb}/{np}{sep}{frag})" if cb else f"]({np}{sep}{frag})"
  return _LINK_RE.sub(repl, markdown)
 def _render(tpl, vals):
  rem = _TPL_RE.sub("", tpl)
@@ -404,7 +404,7 @@ def _build_roles(pkg_root, hosts, sha256):
  cdir, td = f"{CREL}/{sha256}", pkg_root / TPL_REL
  btpl = (td / "role-body.md").read_text("utf-8")
  specs = {"codex": (".codex/agents", "_", "toml", "native-codex.toml"), "claude-code": (".claude/agents", "-", "md", "native-claude-code.md"), "opencode": (".opencode/agents", "-", "md", "native-opencode.md")}
- secs = {lg: (rl, dc, _rewrite_pkg_links(_strip_doc_header((pkg_root / f"agents/{rl}.md").read_text("utf-8")), "agents", cdir), _rewrite_pkg_links(_strip_doc_header((pkg_root / f"skills/{sk}/SKILL.md").read_text("utf-8")), f"skills/{sk}", cdir)) for lg, (rl, sk, dc) in ROLES.items()}
+ secs = {lg: (rl, dc, _rewrite_pkg_links(_strip_doc_header((pkg_root / f"agents/{rl}.md").read_text("utf-8")), "agents", ""), _rewrite_pkg_links(_strip_doc_header((pkg_root / f"skills/{sk}/SKILL.md").read_text("utf-8")), f"skills/{sk}", "")) for lg, (rl, sk, dc) in ROLES.items()}
  out, chks = {}, []
  for rh in hosts:
   h = HOST_ALIASES.get(rh, rh)

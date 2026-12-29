@@ -695,15 +695,15 @@ class InstallHelperProtocol5Tests(unittest.TestCase):
         for forbidden in ("你是需求协作框架", "当前宿主原生名称为", "协议 4", "协议 5", "name: feature-development", "# 契约设计与开发实施"):
             self.assertNotIn(forbidden, md_body)
         for required in (
-            cache_dir,
+            f"CACHE_ROOT={cache_dir}/",
             "workflow.lock.yaml",
             "framework_cache_missing",
             "只读回读",
             "Spec Gate",
             "2～3 次",
             "未知外部操作先查原调用",
-            f"]({cache_dir}/workflow/routing.md#路径选择)",
-            f"]({cache_dir}/skills/feature-development/references/dev.md#锚点)",
+            "](workflow/routing.md#路径选择)",
+            "](skills/feature-development/references/dev.md#锚点)",
             "[unrewritten](../do-not-touch.md)",
             "{{placeholder}}",
             '"""',
@@ -712,6 +712,12 @@ class InstallHelperProtocol5Tests(unittest.TestCase):
             r"\A---\r?\n",
         ):
             self.assertIn(required, md_body)
+        # SHA prefix must appear exactly once (in CACHE_ROOT header), never repeated per link!
+        self.assertEqual(md_body.count(sha), 1)
+        # _rewrite_pkg_links also supports relative CACHE_ROOT mode (empty cache_rel)
+        rel_rewritten = self.ih._rewrite_pkg_links(stripped, "skills/feature-development", "")
+        self.assertIn("](skills/feature-development/references/guide.md#节一)", rel_rewritten)
+        self.assertIn("[`CodeSym`](workflow/execution-contract.md#人工确认)", rel_rewritten)
 
         # Restore must enforce byte-exact precompiled role match (1-byte tamper blocked!)
         codex_role_path = target / ".codex/agents/requirement_development.toml"
@@ -997,6 +1003,58 @@ class InstallHelperProtocol5Tests(unittest.TestCase):
                 self.assertEqual((dst / fname).read_bytes(), raw_cfg)
                 for untouched in (".opencode", "AGENTS.md", "workflow.lock.yaml", "workflow.yaml", ".agents"):
                     self.assertFalse((dst / untouched).exists(), f"{untouched} should not be written on fail-closed")
+
+    def test_default_workflow_yaml_drops_feishu_and_keeps_legacy_feishu_compatible(self):
+        pkg = self._make_protocol5_package(self.scratch / "wf_neutral_pkg")
+        rev = self._init_git(pkg)
+
+        # 1. Fresh install generates default workflow.yaml without feishu coupling
+        fresh = self.scratch / "fresh_consumer"
+        fresh.mkdir()
+        r_fresh = run_helper(
+            "install",
+            "--source-root", str(pkg),
+            "--target-root", str(fresh),
+            "--hosts", "agents-md",
+            "--source-kind", "git",
+            "--source-location", str(pkg),
+            "--source-revision", rev,
+        )
+        self.assertEqual(r_fresh.returncode, 0, r_fresh.stderr)
+        wf_text = (fresh / "workflow.yaml").read_text(encoding="utf-8")
+        self.assertNotIn("feishu", wf_text)
+        parsed = self.ih.parse_simple_yaml(wf_text)
+        self.assertEqual(parsed["documents"]["provider"], "local")
+
+        # 2. Existing consumer with legacy feishu block in workflow.yaml stays 100% compatible & untouched
+        legacy = self.scratch / "legacy_consumer"
+        legacy.mkdir()
+        legacy_wf = (
+            "schema_version: 1\n"
+            "workspace:\n"
+            "  features_dir: agent-features\n"
+            "documents:\n"
+            "  provider: local\n"
+            "  feishu:\n"
+            "    parent_node_url: null\n"
+            "    write_enabled: false\n"
+            "approval:\n"
+            "  channel: coordinator\n"
+        )
+        (legacy / "workflow.yaml").write_text(legacy_wf, encoding="utf-8")
+        r_leg = run_helper(
+            "install",
+            "--source-root", str(pkg),
+            "--target-root", str(legacy),
+            "--hosts", "agents-md",
+            "--source-kind", "git",
+            "--source-location", str(pkg),
+            "--source-revision", rev,
+        )
+        self.assertEqual(r_leg.returncode, 0, r_leg.stderr)
+        self.assertEqual((legacy / "workflow.yaml").read_text(encoding="utf-8"), legacy_wf)
+        parsed_leg = self.ih.parse_simple_yaml((legacy / "workflow.yaml").read_text(encoding="utf-8"))
+        self.assertIs(parsed_leg["documents"]["feishu"]["write_enabled"], False)
 
 
 if __name__ == "__main__":

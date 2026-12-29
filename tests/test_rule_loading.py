@@ -1,4 +1,4 @@
-"""Structural, topological, tree-purity, and dual-root regression tests for Protocol 5 v3.5.1 rules."""
+"""Structural, topological, tree-purity, and dual-root regression tests for Protocol 5 v4.0.0 rules."""
 
 import importlib.util
 import shutil
@@ -63,7 +63,7 @@ class RuleLoadingTests(unittest.TestCase):
 
         result = RULES.check(self.root)
         self.assertEqual(result["framework"]["protocol_version"], 5)
-        self.assertEqual(result["framework"]["version"], "3.5.1")
+        self.assertEqual(result["framework"]["version"], "4.0.0")
         self.assertEqual(
             result["package_doc_bytes"] + result["package_script_bytes"],
             result["package_total_bytes"],
@@ -109,7 +109,7 @@ class RuleLoadingTests(unittest.TestCase):
                 path = self.root / rel
                 original = path.read_text(encoding="utf-8")
                 try:
-                    path.write_text(original.replace("3.5.1", "2.0.0"), encoding="utf-8")
+                    path.write_text(original.replace("4.0.0", "2.0.0"), encoding="utf-8")
                     with self.assertRaisesRegex(AssertionError, "version_mismatch"):
                         RULES.check(self.root)
                 finally:
@@ -142,7 +142,10 @@ class RuleLoadingTests(unittest.TestCase):
         )
         routing = self.root / "workflow/routing.md"
         orig_routing = routing.read_text(encoding="utf-8")
-        routing.write_text(orig_routing + "\n- [额外探针](../skills/extra-probe/SKILL.md)\n", encoding="utf-8")
+        routing.write_text(
+            orig_routing + "\n- [额外说明](extra.md)\n- [额外探针](../skills/extra-probe/SKILL.md)\n",
+            encoding="utf-8",
+        )
 
         after = RULES.check(self.root)
         self.assertEqual(after["package_file_count"], before["package_file_count"] + 2)
@@ -312,7 +315,7 @@ class RuleLoadingTests(unittest.TestCase):
         dev_skill = self.root / "skills/feature-development/SKILL.md"
         orig_dev = dev_skill.read_text(encoding="utf-8")
         try:
-            dev_skill.write_text(orig_dev.replace("，配合 `--check-writes` 守住单写边界", ""), encoding="utf-8")
+            dev_skill.write_text(orig_dev.replace("，用 `--check-writes` 锁写集", ""), encoding="utf-8")
             layered = RULES.check(self.root, baseline, require_smaller=True)
             self.assertLess(layered["selected_rule_utf8_bytes"]["delta"], 0)
             self.assertGreater(layered["on_demand_doc_utf8_bytes"]["delta"], 0)
@@ -642,6 +645,105 @@ class RuleLoadingTests(unittest.TestCase):
         )
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("assertions required", result.stderr)
+
+    def test_role_host_semantic_reachability_excludes_defect_hardening_and_enforces_zero_orphans(self):
+        res = RULES.check(self.root)
+        rhr = res["role_host_reachability"]
+        self.assertLessEqual(res["max_role_bytes"], 2800)
+        self.assertGreater(res["context_budget"]["precompiled_role_links"], 0)
+        for actor, targets in RULES.ROLE_HOST_SEMANTIC_TARGETS.items():
+            max_hops = RULES.MAX_SEMANTIC_HOPS[actor]
+            for tgt in targets:
+                hops = rhr[actor][tgt]
+                self.assertIsNotNone(hops, f"missing reachability: {actor} -> {tgt}")
+                self.assertLessEqual(hops, max_hops, f"too many hops: {actor} -> {tgt} ({hops} > {max_hops})")
+
+        # RT-P2-1: stripping 1-hop direct link from L2_bug/L2_development MUST fail immediately
+        # even while workflow/routing.md still provides a 2-hop fallback!
+        l2_only_strip = [
+            "agents/bug-agent.md",
+            "skills/bug-fixing/SKILL.md",
+        ]
+        l2_backups = {rel: (self.root / rel).read_text(encoding="utf-8") for rel in l2_only_strip}
+        try:
+            for rel, txt in l2_backups.items():
+                (self.root / rel).write_text(
+                    txt.replace("development-principles.md", "design-and-decomposition.md"),
+                    encoding="utf-8",
+                )
+            with self.assertRaisesRegex(AssertionError, r"role_host_unreachable: L2_bug -> .*development-principles\.md \(hops=2, max=1\)"):
+                RULES.check(self.root)
+        finally:
+            for rel, txt in l2_backups.items():
+                (self.root / rel).write_text(txt, encoding="utf-8")
+
+        # Positive check: defect-hardening link still exists, yet removing direct semantic links
+        # from routing/execution-contract/bug-agent/bug-fixing MUST fail role_host_unreachable!
+        dh = (self.root / "skills/defect-hardening/SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("development-principles.md", dh)
+        targets_to_strip = [
+            "workflow/routing.md",
+            "workflow/execution-contract.md",
+            "agents/bug-agent.md",
+            "skills/bug-fixing/SKILL.md",
+        ]
+        backups = {rel: (self.root / rel).read_text(encoding="utf-8") for rel in targets_to_strip}
+        try:
+            for rel, txt in backups.items():
+                (self.root / rel).write_text(
+                    txt.replace("development-principles.md", "design-and-decomposition.md"),
+                    encoding="utf-8",
+                )
+            with self.assertRaisesRegex(AssertionError, "role_host_unreachable"):
+                RULES.check(self.root)
+        finally:
+            for rel, txt in backups.items():
+                (self.root / rel).write_text(txt, encoding="utf-8")
+
+        # Zero-orphan check: an unlinked markdown doc in package must fail!
+        orphan = self.root / "workflow/unlinked-orphan.md"
+        orphan.write_text("# Unlinked Orphan\n", encoding="utf-8")
+        try:
+            with self.assertRaisesRegex(AssertionError, "orphan_package_markdown: workflow/unlinked-orphan.md"):
+                RULES.check(self.root)
+        finally:
+            orphan.unlink()
+
+        # Retired coordinator-agent.md and domain-modeling.md must be rejected if recreated.
+        for retired_rel in (
+            "agents/coordinator-agent.md",
+            "skills/requirement-analysis/references/domain-modeling.md",
+        ):
+            retired_p = self.root / retired_rel
+            retired_p.write_text("# retired\n", encoding="utf-8")
+            try:
+                with self.assertRaisesRegex(AssertionError, f"retired_path_present: {retired_rel}"):
+                    RULES.check(self.root)
+            finally:
+                retired_p.unlink()
+
+        # Precompiled role duplicate link between agents/*.md and SKILL.md must be caught.
+        prod_agent = self.root / "agents/product-agent.md"
+        orig_prod_agent = prod_agent.read_text(encoding="utf-8")
+        try:
+            prod_agent.write_text(
+                orig_prod_agent + "\n重复引用 [澄清](../skills/requirement-analysis/references/clarification.md)\n",
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(AssertionError, "precompiled_role_duplicate_link"):
+                RULES.check(self.root)
+        finally:
+            prod_agent.write_text(orig_prod_agent, encoding="utf-8")
+
+        # Precompiled role broken relative link must be caught.
+        dev_agent = self.root / "agents/development-agent.md"
+        orig_dev_agent = dev_agent.read_text(encoding="utf-8")
+        try:
+            dev_agent.write_text(orig_dev_agent + "\n见 [断链](../workflow/no-such-file.md)\n", encoding="utf-8")
+            with self.assertRaisesRegex(AssertionError, "linked_rule_missing|precompiled_role_broken_link"):
+                RULES.check(self.root)
+        finally:
+            dev_agent.write_text(orig_dev_agent, encoding="utf-8")
 
 
 if __name__ == "__main__":

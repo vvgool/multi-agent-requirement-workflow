@@ -1,6 +1,6 @@
-# Multi-Agent Requirement Workflow（v3.5.1 / 协议 5）
+# Multi-Agent Requirement Workflow（v4.0.0 / 协议 5）
 
-面向 Codex、Claude Code、OpenCode 与 `agents-md` 规则宿主（Zed、Cursor、Windsurf、Antigravity 等，兼容 `--hosts zed`）的纯净运行包、单次 `Spec Gate` 与确定性门禁协作框架（`3.5.1` / `protocol_version: 5`，100% Python 标准库）。
+面向 Codex、Claude Code、OpenCode 与 `agents-md` 规则宿主（Zed、Cursor、Windsurf、Antigravity 等，兼容 `--hosts zed`）的纯净运行包、单次 `Spec Gate` 与确定性门禁协作框架（`4.0.0` / `protocol_version: 5`，100% Python 标准库）。
 
 ## 一次完整请求示例（首屏速览）
 
@@ -35,7 +35,7 @@ python3 -B <pkg>/skills/setup-requirement-workflow/scripts/install_helper.py res
 
 ## 导航与工程回归
 
-- [路由](workflow/routing.md) ｜ [执行约定](workflow/execution-contract.md) ｜ [文档与 Delta](workflow/documents.md) ｜ [最小派发](workflow/handoff.md) ｜ [宿主适配](workflow/host-adapters.md) ｜ [配置](workflow/config.md) ｜ [项目验证模板](templates/verification-skill.md) ｜ [协调](agents/coordinator-agent.md) ｜ [产品](agents/product-agent.md) ｜ [开发](agents/development-agent.md) ｜ [缺陷](agents/bug-agent.md) ｜ [验收](agents/testing-agent.md)
+- [路由](workflow/routing.md) ｜ [执行约定](workflow/execution-contract.md) ｜ [文档与 Delta](workflow/documents.md) ｜ [最小派发](workflow/handoff.md) ｜ [宿主适配](workflow/host-adapters.md) ｜ [配置](workflow/config.md) ｜ [项目验证模板](templates/verification-skill.md) ｜ [产品](agents/product-agent.md) ｜ [开发](agents/development-agent.md) ｜ [缺陷](agents/bug-agent.md) ｜ [验收](agents/testing-agent.md)
 
 ```bash
 python3 -B -m unittest discover -s tests
